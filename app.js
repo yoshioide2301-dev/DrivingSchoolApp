@@ -879,7 +879,7 @@
   var GUIDE_KEY = "michito_guide_seen";
   var GUIDE_STEPS = [
     { img: "guide/step1.png", title: "「はじめる」をタッチ", text: "今日の5問をはじめます。" },
-    { img: "guide/step2.png", title: "習った教習番号をタッチ", text: "その範囲から5問出ます。" },
+    { img: "guide/step2.png", title: "学びたい範囲をタッチ", text: "アニメ動画の問題だけでも、習った教習番号からでも、5問を解けます。" },
     { img: "guide/step3.png", title: "○か×をタッチ", text: "正しいと思えば○、誤りなら×。" },
     { img: "guide/step4.png", title: "解説と根拠を読む", text: "なぜそうなるかが、条文で分かります。" },
     { img: "guide/step5.png", title: "苦手な範囲をタッチ", text: "「あなたの現在地」で苦手が分かります。" },
