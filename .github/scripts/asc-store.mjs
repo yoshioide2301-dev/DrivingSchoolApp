@@ -77,6 +77,9 @@ if (ver) {
     say('掲載文', a.locale, '説明' + (a.description || '').length + '字', '宣伝' + (a.promotionalText || '').length + '字', 'キーワード' + (a.keywords || '').length + '字', 'サポートURL=' + (a.supportUrl ? 'あり' : 'なし'));
     const sets = await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets?include=appScreenshots`);
     for (const s of sets.json.data) say('  画面写真', s.attributes.screenshotDisplayType, (s.relationships.appScreenshots.data || []).length + '枚');
+    const pvs = await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appPreviewSets?include=appPreviews`);
+    for (const x of (pvs.json && pvs.json.included) || []) say('  プレビュー動画', x.attributes.fileName, JSON.stringify(x.attributes.assetDeliveryState || {}).slice(0, 120));
+    say('  新機能の文', (l.attributes.whatsNew || '（なし）').split(String.fromCharCode(10)).slice(0, 2).join(' / '));
   }
   const rd = await api('GET', `/v1/appStoreVersions/${ver.id}/appStoreReviewDetail`);
   const r = rd.json && rd.json.data;
