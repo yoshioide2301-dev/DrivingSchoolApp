@@ -1,3 +1,4 @@
+// 11/30 から使い方の絵は tools/build-guide-pw.mjs で撮る（こちらは図の動きが白く写る）。
 // 「使い方」の絵（guide/step1.png〜）を、本物の画面から自動で撮る（10/15 本人：文字ではなく、押す場所を赤い丸で示す）。
 // 画面を直したら、これを動かして撮り直す。Windows の Edge（headless）を使う。
 // 使い方: node tools/build-guide.cjs
