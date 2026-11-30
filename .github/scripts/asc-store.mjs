@@ -194,4 +194,30 @@ if (loc) {
   }
   say('画面写真', n + '/' + files.length + '枚');
 }
+// 9) プレビュー動画（6.9インチ）。store/preview-<版>-*.mp4 があれば、同じ種類の今の動画を消して入れ直す（1.2.9 から）
+if (loc) {
+  const pv = fs.readdirSync('store').filter(f => f.startsWith('preview-' + T.versionString + '-') && f.endsWith('.mp4')).sort();
+  if (pv.length) {
+    const PT = 'IPHONE_67';
+    const ps = await api('GET', `/v1/appStoreVersionLocalizations/${loc.id}/appPreviewSets?include=appPreviews`);
+    let pset = (ps.json && ps.json.data || []).find(s => s.attributes.previewType === PT);
+    if (pset) for (const x of pset.relationships.appPreviews.data || []) await api('DELETE', `/v1/appPreviews/${x.id}`);
+    else { const c = await api('POST', '/v1/appPreviewSets', { type: 'appPreviewSets', attributes: { previewType: PT }, relationships: { appStoreVersionLocalization: { data: { type: 'appStoreVersionLocalizations', id: loc.id } } } }); pset = c.json && c.json.data; }
+    let m = 0;
+    for (const f of pv) {
+      const buf = fs.readFileSync('store/' + f);
+      const c = await api('POST', '/v1/appPreviews', { type: 'appPreviews', attributes: { fileName: f, fileSize: buf.length, mimeType: 'video/mp4' }, relationships: { appPreviewSet: { data: { type: 'appPreviewSets', id: pset.id } } } });
+      if (!c.ok) { say('  × 動画の登録', f, c.status); continue; }
+      for (const op of c.json.data.attributes.uploadOperations) {
+        const h = {}; for (const x of op.requestHeaders || []) h[x.name] = x.value;
+        const r = await fetch(op.url, { method: op.method, headers: h, body: buf.subarray(op.offset, op.offset + op.length) });
+        if (!r.ok) say('  × 動画の送信', f, r.status);
+      }
+      const md5 = crypto.createHash('md5').update(buf).digest('hex');
+      const p = await api('PATCH', `/v1/appPreviews/${c.json.data.id}`, { type: 'appPreviews', id: c.json.data.id, attributes: { uploaded: true, sourceFileChecksum: md5 } });
+      if (p.ok) m++;
+    }
+    say('プレビュー動画', m + '/' + pv.length + '本（Apple 側の処理に数分かかる）');
+  }
+}
 say('--- 登録おわり（審査への提出はしていない） ---');
