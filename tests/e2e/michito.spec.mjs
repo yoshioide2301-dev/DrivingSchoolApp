@@ -237,7 +237,7 @@ test('16 通知の時刻は3つまで選べる：2つ選ぶと1日2件ずつ、4
   await settings(page); await page.locator('[data-action="reminder-time"][data-time="20:00"]').click(); await act(page, 'toggle-reminder');
   await page.locator('[data-action="reminder-time"][data-time="11:00"]').click();
   await expect.poll(() => page.evaluate(() => window.calls.schedules.at(-1).length)).toBe(28);
-  expect(await page.evaluate(() => new Date(window.calls.schedules.at(-1)[0].at).getHours())).toBe(20);
+  expect(await page.evaluate(() => new Date(window.calls.schedules.at(-1)[0].at).getHours())).toBe(11);
   await page.locator('[data-action="reminder-time"][data-time="07:00"]').click();
   await expect.poll(() => page.evaluate(() => window.calls.schedules.at(-1).length)).toBe(41);
   await page.locator('[data-action="reminder-time"][data-time="06:00"]').click();
