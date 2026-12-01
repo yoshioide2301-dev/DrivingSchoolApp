@@ -50,6 +50,17 @@
       lines.forEach(function (s, i) { var t = el("text", { x: b.x, y: b.y - h / 2 + 4 + fs * (i + 1) * 1.3 - fs * .3, "font-size": fs, "font-weight": 900, fill: st[1], "text-anchor": "middle" }, g); t.textContent = s; });
       return { g: g, b: b, box: [b.x - w / 2, b.y - h / 2, w, h] };
     });
+    // 12/1 上から見た交差点の信号（色が途中で変わる・点滅）。S.lamps：[{x, y, rot, kind:"veh"|"ped", name, seq:[[時刻, "g"|"y"|"r"|"rb"|"yb"|"gb"|"off"], ...]}]
+    // 車両用は左から青・黄・赤（日本の横型）。ped（歩行者・自転車専用）は青と赤の2つ。"rb" などの b は点滅（1秒に約1.25回）。
+    var LON = { g: "#19C7A0", y: "#FFC21A", r: "#FF3B30" }, LOFF = { g: "#123A31", y: "#4A3C14", r: "#4A1A1A" };
+    var lamps = (S.lamps || []).map(function (L) {
+      var cols = L.kind === "ped" ? ["g", "r"] : ["g", "y", "r"], w = cols.length * 10 + 6, g = el("g", { transform: "translate(" + L.x + " " + L.y + ") rotate(" + (L.rot || 0) + ")" }, top), cs = {};
+      el("rect", { x: -w / 2, y: -7, width: w, height: 14, rx: 4, fill: "#1E2329", stroke: "#fff", "stroke-width": 1.2 }, g);
+      cols.forEach(function (c, i) { cs[c] = el("circle", { cx: -w / 2 + 8 + i * 10, cy: 0, r: 4, fill: LOFF[c] }, g); });
+      if (L.name) { var nt = el("text", { x: 0, y: (L.nameDy || 17), "font-size": L.nameSize || 8, "font-weight": 800, fill: "#0A192F", "text-anchor": "middle", transform: "rotate(" + (-(L.rot || 0)) + ")" }, g); nt.textContent = L.name; }
+      return { L: L, cs: cs };
+    });
+    function lampAt(L, t) { var st = "off"; (L.seq || []).forEach(function (k) { if (t >= k[0]) st = k[1]; }); return st; }
     var keys = S.keys || [[0, 0, 0]], dur = S.dur || keys[keys.length - 1][0];
     // 相手の動き：keys [時刻, dx, dy, 動き方, 回す角度（度・元の向きに足す）]（11/20 回転を追加）
     function at2(keys, t) { var R = function (k) { return k[4] || 0; }; if (t <= keys[0][0]) return { dx: keys[0][1], dy: keys[0][2], r: R(keys[0]) }; for (var i = 1; i < keys.length; i++) if (t <= keys[i][0]) { var a = keys[i - 1], b = keys[i], u = ease(b[3] || "lin", (t - a[0]) / (b[0] - a[0] || 1)); return { dx: a[1] + (b[1] - a[1]) * u, dy: a[2] + (b[2] - a[2]) * u, r: R(a) + (R(b) - R(a)) * u }; } var z = keys[keys.length - 1]; return { dx: z[1], dy: z[2], r: R(z) }; }
@@ -73,6 +84,8 @@
       sig.forEach(function (c) { var w = S.signal.t, lit = t >= w[0] && t < w[1] && Math.floor((t - w[0]) / 0.33) % 2 === 0; c.setAttribute("display", lit ? "inline" : "none"); });
       moves.forEach(function (m) { if (!m.g) return; var d = at2(m.keys, t); m.g.setAttribute("transform", "translate(" + d.dx + " " + d.dy + ") " + m.t0 + (d.r ? " rotate(" + d.r + ")" : "")); });
       tags.forEach(function (k) { k.g.setAttribute("display", on([k.b.t], t) ? "inline" : "none"); });
+      lamps.forEach(function (o) { var st = lampAt(o.L, t), c = st.charAt(0), bl = st.length > 1, lit = !bl || Math.floor(t * 2.5) % 2 === 0;
+        for (var k in o.cs) o.cs[k].setAttribute("fill", k === c && lit ? LON[k] : LOFF[k]); });
       return { me: [x, y], label: [lx - lw / 2, ly - ls + 1, lw, ls + 7], tags: tags.filter(function (k) { return on([k.b.t], t); }).map(function (k) { return k.box; }) };
     }
     seek(0);
