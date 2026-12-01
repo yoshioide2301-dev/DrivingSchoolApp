@@ -25,9 +25,12 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.2.10";
+  var APP_VERSION = "1.2.11";
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   var UPDATES = [
+    { v: "1.2.11", date: "2026年12月", point: "学習の通知が届かなかった不具合を直しました。", items: [
+      ["修正", ["設定で選んだ時刻に「今日の5問」の通知が届かなかった不具合を直しました。ご不便をおかけし、申し訳ありません"]]
+    ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
     { v: "1.2.10", date: "2026年12月", point: "アニメ動画で学べる問題が100問に増えました。", items: [
       ["新機能", ["黄色の矢印の信号、赤や黄色の点滅、右折や左折の途中で赤に変わったとき、人の形の信号と自転車など、信号の問題10問の解説に、要点が順に出るアニメ動画を足しました", "駐車余地・警笛区間の標識と、停止禁止部分の道路標示の問題3問の解説にも、要点が順に出るアニメ動画を足しました", "環状交差点で右折するときの寄り方と、停車中の路面電車の左側の通り方の2問の解説に、図の中で車が動くアニメ動画を足しました"]],
       ["改善", ["「使い方」の画面の絵を、今の画面に合わせて新しくしました"]]
@@ -2754,24 +2757,10 @@
   // 1.2.7 の確認一覧は枝 michito/v1.2.7
   // 1.2.8（27）は 11/25 16:18 のあなたの確認で7 OK、D-M027 は当たり前すぎる→D-C155 に差し替え
   // 11/26 案1：指摘の15問のアニメ動画を外した 1.2.8 の確認（外した15問に動画が出ないこと・更新の履歴）
-  var DEV_REVIEW = { v: "1.2.10", items: [
-    ["v1210-D-C152", "【1.2.10 新】D-C152 黄色の矢印信号は路面電車に対するものであり、普通乗用車はその矢印だけを根拠に右折できない。（問題文が当たり前すぎないか・アニメ動画が正しいか・声）", "D-C152"],
-    ["v1210-D-M036", "【1.2.10 新】D-M036 黄色の矢印信号で、普通乗用車は矢印方向へ進むことができる。（問題文が当たり前すぎないか・アニメ動画が正しいか・声）", "D-M036"],
-    ["v1210-D-C153", "【1.2.10 作り直し】D-C153 青信号で交差点に入り左折を始めた車が、横断歩道の歩行者を待つ間に赤信号に変わった。歩行者が渡り終わった後も、赤信号の間は交差点内で止まり続けなければならない。（場面が伝わるか・アニメ動画が正しいか・声）", "D-C153"],
-    ["v1210-D-C154", "【1.2.10 作り直し】D-C154 青信号で交差点に入り、対向車を待つ間に信号が赤に変わった右折中の車は、そのまま右折できるが、青信号で進み始めた横の道路の車の進行を妨げてはならない。（場面が伝わるか・アニメ動画が正しいか・声）", "D-C154"],
-    ["v1210-D-M032", "【1.2.10 新】D-M032 赤信号へ変わったとき、右折中の自転車はその地点で停止する。（問題文が当たり前すぎないか・アニメ動画が正しいか・声）", "D-M032"],
-    ["v1210-D-C002", "【1.2.10 作り直し：右から来る車が止まらない・信号の位置】D-C002 対面する信号が赤色の点滅のとき、他の車が見えなければ徐行だけで進むことができる。（問題文が当たり前すぎないか・アニメ動画が正しいか・声）", "D-C002"],
-    ["v1210-D-C151", "【1.2.10 新】D-C151 普通乗用車で黄色の点滅信号に対面したときは、赤色の点滅と同じく、停止位置で必ず一時停止してから進む。（問題文が当たり前すぎないか・アニメ動画が正しいか・声）", "D-C151"],
-    ["v1210-D-M038", "【1.2.10 作り直し：車も再出発】D-M038 歩行者用の信号機がない交差点で、車両用の信号が赤色の点滅のときは、歩行者も必ず一時停止しなければならない。（問題文が当たり前すぎないか・アニメ動画が正しいか・声）", "D-M038"],
-    ["v1210-D-M277", "【1.2.10 作り直し：自転車の印・2回渡る流れ】D-M277 普通自転車は、人の形の青信号で横断歩道から普通車と同じ小回りで右折できる。（問題文が当たり前すぎないか・アニメ動画が正しいか・声）", "D-M277"],
-    ["v1210-D-M278", "【1.2.10 作り直し：車両用の信号の位置】D-M278 歩行者・自転車専用信号と一般の車両用信号が同時に表示されるとき、自転車は一般の信号に従う。（問題文が当たり前すぎないか・アニメ動画が正しいか・声）", "D-M278"],
-    ["v1210-D-N008", "【1.2.10 作り直し】D-N008 「駐車余地6m」の標識がある道路では、駐車した車の右側に、6m以上の道路幅を残さなければならない。（測る場所と理由が伝わるか・アニメ動画が正しいか・声）", "D-N008"],
-    ["v1210-D-N009", "【1.2.10 新】D-N009 「警笛区間」の標識がある区間では、見通しのよい直線の道路を通るときも、警音器を鳴らさなければならない。（問題文が当たり前すぎないか・アニメ動画が正しいか・声）", "D-N009"],
-    ["v1210-D-N019", "【1.2.10 新】D-N019 「停止禁止部分」の道路標示がある場所では、前方の車の状況によってその部分で止まってしまうおそれがあるときは、その部分に入ってはならない。（問題文が当たり前すぎないか・アニメ動画が正しいか・声）", "D-N019"],
-    ["v1210-D-M092", "【1.2.10 新】D-M092 環状交差点で右折するときは、あらかじめ道路の右側端へ寄る。（問題文が当たり前すぎないか・アニメ動画が正しいか・声）", "D-M092"],
-    ["v1210-D-C099", "【1.2.10 新】D-C099 停車中の路面電車に乗降する人がなく、左側に1.5m以上の間隔を保てれば、徐行して左側を通過できる。（問題文が当たり前すぎないか・アニメ動画が正しいか・声）", "D-C099"],
-    ["updates-1210", "設定 →「アップデートの履歴」の 1.2.10 を開く。文の中身と言い回しが分かりやすいか"],
-    ["guide-1210", "設定 →「使い方」を開く。6枚の絵が今の画面と同じか（2枚目：おすすめ　アニメ動画で学ぶ と教習番号の両方に赤い枠）"]
+  var DEV_REVIEW = { v: "1.2.11", items: [
+    ["notify-1211", "設定 → この一覧の下の「1分後に試しの通知」を押し、すぐホーム画面に戻る。1分ほどで「【開発版】試しの通知」が iPhone に届くか（届かなければ「予約中の通知を見る」の表示も教えてください）"],
+    ["notify-time-1211", "設定 →「学習の通知」を、今から数分後に近い時刻（例：12:00）にしてオンのままにし、その時刻に「【開発版】今日の5問」が届くか（その日にまだ5問を解いていないとき）"],
+    ["updates-1211", "設定 →「アップデートの履歴」の 1.2.11 を開く。文の中身と言い回しが分かりやすいか"]
   ] };
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }
@@ -2792,6 +2781,8 @@
         (it[2] === '@result' ? '<button class="text-link" data-action="dev-result-preview">見る</button>' : it[2] ? '<button class="text-link" data-action="dev-show" data-rv-key="' + it[0] + '" data-ids="' + it[2] + '">見る</button>' : '') +
         '<textarea class="dev-ids" rows="2" data-rv-note="' + it[0] + '" placeholder="指摘があれば">' + escapeHtml(r.note || '') + '</textarea></li>';
     });
+    // 12/2 1.2.11：学習の通知の確かめ（端末のアプリだけ）
+    if (window.michitoNotifyTest) h += '</ol><div class="dev-notify"><h3 class="settings-label">開発用：学習の通知</h3><button class="btn-pill btn-pill--wide" data-action="dev-notify-test">1分後に試しの通知</button><button class="text-link" data-action="dev-notify-pending">予約中の通知を見る</button><p class="settings-note" id="dev-notify-out" aria-live="polite"></p></div><ol hidden>';
     return h + '</ol><button class="btn-pill" data-action="dev-review-mail">結果を送る（メール）</button><button class="text-link" data-action="dev-review-copy">結果をコピー（チャットに貼る）</button></div>';
   }
   function devSettingsHtml() {
@@ -2892,6 +2883,12 @@
       return;
     }
     if (action === 'dev-result-preview') { state.lastSession = { summary: { count: 5, correctCount: 4, accuracy: 0.8, durationSec: 95 }, mistakes: [], kyoshu: null, surveySubmitted: false, devPreview: true }; state.view = 'result'; render(); return; }
+    if (action === 'dev-notify-test' || action === 'dev-notify-pending') {
+      var out = document.getElementById('dev-notify-out'), say = function (t) { if (out) out.textContent = t; };
+      if (action === 'dev-notify-test') { say('予約しています…'); window.michitoNotifyTest().then(function (r) { say(r === 'ok' ? '1分後に「試しの通知」を予約しました。ホーム画面に戻って待ってください。' : r === 'denied' ? '通知が許可されていません。iPhone の設定 → 通知 → ミチト開発 を確かめてください。' : '予約できませんでした：' + r); }); }
+      else window.michitoNotifyPending().then(function (r) { if (r && r.error) { say('読めませんでした：' + r.error); return; } var list = (r || []).slice().sort(function (a, b) { return new Date(a.at) - new Date(b.at); }); say('予約中：' + list.length + '件' + (list.length ? '。次は ' + new Date(list[0].at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '「' + list[0].title + '」' : '') + (window.michitoNotifyLastError ? '（前回のエラー：' + window.michitoNotifyLastError + '）' : '')); });
+      return;
+    }
     if (action === 'dev-review-mail') { location.href = 'mailto:zg.dev2301@gmail.com?subject=' + encodeURIComponent('【ミチト開発の確認】' + DEV_REVIEW.v) + '&body=' + encodeURIComponent(devReviewText()); return; }
     if (action === 'dev-review-copy') { var tx = devReviewText(); try { navigator.clipboard.writeText(tx).then(function () { target.textContent = 'コピーしました'; }, function () { window.prompt('コピーしてください', tx); }); } catch (e) { window.prompt('コピーしてください', tx); } return; }
     if (action === 'dev-show') {

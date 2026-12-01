@@ -21,6 +21,8 @@ jobs:
         run: |
           npm install --no-save @playwright/test@1.49.1 http-server@14.1.1
           npx playwright install --with-deps webkit
+      - name: 学習の通知の部品（本番・開発版で予約まで届くか。12/2 の不具合の再発防止）
+        run: node tests/node/notify-bootstrap.test.mjs
       - name: 自動テスト
         id: tests
         continue-on-error: true
