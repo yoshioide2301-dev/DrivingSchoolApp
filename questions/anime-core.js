@@ -55,8 +55,18 @@
     var LON = { g: "#19C7A0", y: "#FFC21A", r: "#FF3B30" }, LOFF = { g: "#123A31", y: "#4A3C14", r: "#4A1A1A" };
     var lamps = (S.lamps || []).map(function (L) {
       var cols = L.kind === "ped" ? ["g", "r"] : ["g", "y", "r"], w = cols.length * 10 + 6, g = el("g", { transform: "translate(" + L.x + " " + L.y + ") rotate(" + (L.rot || 0) + ")" }, top), cs = {};
+      if (L.kind === "ped") {
+        // 12/2 あなたの指摘：日本の歩行者用信号機は縦長の2灯（上が赤の立ち止まる人・下が青の歩く人）。board で「歩行者・自転車専用」の板
+        el("rect", { x: -7, y: -14, width: 14, height: 28, rx: 3, fill: "#1E2329", stroke: "#fff", "stroke-width": 1.2 }, g);
+        cs.r = el("rect", { x: -5, y: -12, width: 10, height: 11, rx: 1.5, fill: LOFF.r }, g);
+        cs.g = el("rect", { x: -5, y: 1, width: 10, height: 11, rx: 1.5, fill: LOFF.g }, g);
+        el("path", { d: "M0 -10.2 m-1.2 0 a1.2 1.2 0 1 0 2.4 0 a1.2 1.2 0 1 0 -2.4 0 M-1.6 -8.4 h3.2 v3.6 h-0.9 v3 h-1.4 v-3 h-0.9 z", fill: "#0A192F", "fill-opacity": 0.6 }, g);
+        el("path", { d: "M0.4 2.6 m-1.2 0 a1.2 1.2 0 1 0 2.4 0 a1.2 1.2 0 1 0 -2.4 0 M-0.6 4.3 l1.8 0 l1.2 2.6 l-0.9 0.4 l-0.9 -1.6 l-0.2 2 l1.5 2.6 l-1 0.5 l-1.6 -2.4 l-1.4 2.6 l-1 -0.5 l1.6 -3 l0.2 -1.8 l-0.8 1.2 l-0.9 -0.4 z", fill: "#0A192F", "fill-opacity": 0.6 }, g);
+        if (L.board) { el("rect", { x: -33, y: -27, width: 66, height: 11, rx: 1.5, fill: "#fff", stroke: "#1E5BB8", "stroke-width": 1.4 }, g); var bt = el("text", { x: 0, y: -19.2, "font-size": 6.4, "font-weight": 800, fill: "#1E5BB8", "text-anchor": "middle" }, g); bt.textContent = L.board === true ? "歩行者・自転車専用" : L.board; }
+      } else {
       el("rect", { x: -w / 2, y: -7, width: w, height: 14, rx: 4, fill: "#1E2329", stroke: "#fff", "stroke-width": 1.2 }, g);
       cols.forEach(function (c, i) { cs[c] = el("circle", { cx: -w / 2 + 8 + i * 10, cy: 0, r: 4, fill: LOFF[c] }, g); });
+      }
       if (L.name) { var nt = el("text", { x: 0, y: (L.nameDy || 17), "font-size": L.nameSize || 8, "font-weight": 800, fill: "#0A192F", "text-anchor": "middle", transform: "rotate(" + (-(L.rot || 0)) + ")" }, g); nt.textContent = L.name; }
       return { L: L, cs: cs };
     });
