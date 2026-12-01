@@ -2559,3 +2559,8 @@ ruby rt { font-size: 0.5em; font-weight: 400; color: var(--text-sub); letter-spa
 /* 1.2.5（11/23）：範囲の画面の一番上「おすすめ アニメ動画で学ぶ」。緑で少しだけ目立たせる */
 .menu-item--anime { border: 2px solid var(--green); background: rgba(34,179,106,0.14); background: color-mix(in srgb, var(--green) 14%, var(--surface)); }
 .menu-item--anime .menu-title { color: var(--text); }
+
+/* 12/2 1.2.11：通知の時刻は1時間ごと（19個）。4列で並べ、縦に長くなりすぎないようにする */
+.option-grid.reminder-hours { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.option-grid.reminder-hours .btn-pill { min-width: 0; padding-left: 4px; padding-right: 4px; }
+.option-grid.reminder-hours + .btn-pill { margin-top: 16px; }

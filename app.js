@@ -28,7 +28,8 @@
   var APP_VERSION = "1.2.11";
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   var UPDATES = [
-    { v: "1.2.11", date: "2026年12月", point: "学習の通知が届かなかった不具合を直しました。", items: [
+    { v: "1.2.11", date: "2026年12月", point: "学習の通知が届くようになり、時刻を1時間ごとに選べるようになりました。", items: [
+      ["改善", ["学習の通知の時刻を、5時から23時まで1時間ごとに選べるようにしました"]],
       ["修正", ["設定で選んだ時刻に「今日の5問」の通知が届かなかった不具合を直しました。ご不便をおかけし、申し訳ありません"]]
     ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
     { v: "1.2.10", date: "2026年12月", point: "アニメ動画で学べる問題が100問に増えました。", items: [
@@ -92,7 +93,8 @@
   var REVIEW_ASKED_KEY = "michito_review_asked";
   var REVIEW_LOG_KEY = "michito_review_log";
   var REVIEW_URL = "https://apps.apple.com/jp/app/id" + STORE_APP_ID + "?action=write-review";
-  var REMINDER_TIMES = ["07:00", "12:00", "18:00", "20:00", "21:00"];
+  // 12/2 1.2.11：1時間ごとに選べる（5時〜23時）。以前の5つ（7・12・18・20・21時）もこの中に入る
+  var REMINDER_TIMES = []; for (var rh = 5; rh <= 23; rh++) REMINDER_TIMES.push((rh < 10 ? "0" : "") + rh + ":00");
   // 5問の後の問いかけ：{ next: 次に聞いてよい時刻（ミリ秒）, never: 今後は聞かない }。「あとで」は3日後にもう一度
   var REMINDER_ASK_KEY = "michito_reminder_ask";
   var REMINDER_ASK_DAYS = 3;
@@ -2420,7 +2422,7 @@
       var rm = getLocal(REMINDER_KEY, null) || { on: false, time: "20:00" };
       html += '<section class="settings-group"><h2 class="settings-label" id="settings-reminder">学習の通知</h2>' +
         '<p class="screen-lead screen-lead--left">1日1回、選んだ時刻に「今日の5問」をお知らせします。その日にもう学んだときは出しません（5問の途中で閉じた日は、続きができることをお知らせします）。通知はこの iPhone の中だけで作り、どこにも送りません。2週間アプリを開かないと、自然に止まります。</p>' +
-        '<div class="option-grid" role="group" aria-labelledby="settings-reminder">';
+        '<div class="option-grid reminder-hours" role="group" aria-labelledby="settings-reminder">';
       REMINDER_TIMES.forEach(function (t) {
         html += '<button class="btn-pill' + (rm.time === t ? '' : ' btn-pill--ghost') + '" data-action="reminder-time" data-time="' + t + '" aria-pressed="' + (rm.time === t) + '">' + t.replace(/^0/, '') + '</button>';
       });
@@ -2759,7 +2761,8 @@
   // 11/26 案1：指摘の15問のアニメ動画を外した 1.2.8 の確認（外した15問に動画が出ないこと・更新の履歴）
   var DEV_REVIEW = { v: "1.2.11", items: [
     ["notify-1211", "設定 → この一覧の下の「1分後に試しの通知」を押し、すぐホーム画面に戻る。1分ほどで「【開発版】試しの通知」が iPhone に届くか（届かなければ「予約中の通知を見る」の表示も教えてください）"],
-    ["notify-time-1211", "設定 →「学習の通知」を、今から数分後に近い時刻（例：12:00）にしてオンのままにし、その時刻に「【開発版】今日の5問」が届くか（その日にまだ5問を解いていないとき）"],
+    ["hours-1211", "設定 →「学習の通知」に 5:00〜23:00 の1時間ごとの時刻が並び、選んだ時刻に印が付くか（並びと押しやすさ）"],
+    ["notify-time-1211", "設定 →「学習の通知」を、次の正時（例：11:00）にしてオンのままにし、その時刻に「【開発版】今日の5問」が届くか（その日にまだ5問を解いていないとき）"],
     ["updates-1211", "設定 →「アップデートの履歴」の 1.2.11 を開く。文の中身と言い回しが分かりやすいか"]
   ] };
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
