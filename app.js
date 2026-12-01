@@ -29,7 +29,7 @@
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   var UPDATES = [
     { v: "1.2.11", date: "2026年12月", point: "学習の通知が届くようになり、時刻を1時間ごとに選べるようになりました。", items: [
-      ["改善", ["学習の通知の時刻を、5時から23時まで1時間ごとに選べるようにしました"]],
+      ["改善", ["学習の通知の時刻を、5時から23時まで1時間ごとに、3つまで選べるようにしました"]],
       ["修正", ["設定で選んだ時刻に「今日の5問」の通知が届かなかった不具合を直しました。ご不便をおかけし、申し訳ありません"]]
     ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
     { v: "1.2.10", date: "2026年12月", point: "アニメ動画で学べる問題が100問に増えました。", items: [
@@ -95,6 +95,9 @@
   var REVIEW_URL = "https://apps.apple.com/jp/app/id" + STORE_APP_ID + "?action=write-review";
   // 12/2 1.2.11：1時間ごとに選べる（5時〜23時）。以前の5つ（7・12・18・20・21時）もこの中に入る
   var REMINDER_TIMES = []; for (var rh = 5; rh <= 23; rh++) REMINDER_TIMES.push((rh < 10 ? "0" : "") + rh + ":00");
+  // 12/2 1.2.11：時刻は3つまで選べる（iOS は予約できる通知が64件まで。3つ×14日＝42件）。以前の1つだけの形（time）も読む
+  var REMINDER_MAX = 3;
+  function reminderTimes(r) { var t = r && Array.isArray(r.times) && r.times.length ? r.times.slice() : [String((r && r.time) || "20:00")]; return t.filter(function (x) { return /^\d\d:\d\d$/.test(x); }).sort(); }
   // 5問の後の問いかけ：{ next: 次に聞いてよい時刻（ミリ秒）, never: 今後は聞かない }。「あとで」は3日後にもう一度
   var REMINDER_ASK_KEY = "michito_reminder_ask";
   var REMINDER_ASK_DAYS = 3;
@@ -743,11 +746,13 @@
     var r = getLocal(REMINDER_KEY, null);
     if (!r || !r.on) { state.reminderPlannedFor = null; window.michitoNotify.cancel(); return; }
     // 1.2.3（11/17）：5問の途中で閉じたままなら、その日も出し、文を「続き」にする。数は増やさない
-    var cont = interruptedAt(), hm = String(r.time || "20:00").split(":"), list = [], skipToday = studiedToday() && !cont;
+    var cont = interruptedAt(), times = reminderTimes(r), list = [], skipToday = studiedToday() && !cont;
     for (var i = 0; i < 14; i++) {
-      var d = new Date(); d.setDate(d.getDate() + i); d.setHours(parseInt(hm[0], 10) || 20, parseInt(hm[1], 10) || 0, 0, 0);
-      if (i === 0 && (skipToday || d.getTime() <= Date.now() + 60000)) continue;
-      list.push(reminderText(d, cont));
+      times.forEach(function (tm) {
+        var hm = tm.split(":"), d = new Date(); d.setDate(d.getDate() + i); d.setHours(parseInt(hm[0], 10) || 20, parseInt(hm[1], 10) || 0, 0, 0);
+        if (i === 0 && (skipToday || d.getTime() <= Date.now() + 60000)) return;
+        list.push(reminderText(d, cont));
+      });
     }
     state.reminderPlannedFor = skipToday ? todayDateString() : null;
     window.michitoNotify.schedule(list);
@@ -810,7 +815,7 @@
   }
   function reminderTimeLabel() {
     var r = getLocal(REMINDER_KEY, null);
-    return String((r && r.time) || "20:00").replace(/^0/, "").replace(/:00$/, "時");
+    return reminderTimes(r).map(function (x) { return x.replace(/^0/, "").replace(/:00$/, "時"); }).join("・");
   }
   // 2日以上学んだ人が模試を終えたとき、版ごとに1回だけ。出すかどうかは Apple が決める（年3回まで）
   // 1.2.3（11/17）：呼んだか・呼ばなかった理由を端末に残し、集計にも送る（出すかは Apple が決めるので、呼んだ回数を数える）
@@ -2421,13 +2426,14 @@
     if (window.michitoNotify) {
       var rm = getLocal(REMINDER_KEY, null) || { on: false, time: "20:00" };
       html += '<section class="settings-group"><h2 class="settings-label" id="settings-reminder">学習の通知</h2>' +
-        '<p class="screen-lead screen-lead--left">1日1回、選んだ時刻に「今日の5問」をお知らせします。その日にもう学んだときは出しません（5問の途中で閉じた日は、続きができることをお知らせします）。通知はこの iPhone の中だけで作り、どこにも送りません。2週間アプリを開かないと、自然に止まります。</p>' +
+        '<p class="screen-lead screen-lead--left">選んだ時刻（3つまで選べます）に「今日の5問」をお知らせします。その日にもう学んだときは出しません（5問の途中で閉じた日は、続きができることをお知らせします）。通知はこの iPhone の中だけで作り、どこにも送りません。2週間アプリを開かないと、自然に止まります。</p>' +
         '<div class="option-grid reminder-hours" role="group" aria-labelledby="settings-reminder">';
       REMINDER_TIMES.forEach(function (t) {
-        html += '<button class="btn-pill' + (rm.time === t ? '' : ' btn-pill--ghost') + '" data-action="reminder-time" data-time="' + t + '" aria-pressed="' + (rm.time === t) + '">' + t.replace(/^0/, '') + '</button>';
+        var on = reminderTimes(rm).indexOf(t) >= 0;
+        html += '<button class="btn-pill' + (on ? '' : ' btn-pill--ghost') + '" data-action="reminder-time" data-time="' + t + '" aria-pressed="' + on + '">' + t.replace(/^0/, '') + '</button>';
       });
       html += '</div><button class="btn-pill' + (rm.on ? '' : ' btn-pill--ghost') + '" data-action="toggle-reminder" aria-pressed="' + !!rm.on + '">' + (rm.on ? 'オン（いまの設定）→ オフにする' : 'オフ（いまの設定）→ オンにする') + '</button>' +
-        (state.reminderDenied ? '<p class="settings-note" role="alert">通知が許可されていません。iPhone の「設定」→「通知」→「ミチト」で許可してください。</p>' : '') + '</section>';
+        (state.reminderMaxNote ? '<p class="settings-note" role="status">時刻は3つまで選べます。ほかの時刻にするときは、選んでいる時刻をもう一度押して外してください。</p>' : '') + (state.reminderDenied ? '<p class="settings-note" role="alert">通知が許可されていません。iPhone の「設定」→「通知」→「ミチト」で許可してください。</p>' : '') + '</section>';
     }
 
     html += '<section class="settings-group">';
@@ -2761,7 +2767,7 @@
   // 11/26 案1：指摘の15問のアニメ動画を外した 1.2.8 の確認（外した15問に動画が出ないこと・更新の履歴）
   var DEV_REVIEW = { v: "1.2.11", items: [
     ["notify-1211", "設定 → この一覧の下の「1分後に試しの通知」を押し、すぐホーム画面に戻る。1分ほどで「【開発版】試しの通知」が iPhone に届くか（届かなければ「予約中の通知を見る」の表示も教えてください）"],
-    ["hours-1211", "設定 →「学習の通知」に 5:00〜23:00 の1時間ごとの時刻が並び、選んだ時刻に印が付くか（並びと押しやすさ）"],
+    ["hours-1211", "設定 →「学習の通知」に 5:00〜23:00 の1時間ごとの時刻が並び、3つまで選べるか（もう一度押すと外れる・4つ目は案内が出る）"],
     ["notify-time-1211", "設定 →「学習の通知」を、次の正時（例：11:00）にしてオンのままにし、その時刻に「【開発版】今日の5問」が届くか（その日にまだ5問を解いていないとき）"],
     ["updates-1211", "設定 →「アップデートの履歴」の 1.2.11 を開く。文の中身と言い回しが分かりやすいか"]
   ] };
@@ -3018,7 +3024,12 @@
         break;
       case "reminder-time":
         var rt = getLocal(REMINDER_KEY, null) || { on: false, time: "20:00" };
-        rt.time = target.getAttribute("data-time") || "20:00"; setLocal(REMINDER_KEY, rt); planReminders(); render({ keepScroll: true });
+        var tt = target.getAttribute("data-time") || "20:00", cur = reminderTimes(rt), at = cur.indexOf(tt);
+        state.reminderMaxNote = false;
+        if (at >= 0) { if (cur.length > 1) cur.splice(at, 1); }
+        else if (cur.length < REMINDER_MAX) cur.push(tt);
+        else state.reminderMaxNote = true;
+        cur.sort(); rt.times = cur; rt.time = cur[0]; setLocal(REMINDER_KEY, rt); planReminders(); render({ keepScroll: true });
         break;
       case "reminder-ask-yes":
         if (!window.michitoNotify || !state.lastSession) break;

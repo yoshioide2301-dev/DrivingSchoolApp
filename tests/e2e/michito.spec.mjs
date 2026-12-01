@@ -169,7 +169,7 @@ test('12 お知らせの文：題は「今日の5問」・時刻に合わせた�
   await expect.poll(() => page.evaluate(() => window.calls.schedules.at(-1)?.[0]?.title)).toBe('今日の5問');
   expect(await page.evaluate(() => window.calls.schedules.at(-1)[0].body)).toBe('こんばんは。今日の5問、少しだけやってみませんか？');
   const t7 = page.locator('[data-action="reminder-time"][data-time="07:00"]');
-  if (await t7.count()) { await t7.click(); await expect.poll(() => page.evaluate(() => window.calls.schedules.at(-1)[0].body)).toMatch(/^おはようございます。/); }
+  if (await t7.count()) { await t7.click(); await page.locator('[data-action="reminder-time"][data-time="20:00"]').click(); await expect.poll(() => page.evaluate(() => window.calls.schedules.at(-1)[0].body)).toMatch(/^おはようございます。/); }
 });
 test('13 5問の途中で閉じた日：お知らせは「続き」の文（数は14のまま）・解き終えたら元に戻る', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-11T10:00:00') }); await page.reload();
@@ -231,4 +231,16 @@ test('アニメ動画：データにある問題は全部画面に出て、外�
   await settings(page); await page.fill('#dev-ids', removed.join(' ')); await act(page, 'dev-show'); await page.waitForTimeout(800);
   expect(await page.locator('.dev-card').count()).toBe(removed.length);
   expect(await page.locator('[data-anime]').count()).toBe(0);
+});
+test('16 通知の時刻は3つまで選べる：2つ選ぶと1日2件ずつ、4つ目は選べず案内が出る（12/2 1.2.11）', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-11T10:00:00') }); await page.reload();
+  await settings(page); await page.locator('[data-action="reminder-time"][data-time="20:00"]').click(); await act(page, 'toggle-reminder');
+  await page.locator('[data-action="reminder-time"][data-time="11:00"]').click();
+  await expect.poll(() => page.evaluate(() => window.calls.schedules.at(-1).length)).toBe(28);
+  expect(await page.evaluate(() => new Date(window.calls.schedules.at(-1)[0].at).getHours())).toBe(20);
+  await page.locator('[data-action="reminder-time"][data-time="07:00"]').click();
+  await expect.poll(() => page.evaluate(() => window.calls.schedules.at(-1).length)).toBe(41);
+  await page.locator('[data-action="reminder-time"][data-time="06:00"]').click();
+  await expect(page.locator('[data-action="reminder-time"][aria-pressed="true"]')).toHaveCount(3);
+  await expect(page.getByText('時刻は3つまで選べます')).toBeVisible();
 });
