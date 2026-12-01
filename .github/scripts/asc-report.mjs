@@ -56,7 +56,8 @@ if (!ongoing) {
   out.requestCreatedNow = !!ongoing;
 }
 out.analytics = [];
-const WANT = /^(App Downloads Standard|App Sessions Standard|App Store Discovery and Engagement Standard|App Crashes|App Store Installation and Deletion Standard)$/;
+// 12/1：どのアプリ・どの追跡リンク（ct=）から来たかは「Detailed」の表にだけ入る（Source Info・Campaign の列）。あなたの指摘で足した
+const WANT = /^(App Downloads Standard|App Downloads Detailed|App Store Discovery and Engagement Detailed|App Sessions Standard|App Store Discovery and Engagement Standard|App Crashes|App Store Installation and Deletion Standard)$/;
 if (ongoing) {
   for (const rep of await all('レポート一覧', `/v1/analyticsReportRequests/${ongoing.id}/reports?limit=200`)) {
     if (!WANT.test(rep.attributes.name)) continue;
