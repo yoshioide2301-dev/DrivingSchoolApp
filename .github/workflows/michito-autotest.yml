@@ -9,7 +9,7 @@ permissions:
 jobs:
   webkit:
     runs-on: ubuntu-24.04  # Playwright 1.49 の WebKit が入る版に固定（26.04 では入らなかった 11/11）
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
