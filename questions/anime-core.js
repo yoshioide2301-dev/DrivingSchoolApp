@@ -54,7 +54,9 @@
     // 車両用は左から青・黄・赤（日本の横型）。ped（歩行者・自転車専用）は青と赤の2つ。"rb" などの b は点滅（1秒に約1.25回）。
     var LON = { g: "#19C7A0", y: "#FFC21A", r: "#FF3B30" }, LOFF = { g: "#123A31", y: "#4A3C14", r: "#4A1A1A" };
     var lamps = (S.lamps || []).map(function (L) {
-      var cols = L.kind === "ped" ? ["g", "r"] : ["g", "y", "r"], w = cols.length * 10 + 6, g = el("g", { transform: "translate(" + L.x + " " + L.y + ") rotate(" + (L.rot || 0) + ")" }, top), cs = {};
+      // 12/2 あなたの指摘（C154）：灯の並びは、その信号に向かってくる車から見て左から青・黄・赤。dir＝その車の進む向き（n 北へ・e 東へ・s 南へ・w 西へ）で向きを決める部品。dir が無いときだけ rot
+      var rot = L.dir ? ({ n: 0, e: 90, s: 180, w: -90 })[L.dir] : (L.rot || 0);
+      var cols = L.kind === "ped" ? ["g", "r"] : ["g", "y", "r"], w = cols.length * 10 + 6, g = el("g", { transform: "translate(" + L.x + " " + L.y + ") rotate(" + rot + ")" }, top), cs = {};
       if (L.kind === "ped") {
         // 12/2 あなたの指摘：日本の歩行者用信号機は縦長の2灯（上が赤の立ち止まる人・下が青の歩く人）。board で「歩行者・自転車専用」の板
         el("rect", { x: -7, y: -14, width: 14, height: 28, rx: 3, fill: "#1E2329", stroke: "#fff", "stroke-width": 1.2 }, g);
@@ -67,7 +69,10 @@
       el("rect", { x: -w / 2, y: -7, width: w, height: 14, rx: 4, fill: "#1E2329", stroke: "#fff", "stroke-width": 1.2 }, g);
       cols.forEach(function (c, i) { cs[c] = el("circle", { cx: -w / 2 + 8 + i * 10, cy: 0, r: 4, fill: LOFF[c] }, g); });
       }
-      if (L.name) { var nt = el("text", { x: 0, y: (L.nameDy || 17), "font-size": L.nameSize || 8, "font-weight": 800, fill: "#0A192F", "text-anchor": "middle", transform: "rotate(" + (-(L.rot || 0)) + ")" }, g); nt.textContent = L.name; }
+      // 名前：nameDx・nameDy は画面の向きでのずれ。nameBg で白い下地（道路の灰色に重なっても読める、12/2 あなたの指摘）
+      if (L.name) { var ns = L.nameSize || 8, nx = L.nameDx || 0, ny = (L.nameDy || 17), ng = el("g", { transform: "rotate(" + (-rot) + ")" }, g);
+        if (L.nameBg) { var nw = L.name.length * ns + 6; el("rect", { x: nx - nw / 2, y: ny - ns - 1, width: nw, height: ns + 5, rx: 2.5, fill: "#fff", "fill-opacity": 0.95, stroke: "#0A192F", "stroke-width": 0.6 }, ng); }
+        var nt = el("text", { x: nx, y: ny, "font-size": ns, "font-weight": 800, fill: "#0A192F", "text-anchor": "middle" }, ng); nt.textContent = L.name; }
       return { L: L, cs: cs };
     });
     function lampAt(L, t) { var st = "off"; (L.seq || []).forEach(function (k) { if (t >= k[0]) st = k[1]; }); return st; }
