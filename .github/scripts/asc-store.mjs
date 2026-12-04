@@ -86,6 +86,17 @@ if (ver) {
   say('審査の連絡先', r ? ['contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail'].map(k => k + '=' + (r.attributes[k] ? 'あり' : 'なし')).join(' ') + ' メモ=' + (r.attributes.notes ? 'あり' : 'なし') : 'なし');
 } else say('編集できる版：なし');
 
+// MODE=promo：宣伝の文（promotionalText）だけを、公開中の版と審査中の版の ja に入れる（審査なしで変えられる。12/4 あなたの OK）
+if (MODE === 'promo') {
+  for (const v of vers.json.data.filter(x => ['READY_FOR_SALE', 'WAITING_FOR_REVIEW', 'IN_REVIEW', 'PENDING_DEVELOPER_RELEASE', 'PREPARE_FOR_SUBMISSION'].includes(x.attributes.appStoreState))) {
+    const ls = await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`);
+    for (const l of (ls.json && ls.json.data || []).filter(x => x.attributes.locale === 'ja')) {
+      const r = await api('PATCH', `/v1/appStoreVersionLocalizations/${l.id}`, { type: 'appStoreVersionLocalizations', id: l.id, attributes: { promotionalText: T.promotional_text } });
+      say('宣伝の文', v.attributes.versionString, v.attributes.appStoreState, r.ok ? 'OK' : '× ' + r.status + ' ' + JSON.stringify(r.json && r.json.errors && r.json.errors[0] && r.json.errors[0].detail || ''));
+    }
+  }
+  process.exit(0);
+}
 // MODE=submit：版 T.versionString（提出の準備中）を App Review に提出する。あなたの申請 OK の後だけ使う（1.2：11/6 あなた「申請OK」）
 if (MODE === 'submit') {
   const v = vers.json.data.find(x => x.attributes.versionString === T.versionString && x.attributes.appStoreState === 'PREPARE_FOR_SUBMISSION');

@@ -7,6 +7,7 @@ on:
       - "asc-store-check-*"
       - "asc-store-apply-*"
       - "asc-store-submit-*"
+      - "asc-store-promo-*"
 permissions:
   contents: read
 jobs:
@@ -25,5 +26,5 @@ jobs:
           node-version: '22'
       - name: 掲載情報
         run: |
-          case "$GITHUB_REF_NAME" in asc-store-apply-*) export MODE=apply ;; asc-store-submit-*) export MODE=submit ;; *) export MODE=check ;; esac
+          case "$GITHUB_REF_NAME" in asc-store-apply-*) export MODE=apply ;; asc-store-submit-*) export MODE=submit ;; asc-store-promo-*) export MODE=promo ;; *) export MODE=check ;; esac
           node .github/scripts/asc-store.mjs
