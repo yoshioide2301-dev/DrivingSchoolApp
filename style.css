@@ -2587,7 +2587,11 @@ ruby rt { font-size: 0.5em; font-weight: 400; color: var(--text-sub); letter-spa
   box-sizing: border-box;
 }
 /* 続けて学んだ日と並ぶときは、すき間を詰めて枠の大きさを保つ */
-.home-hero .home-streak:has(+ .exam-card) { margin-top: 4px; margin-bottom: 4px; }
+.home-hero .home-streak:has(+ .exam-card) { margin-top: 2px; margin-bottom: 3px; }
+.home-hero:has(.home-streak + .exam-card) .home-greeting { padding-top: 12px; }
+.home-hero:has(.home-streak + .exam-card) .exam-card { padding-top: 1px; padding-bottom: 1px; }
+.home-hero:has(.home-streak + .exam-card) .exam-card-link,
+.home-hero:has(.home-streak + .exam-card) .exam-card-btn { min-height: 22px; padding-top: 1px; padding-bottom: 1px; }
 .exam-card-title { margin: 0; font-weight: 700; }
 .exam-card-days { font-size: 1.25em; margin: 0 2px; line-height: 1; }
 .exam-card-link { background: none; border: 0; padding: 2px 0; font: inherit; font-weight: 700; color: var(--navy); text-align: left; cursor: pointer; min-height: 24px; }

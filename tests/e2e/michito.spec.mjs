@@ -274,8 +274,8 @@ async function pickExamDay(p, v) {
 async function heroUnchanged(p) {
   const h = await p.evaluate(() => {
     const hero = document.querySelector('.home-hero'), c = hero.querySelector('.exam-card');
-    const a = hero.getBoundingClientRect().height; c.style.display = 'none';
-    const b = hero.getBoundingClientRect().height; c.style.display = '';
+    const a = hero.getBoundingClientRect().height; const keep = c.outerHTML; const ph = document.createElement('i'); c.replaceWith(ph);
+    const b = hero.getBoundingClientRect().height; ph.replaceWith(c);
     const cr = c.getBoundingClientRect(), hr = hero.getBoundingClientRect();
     return { a, b, inside: cr.bottom <= hr.bottom + 0.5 && cr.top >= hr.top };
   });
