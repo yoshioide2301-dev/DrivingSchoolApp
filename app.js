@@ -856,10 +856,10 @@
   function examCardHtml(t) {
     var e = examGet(t), nm = EXAM_TYPES[t].name, left = examDaysLeft(e.date), h = '<div class="exam-card" data-testid="exam-card-' + t + '">';
     if (e.result === "pass") h += '<p class="exam-card-title">' + nm + '　合格 🎉 おめでとうございます</p>';
-    else if (left === null) h += '<button class="exam-card-link" data-action="exam-open" data-exam="' + t + '">' + nm + 'の日は決まりましたか？ <span class="exam-card-go">試験の日を入れる →</span></button>';
+    else if (left === null) h += '<button class="exam-card-link" data-action="exam-open" data-exam="' + t + '">' + nm + 'の日は決まりましたか？ <span class="exam-card-go">日を入れる →</span></button>';
     else if (left > 0) h += '<p class="exam-card-title">' + nm + 'まで あと <strong class="exam-card-days">' + left + '</strong> 日</p><button class="exam-card-link exam-card-change" data-action="exam-open" data-exam="' + t + '">日を変える</button>';
     else if (left === 0) h += '<p class="exam-card-title">今日は' + nm + 'の日。がんばって！</p><button class="exam-card-link exam-card-change" data-action="exam-open" data-exam="' + t + '">日を変える</button>';
-    else h += '<p class="exam-card-title">' + nm + 'は、どうでしたか？</p><button class="exam-card-btn" data-action="exam-pass" data-exam="' + t + '">合格した</button><button class="exam-card-btn exam-card-btn--ghost" data-action="exam-notyet" data-exam="' + t + '">まだ</button>';
+    else h += '<p class="exam-card-title">' + nm + '、どうでしたか？</p><button class="exam-card-btn" data-action="exam-pass" data-exam="' + t + '">合格した</button><button class="exam-card-btn exam-card-btn--ghost" data-action="exam-notyet" data-exam="' + t + '">まだ</button>';
     return h + "</div>";
   }
   // 12/5：iPhone の日付の部品（input type=date）では「決める」が効かなかった（開発版 53）→ アプリの中の暦のボタンで選ぶ形にした
@@ -2873,8 +2873,8 @@
   // 11/26 案1：指摘の15問のアニメ動画を外した 1.2.8 の確認（外した15問に動画が出ないこと・更新の履歴）
   // 12/5 開発版 53：1〜4 は「決める」が効かず指摘（日付の部品）→ 暦のボタンに作り直し、ホームの挨拶の枠の中へ。5 の履歴は OK 済み
   var DEV_REVIEW = { v: "1.2.13", items: [
-    ["v1213b-home", "【1.2.13 ホーム】「仮免の学科の日は決まりましたか？ 試験の日を入れる →」が、挨拶（こんにちは。今日も少しだけ進もう。）の枠の中の下の方に収まり、枠の大きさが前と同じか"],
-    ["v1213b-exam-set", "【1.2.13 試験の日】「試験の日を入れる →」→ 暦で日を押す →「決める」→ ホームに「あと○日」が正しい日数で出るか。月の ‹ › 、「日を変える」「試験の日を消す」も"],
+    ["v1213b-home", "【1.2.13 ホーム】「仮免の学科の日は決まりましたか？ 日を入れる →」が、挨拶（こんにちは。今日も少しだけ進もう。）の枠の中の下の方に収まり、枠の大きさが前と同じか"],
+    ["v1213b-exam-set", "【1.2.13 試験の日】「日を入れる →」→ 暦で日を押す →「決める」→ ホームに「あと○日」が正しい日数で出るか。月の ‹ › 、「日を変える」「試験の日を消す」も"],
     ["v1213b-exam-today", "【1.2.13 試験の日】暦で今日を押して「決める」→「今日は仮免の学科の日。がんばって！」が出るか"],
     ["v1213b-exam-notyet", "【1.2.13 結果】暦で昨日を押して「決める」→「どうでしたか？」→「まだ」→ 励ましの画面 →「間違えた問題を解き直す」が開くか"],
     ["v1213b-exam-pass", "【1.2.13 結果】暦で昨日を押して「決める」→「合格した」→ お祝いの画面 →「閉じる」でホームに戻り、ホームに「合格 🎉」が残るか（評価の窓は出ない）"]

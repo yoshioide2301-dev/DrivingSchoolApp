@@ -2573,23 +2573,26 @@ ruby rt { font-size: 0.5em; font-weight: 400; color: var(--text-sub); letter-spa
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
-  margin: 6px calc(var(--pad-right) + 6px) 0 calc(var(--pad-left) + 6px);
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  gap: 2px 6px;
+  margin: 0 var(--pad-right) 0 var(--pad-left);
+  padding: 2px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.8);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
   color: var(--navy);
-  font-size: calc(14px * var(--fs));
-  line-height: 1.5;
+  font-size: calc(13px * var(--fs));
+  line-height: 1.4;
   width: fit-content;
-  max-width: calc(100% - var(--pad-left) - var(--pad-right) - 12px);
+  max-width: calc(100% - var(--pad-left) - var(--pad-right));
+  box-sizing: border-box;
 }
+/* 続けて学んだ日と並ぶときは、すき間を詰めて枠の大きさを保つ */
+.home-hero .home-streak:has(+ .exam-card) { margin-top: 4px; margin-bottom: 4px; }
 .exam-card-title { margin: 0; font-weight: 700; }
-.exam-card-days { font-size: 1.3em; margin: 0 2px; }
-.exam-card-link { background: none; border: 0; padding: 4px 0; font: inherit; font-weight: 700; color: var(--navy); text-align: left; cursor: pointer; min-height: 32px; }
+.exam-card-days { font-size: 1.25em; margin: 0 2px; line-height: 1; }
+.exam-card-link { background: none; border: 0; padding: 2px 0; font: inherit; font-weight: 700; color: var(--navy); text-align: left; cursor: pointer; min-height: 24px; }
 .exam-card-go, .exam-card-change { color: var(--blue, #2a6fdb); text-decoration: underline; text-underline-offset: 3px; }
-.exam-card-btn { font: inherit; font-weight: 700; padding: 4px 14px; min-height: 32px; border-radius: 999px; border: 0; background: var(--navy); color: #fff; cursor: pointer; }
+.exam-card-btn { font: inherit; font-weight: 700; padding: 2px 10px; min-height: 24px; border-radius: 999px; border: 0; background: var(--navy); color: #fff; cursor: pointer; }
 .exam-card-btn--ghost { background: transparent; color: var(--navy); border: 1.5px solid var(--navy); }
 /* 試験の日を選ぶ暦（アプリの中のボタン。iPhone の日付の部品は使わない） */
 .exam-cal { margin: 14px 0 10px; padding: 10px; border-radius: var(--radius-lg); border: 1.5px solid var(--card-edge); background: var(--surface); }

@@ -256,7 +256,9 @@ async function pickExamDay(p, v) {
   // 1回押したら1回だけ反応すること（次の画面の暦の日が勝手に選ばれない）
   await p.waitForTimeout(400);
   expect(await p.evaluate(() => window.__clicks)).toEqual(['exam-open']);
-  await expect(p.locator('[data-action="exam-save"]')).toBeDisabled();
+  // まだ日を入れていないときだけ「決める」は押せない（日を変えるときは前の日が選ばれた状態で開く）
+  if (!(await p.evaluate(() => { try { return !!JSON.parse(localStorage.getItem('michito_exam')).karimen.date; } catch (e) { return false; } }))) await expect(p.locator('[data-action="exam-save"]')).toBeDisabled();
+  else await expect(p.locator('[data-testid="exam-pick-show"]')).toContainText('選んだ日');
   const want = (+v.slice(0, 4)) + '年' + (+v.slice(5, 7)) + '月';
   for (let i = 0; i < 14; i++) {
     const shown = (await p.locator('[data-testid="exam-cal-month"]').textContent()).trim();
@@ -320,6 +322,23 @@ test('18 試験の結果：合格はお祝い（評価の窓は出さない・12
   expect(await page.evaluate(() => window.calls.review)).toBe(0);
   await expect(card).toContainText('合格');
   await heroUnchanged(page);
+  await page.screenshot({ path: 'test-results/exam-home-pass.png' });
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('michito_exam')));
   expect(saved.karimen.result).toBe('pass');
+});
+// 12/5 あなたの指摘：続けて学んだ日（ホームの挨拶の下）が出ている人でも、挨拶の枠の大きさが変わらないこと
+test('19 試験の日：続けて学んだ日が出ていても挨拶の枠の大きさは同じ（1.2.13）', async ({ page }) => {
+  await page.evaluate(([a, b]) => { localStorage.setItem('zerodora_history', JSON.stringify([{ date: a, sessionId: 'x', count: 5 }, { date: b, sessionId: 'y', count: 5 }])); }, [shift(-1), shift(-2)]);
+  await page.reload();
+  await expect(page.locator('.home-hero .home-streak')).toBeVisible();
+  const card = page.locator('.home-hero [data-testid="exam-card-karimen"]');
+  await heroUnchanged(page);
+  await page.screenshot({ path: 'test-results/exam-home-streak-empty.png' });
+  await pickExamDay(page, shift(12));
+  await expect(card).toContainText('あと 12 日');
+  await heroUnchanged(page);
+  await pickExamDay(page, shift(-1));
+  await expect(card).toContainText('どうでしたか？');
+  await heroUnchanged(page);
+  await page.screenshot({ path: 'test-results/exam-home-streak-result.png' });
 });
