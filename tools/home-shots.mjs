@@ -13,7 +13,8 @@ const shift = n => { const d = new Date(); d.setDate(d.getDate() + n); return ym
 const EXAM = { none: null, days: { date: shift(10), result: null }, result: { date: shift(-1), result: null }, pass: { date: shift(-1), result: 'pass' } };
 const results = [];
 const browser = await webkit.launch();
-const CHIP = { none: '📅 試験の日を入れる', days: '仮免まで あと <b>10</b> 日', result: '仮免の結果は？', pass: '仮免 合格 🎉' };
+const CHIP0 = { none: '📅 試験の日を入れる', days: '仮免まで あと <b>10</b> 日', result: '仮免の結果は？', pass: '仮免 合格 🎉' };
+const CHIPS = { none: '📅 試験日', days: '📅 あと <b>10</b> 日', result: '📅 結果は？', pass: '合格 🎉' };
 const VARIANTS = (process.env.VARIANTS || 'A').split(',');
 for (const t0 of targets) for (const variant of VARIANTS) {
   const t = t0; const [name0, url] = t.split('='); const name = name0 === 'base' ? 'base' : name0 + variant;
@@ -40,8 +41,10 @@ for (const t0 of targets) for (const variant of VARIANTS) {
       c.remove(); const sk = document.querySelector('.home-hero .home-streak'); if (sk) sk.style.margin = '';
       document.querySelectorAll('.home-greeting').forEach(g => g.style.paddingTop = '');
       if (v === 'B') { const h = document.querySelector('.home-header'), gear = h.querySelector('[data-action="open-settings"]'); h.insertBefore(chip, gear); }
+      else if (v === 'D') { const hero = document.querySelector('.home-hero'); chip.style.cssText = 'position:absolute;top:14px;right:calc(var(--pad-right) + 2px);margin:0'; hero.appendChild(chip); }
+      else if (v === 'E') { const hero = document.querySelector('.home-hero'); if (sk) { chip.style.cssText = 'margin:0 0 0 6px;vertical-align:middle'; sk.after(chip); } else { chip.style.cssText = 'margin:6px 0 20px calc(var(--pad-left) + 6px)'; hero.appendChild(chip); } }
       else { const hero = document.querySelector('.home-hero'); if (sk) { sk.after(document.createElement('br')); sk.style.marginBottom = '4px'; } hero.appendChild(chip); }
-    }, [variant, CHIP[en]]);
+    }, [variant, (variant === 'D' || variant === 'E') ? CHIPS[en] : CHIP0[en]]);
     const m = await page.evaluate(() => {
       const vh = innerHeight, tab = document.querySelector('.tabbar'), foldY = tab ? tab.getBoundingClientRect().top : vh;
       const cut = [];
