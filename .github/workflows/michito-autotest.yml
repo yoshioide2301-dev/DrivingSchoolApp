@@ -45,3 +45,10 @@ jobs:
       - name: 不合格を反映
         if: steps.tests.outcome != 'success'
         run: exit 1
+      - name: 画面の写真と結果を残す（12/5：見た目も確かめるため）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: michito-autotest-results
+          path: test-results
+          retention-days: 14

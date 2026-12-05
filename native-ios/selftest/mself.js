@@ -33,12 +33,47 @@
     // 1. 版と問題の数
     act('open-settings'); await sleep(800);
     var vt = (document.querySelector('[data-action="dev-tap"]') || {}).textContent || '';
-    result('設定の版の表示が v1.2.2', vt.trim() === 'ミチト v1.2.2', vt.trim());
+    result('設定の版の表示がある', /^ミチト v\d+\.\d+\.\d+/.test(vt.trim()), vt.trim());
     act('go-home'); await sleep(500); act('open-start'); await sleep(800);
     var has500 = document.body.innerText.indexOf('500問から5問') >= 0;
     result('出題の画面に「500問から5問」', has500, '');
     act('go-home'); await sleep(600);
     await shot('01_ホーム');
+    // 12/5 1.2.13：試験の日（暦のボタン）と、挨拶の枠の大きさが変わらないこと。iPhone の文字で確かめる
+    if (document.querySelector('.home-hero .exam-card')) {
+      var heroOk = function () { var hero = document.querySelector('.home-hero'), c = hero && hero.querySelector('.exam-card'); if (!c) return 'カードなし'; var a = hero.getBoundingClientRect().height; c.style.display = 'none'; var b = hero.getBoundingClientRect().height; c.style.display = ''; var cr = c.getBoundingClientRect(), hr = hero.getBoundingClientRect(); return (Math.abs(a - b) < 1 && cr.bottom <= hr.bottom + 0.5) ? '' : ('枠 ' + b + '→' + a + 'px・カード下端 ' + cr.bottom + '/' + hr.bottom); };
+      var ymd = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+      var pick = async function (off) {
+        act('exam-open'); await sleep(700);
+        var d = new Date(); d.setDate(d.getDate() + off); var v = ymd(d), n = new Date();
+        var diff = (d.getFullYear() * 12 + d.getMonth()) - (n.getFullYear() * 12 + n.getMonth());
+        var cur = document.querySelector('[data-testid="exam-cal-month"]'), pm = cur ? cur.textContent.match(/\d+/g).map(Number) : [n.getFullYear(), n.getMonth() + 1];
+        var shownDiff = (d.getFullYear() * 12 + d.getMonth()) - (pm[0] * 12 + pm[1] - 1);
+        for (var i = 0; i < Math.abs(shownDiff); i++) { act(shownDiff > 0 ? 'exam-month-next' : 'exam-month-prev'); await sleep(300); }
+        var b = document.querySelector('[data-action="exam-day"][data-date="' + v + '"]'); if (b) b.click(); await sleep(400);
+        var save = document.querySelector('[data-action="exam-save"]'); var en = save && !save.disabled; if (save) save.click(); await sleep(700);
+        return en;
+      };
+      var w0 = heroOk(); result('ホーム：試験のカードが挨拶の枠の中・枠の大きさは同じ（未入力）', !w0, w0);
+      var en10 = await pick(10);
+      var t10 = (document.querySelector('.home-hero .exam-card') || {}).textContent || '';
+      result('暦で10日後を押して「決める」→ あと 10 日', en10 && t10.indexOf('あと 10 日') >= 0, t10.trim());
+      var w1 = heroOk(); result('ホーム：あと○日でも枠の大きさは同じ', !w1, w1);
+      await shot('01b_ホーム_あと10日');
+      act('exam-open'); await sleep(700); await shot('01c_試験の日の暦'); act('go-home'); await sleep(500);
+      await pick(-1);
+      var ty = (document.querySelector('.home-hero .exam-card') || {}).textContent || '';
+      result('昨日を選ぶ →「どうでしたか？」', ty.indexOf('どうでしたか') >= 0, ty.trim());
+      var w2 = heroOk(); result('ホーム：結果を聞く形でも枠の大きさは同じ', !w2, w2);
+      await shot('01d_ホーム_どうでしたか');
+      act('exam-pass'); await sleep(700);
+      result('「合格した」→ お祝いの画面', document.body.innerText.indexOf('合格おめでとうございます') >= 0, '');
+      act('exam-pass-close'); await sleep(700);
+      var tp = (document.querySelector('.home-hero .exam-card') || {}).textContent || '';
+      result('「閉じる」→ ホームに「合格」', tp.indexOf('合格') >= 0, tp.trim());
+      await shot('01e_ホーム_合格');
+      localStorage.removeItem('michito_exam'); act('open-settings'); await sleep(500); act('go-home'); await sleep(600);
+    }
     // 2. 5問を解く → 通知の問いかけが出る
     var done = await five();
     result('5問を解き終える', done, '');
@@ -70,7 +105,7 @@
     await sleep(4000);
     await shot('05_評価のお願い');
     var asked = localStorage.getItem('michito_review_asked') || '';
-    result('模試の後に評価のお願いを呼んだ（この版で1回）', asked.indexOf('1.2.2') >= 0, asked);
+    result('模試の後に評価のお願いを呼んだ（この版で1回）', /^\d+\.\d+\.\d+/.test(asked), asked);
     sessionStorage.setItem('mself_stage', 'END');
     log('DONE');
   }

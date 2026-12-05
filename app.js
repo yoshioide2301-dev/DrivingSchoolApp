@@ -852,20 +852,42 @@
     n = new Date(n.getFullYear(), n.getMonth(), n.getDate());
     return Math.round((d - n) / 86400000);
   }
+  // 12/5 あなたの指摘（1.2.13 開発版 53）：ホームの挨拶の枠の中・下の方に1行で入れる（枠の大きさは変えない）
   function examCardHtml(t) {
-    var e = examGet(t), nm = EXAM_TYPES[t].name, left = examDaysLeft(e.date), h = '<section class="exam-card" data-testid="exam-card-' + t + '">';
-    if (e.result === "pass") h += '<p class="exam-card-title">' + nm + '　合格 🎉</p><p class="exam-card-sub">おめでとうございます。</p>';
-    else if (left === null) h += '<p class="exam-card-title">' + nm + 'の日は決まりましたか？</p><button class="text-link" data-action="exam-open" data-exam="' + t + '">試験の日を入れる →</button>';
-    else if (left > 0) h += '<p class="exam-card-title">' + nm + 'まで あと <strong class="exam-card-days">' + left + '</strong> 日</p><button class="text-link" data-action="exam-open" data-exam="' + t + '">日を変える</button>';
-    else if (left === 0) h += '<p class="exam-card-title">今日は' + nm + 'の日です。落ち着いて、がんばって！</p><button class="text-link" data-action="exam-open" data-exam="' + t + '">日を変える</button>';
-    else h += '<p class="exam-card-title">' + nm + 'は、どうでしたか？</p><div class="exam-card-btns"><button class="btn-pill" data-action="exam-pass" data-exam="' + t + '">合格した</button><button class="btn-pill btn-pill--ghost" data-action="exam-notyet" data-exam="' + t + '">まだ</button></div>';
-    return h + "</section>";
+    var e = examGet(t), nm = EXAM_TYPES[t].name, left = examDaysLeft(e.date), h = '<div class="exam-card" data-testid="exam-card-' + t + '">';
+    if (e.result === "pass") h += '<p class="exam-card-title">' + nm + '　合格 🎉 おめでとうございます</p>';
+    else if (left === null) h += '<button class="exam-card-link" data-action="exam-open" data-exam="' + t + '">' + nm + 'の日は決まりましたか？ <span class="exam-card-go">試験の日を入れる →</span></button>';
+    else if (left > 0) h += '<p class="exam-card-title">' + nm + 'まで あと <strong class="exam-card-days">' + left + '</strong> 日</p><button class="exam-card-link exam-card-change" data-action="exam-open" data-exam="' + t + '">日を変える</button>';
+    else if (left === 0) h += '<p class="exam-card-title">今日は' + nm + 'の日。がんばって！</p><button class="exam-card-link exam-card-change" data-action="exam-open" data-exam="' + t + '">日を変える</button>';
+    else h += '<p class="exam-card-title">' + nm + 'は、どうでしたか？</p><button class="exam-card-btn" data-action="exam-pass" data-exam="' + t + '">合格した</button><button class="exam-card-btn exam-card-btn--ghost" data-action="exam-notyet" data-exam="' + t + '">まだ</button>';
+    return h + "</div>";
+  }
+  // 12/5：iPhone の日付の部品（input type=date）では「決める」が効かなかった（開発版 53）→ アプリの中の暦のボタンで選ぶ形にした
+  var WEEK_JA = ["日", "月", "火", "水", "木", "金", "土"];
+  function examYmd(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function examLabel(v) { var p = v.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]); return (+p[0]) + "年" + (+p[1]) + "月" + (+p[2]) + "日（" + WEEK_JA[d.getDay()] + "）"; }
+  function examMonthRange() { var n = new Date(); return { min: new Date(n.getFullYear(), n.getMonth() - 1, 1), max: new Date(n.getFullYear(), n.getMonth() + 12, 1) }; }
+  function examCalendarHtml() {
+    var m = (state.examMonth || examYmd(new Date()).slice(0, 7)).split("-"), y = +m[0], mo = +m[1] - 1;
+    var first = new Date(y, mo, 1), days = new Date(y, mo + 1, 0).getDate(), r = examMonthRange(), today = examYmd(new Date());
+    var h = '<div class="exam-cal" data-testid="exam-cal"><div class="exam-cal-head">' +
+      '<button class="exam-cal-nav" data-action="exam-month-prev" aria-label="前の月"' + (first <= r.min ? " disabled" : "") + '>‹</button>' +
+      '<span class="exam-cal-month" data-testid="exam-cal-month">' + y + '年' + (mo + 1) + '月</span>' +
+      '<button class="exam-cal-nav" data-action="exam-month-next" aria-label="次の月"' + (first >= r.max ? " disabled" : "") + '>›</button></div><div class="exam-cal-grid">';
+    WEEK_JA.forEach(function (w, i) { h += '<span class="exam-cal-wd' + (i === 0 ? " is-sun" : i === 6 ? " is-sat" : "") + '">' + w + '</span>'; });
+    for (var i = 0; i < first.getDay(); i++) h += '<span></span>';
+    for (var d = 1; d <= days; d++) {
+      var v = examYmd(new Date(y, mo, d)), cls = "exam-cal-day" + (v === state.examPick ? " is-picked" : "") + (v === today ? " is-today" : "");
+      h += '<button class="' + cls + '" data-action="exam-day" data-date="' + v + '" aria-label="' + examLabel(v) + '"' + (v === state.examPick ? ' aria-pressed="true"' : '') + '>' + d + '</button>';
+    }
+    return h + '</div></div>';
   }
   function viewExamDate() {
-    var t = state.examType || "karimen", e = examGet(t), nm = EXAM_TYPES[t].name;
-    return '<section class="panel"><h1>' + nm + 'の日</h1><p>試験の日を入れると、ホームに「あと○日」が出ます。試験の日が過ぎたら、結果を聞きます。記録はこの端末の中だけに残ります。</p>' +
-      '<p><input type="date" id="exam-date-input" class="exam-date-input" value="' + (examValidDate(e.date) ? e.date : "") + '" aria-label="' + nm + 'の日"></p>' +
-      '<button class="btn-pill btn-pill--block" data-action="exam-save" data-exam="' + t + '">決める</button>' +
+    var t = state.examType || "karimen", e = examGet(t), nm = EXAM_TYPES[t].name, pick = examValidDate(state.examPick) ? state.examPick : "";
+    return '<section class="panel exam-date"><h1>' + nm + 'の日</h1><p>試験の日を選ぶと、ホームに「あと○日」が出ます。試験の日が過ぎたら、結果を聞きます。記録はこの端末の中だけに残ります。</p>' +
+      examCalendarHtml() +
+      '<p class="exam-pick-show" data-testid="exam-pick-show">' + (pick ? '選んだ日：<strong>' + examLabel(pick) + '</strong>' : '暦の中の日を押して選んでください') + '</p>' +
+      '<button class="btn-pill btn-pill--block" data-action="exam-save" data-exam="' + t + '"' + (pick ? "" : " disabled") + '>決める</button>' +
       (e.date ? '<button class="text-link" data-action="exam-clear" data-exam="' + t + '">試験の日を消す</button>' : "") +
       '<button class="text-link" data-action="go-home">ホームへ戻る</button></section>';
   }
@@ -888,9 +910,19 @@
     if (!EXAM_TYPES[t]) t = "karimen";
     state.examType = t;
     var e = examGet(t);
-    if (action === "exam-open") { state.view = "examDate"; render(); return true; }
+    if (action === "exam-open") {
+      state.examPick = examValidDate(e.date) ? e.date : "";
+      state.examMonth = (state.examPick || examYmd(new Date())).slice(0, 7);
+      state.view = "examDate"; render(); return true;
+    }
+    if (action === "exam-day") { var dv = target.getAttribute("data-date"); if (examValidDate(dv)) { state.examPick = dv; render(); } return true; }
+    if (action === "exam-month-prev" || action === "exam-month-next") {
+      var mp = (state.examMonth || examYmd(new Date()).slice(0, 7)).split("-"), nd = new Date(+mp[0], +mp[1] - 1 + (action === "exam-month-next" ? 1 : -1), 1), rg = examMonthRange();
+      if (nd >= rg.min && nd <= rg.max) { state.examMonth = examYmd(nd).slice(0, 7); render(); }
+      return true;
+    }
     if (action === "exam-save") {
-      var el = document.getElementById("exam-date-input"), v = el ? el.value : "";
+      var v = state.examPick;
       if (!examValidDate(v)) return true;
       examSet(t, { date: v, result: null, reviewAsked: e.reviewAsked || false });
       track("exam_date_set", { exam: t, days: examDaysLeft(v) });
@@ -1346,8 +1378,8 @@
       sceneSvg("hero") +
       '<h1 class="home-greeting">' + greetingText() + '<br>今日も少しだけ進もう。</h1>' +
       streakHtml() +
+      examCardHtml("karimen") +
       "</section>";
-    html += examCardHtml("karimen");
 
     html +=
       '<section class="today-card">' +
@@ -2839,12 +2871,13 @@
   // 1.2.7 の確認一覧は枝 michito/v1.2.7
   // 1.2.8（27）は 11/25 16:18 のあなたの確認で7 OK、D-M027 は当たり前すぎる→D-C155 に差し替え
   // 11/26 案1：指摘の15問のアニメ動画を外した 1.2.8 の確認（外した15問に動画が出ないこと・更新の履歴）
+  // 12/5 開発版 53：1〜4 は「決める」が効かず指摘（日付の部品）→ 暦のボタンに作り直し、ホームの挨拶の枠の中へ。5 の履歴は OK 済み
   var DEV_REVIEW = { v: "1.2.13", items: [
-    ["v1213-exam-set", "【1.2.13 試験の日】ホームの「仮免の学科の日は決まりましたか？」→ 試験の日を入れる → ホームに「あと○日」が正しい日数で出るか。「日を変える」「試験の日を消す」も"],
-    ["v1213-exam-today", "【1.2.13 試験の日】今日の日付を入れると「今日は仮免の学科の日です」が出るか"],
-    ["v1213-exam-notyet", "【1.2.13 結果】昨日の日付を入れる → 「どうでしたか？」→「まだ」→ 励ましの画面 →「間違えた問題を解き直す」が開くか"],
-    ["v1213-exam-pass", "【1.2.13 結果】昨日の日付を入れる → 「合格した」→ お祝いの画面 →「閉じる」でホームに戻り、ホームに「合格 🎉」が残るか（評価の窓は出ない：12/5 の決定で合格のときのお願いはやめた）"],
-    ["updates-1213", "設定 →「アップデートの履歴」の 1.2.13 を開く。文の中身と言い回しが分かりやすいか"]
+    ["v1213b-home", "【1.2.13 ホーム】「仮免の学科の日は決まりましたか？ 試験の日を入れる →」が、挨拶（こんにちは。今日も少しだけ進もう。）の枠の中の下の方に収まり、枠の大きさが前と同じか"],
+    ["v1213b-exam-set", "【1.2.13 試験の日】「試験の日を入れる →」→ 暦で日を押す →「決める」→ ホームに「あと○日」が正しい日数で出るか。月の ‹ › 、「日を変える」「試験の日を消す」も"],
+    ["v1213b-exam-today", "【1.2.13 試験の日】暦で今日を押して「決める」→「今日は仮免の学科の日。がんばって！」が出るか"],
+    ["v1213b-exam-notyet", "【1.2.13 結果】暦で昨日を押して「決める」→「どうでしたか？」→「まだ」→ 励ましの画面 →「間違えた問題を解き直す」が開くか"],
+    ["v1213b-exam-pass", "【1.2.13 結果】暦で昨日を押して「決める」→「合格した」→ お祝いの画面 →「閉じる」でホームに戻り、ホームに「合格 🎉」が残るか（評価の窓は出ない）"]
   ] };
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }
