@@ -273,18 +273,20 @@ async function pickExamDay(p, v) {
 // 挨拶の枠（home-hero）の大きさが、試験のカードを入れても変わらず、カードが枠の中に収まること（12/5 あなたの指摘）
 async function heroUnchanged(p) {
   const h = await p.evaluate(() => {
-    const hero = document.querySelector('.home-hero'), c = hero.querySelector('.exam-card');
+    const hero = document.querySelector('.home-hero'), c = hero.querySelector('.exam-chip');
     const a = hero.getBoundingClientRect().height; const keep = c.outerHTML; const ph = document.createElement('i'); c.replaceWith(ph);
     const b = hero.getBoundingClientRect().height; ph.replaceWith(c);
     const cr = c.getBoundingClientRect(), hr = hero.getBoundingClientRect();
     return { a, b, inside: cr.bottom <= hr.bottom + 0.5 && cr.top >= hr.top };
   });
   expect(h.inside).toBe(true);
+  const ov = await p.evaluate(() => { const c = document.querySelector('.home-hero .exam-chip').getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(document.querySelector('.home-greeting')); return [...r.getClientRects()].some(x => x.width > 0 && x.right > c.left - 7 && x.left < c.right && x.bottom > c.top && x.top < c.bottom); });
+  expect(ov).toBe(false);
   expect(Math.abs(h.a - h.b)).toBeLessThan(1);
 }
 test('17 試験の日：暦を押して入れるとホームに「あと○日」、今日なら応援、消せる（1.2.13）', async ({ page }) => {
   const card = page.locator('.home-hero [data-testid="exam-card-karimen"]');
-  await expect(card).toContainText('仮免の学科の日は決まりましたか？');
+  await expect(card).toContainText('試験日');
   await heroUnchanged(page);
   await page.screenshot({ path: 'test-results/exam-home-empty.png' });
   await pickExamDay(page, shift(10));
@@ -294,19 +296,21 @@ test('17 試験の日：暦を押して入れるとホームに「あと○日�
   await pickExamDay(page, shift(40));
   await expect(card).toContainText('あと 40 日');
   await pickExamDay(page, shift(0));
-  await expect(card).toContainText('今日は仮免の学科の日');
+  await expect(card).toContainText('今日が試験');
   await heroUnchanged(page);
   await page.locator('[data-action="exam-open"]:visible').first().tap();
   await page.screenshot({ path: 'test-results/exam-calendar.png' });
   await page.locator('[data-action="exam-clear"]').tap();
-  await expect(card).toContainText('決まりましたか？');
+  await expect(card).toContainText('試験日');
 });
 test('18 試験の結果：合格はお祝い（評価の窓は出さない・12/5 の決定）、まだは解き直しへ（1.2.13）', async ({ page }) => {
   const card = page.locator('.home-hero [data-testid="exam-card-karimen"]');
   await pickExamDay(page, shift(-1));
-  await expect(card).toContainText('どうでしたか？');
+  await expect(card).toContainText('結果は？');
   await heroUnchanged(page);
   await page.screenshot({ path: 'test-results/exam-home-result.png' });
+  await card.tap();
+  await expect(page.locator('h1')).toContainText('どうでしたか？');
   await page.locator('[data-action="exam-notyet"]').tap();
   await expect(page.locator('[data-action="open-mistakes"]:visible')).toHaveCount(1);
   await page.locator('[data-action="open-mistakes"]:visible').tap();
@@ -314,6 +318,7 @@ test('18 試験の結果：合格はお祝い（評価の窓は出さない・12
   expect(await page.evaluate(() => window.calls.review)).toBe(0);
   await home(page);
   await pickExamDay(page, shift(-1));
+  await card.tap();
   await page.locator('[data-action="exam-pass"]').tap();
   await expect(page.locator('h1')).toContainText('合格おめでとうございます');
   expect(await page.evaluate(() => window.calls.review)).toBe(0);
@@ -338,7 +343,7 @@ test('19 試験の日：続けて学んだ日が出ていても挨拶の枠の�
   await expect(card).toContainText('あと 12 日');
   await heroUnchanged(page);
   await pickExamDay(page, shift(-1));
-  await expect(card).toContainText('どうでしたか？');
+  await expect(card).toContainText('結果は？');
   await heroUnchanged(page);
   await page.screenshot({ path: 'test-results/exam-home-streak-result.png' });
 });

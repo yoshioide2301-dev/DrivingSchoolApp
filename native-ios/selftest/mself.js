@@ -40,8 +40,8 @@
     act('go-home'); await sleep(600);
     await shot('01_ホーム');
     // 12/5 1.2.13：試験の日（暦のボタン）と、挨拶の枠の大きさが変わらないこと。iPhone の文字で確かめる
-    if (document.querySelector('.home-hero .exam-card')) {
-      var heroOk = function () { var hero = document.querySelector('.home-hero'), c = hero && hero.querySelector('.exam-card'); if (!c) return 'カードなし'; var a = hero.getBoundingClientRect().height; c.style.display = 'none'; var b = hero.getBoundingClientRect().height; c.style.display = ''; var cr = c.getBoundingClientRect(), hr = hero.getBoundingClientRect(); return (Math.abs(a - b) < 1 && cr.bottom <= hr.bottom + 0.5) ? '' : ('枠 ' + b + '→' + a + 'px・カード下端 ' + cr.bottom + '/' + hr.bottom); };
+    if (document.querySelector('.home-hero .exam-chip')) {
+      var heroOk = function () { var hero = document.querySelector('.home-hero'), c = hero && hero.querySelector('.exam-chip'); if (!c) return 'カードなし'; var a = hero.getBoundingClientRect().height; var ph = document.createElement('i'); c.replaceWith(ph); var b = hero.getBoundingClientRect().height; ph.replaceWith(c); var cr = c.getBoundingClientRect(), hr = hero.getBoundingClientRect(); return (Math.abs(a - b) < 1 && cr.bottom <= hr.bottom + 0.5) ? '' : ('枠 ' + b + '→' + a + 'px・カード下端 ' + cr.bottom + '/' + hr.bottom); };
       var ymd = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
       var pick = async function (off) {
         act('exam-open'); await sleep(700);
@@ -56,20 +56,20 @@
       };
       var w0 = heroOk(); result('ホーム：試験のカードが挨拶の枠の中・枠の大きさは同じ（未入力）', !w0, w0);
       var en10 = await pick(10);
-      var t10 = (document.querySelector('.home-hero .exam-card') || {}).textContent || '';
-      result('暦で10日後を押して「決める」→ あと 10 日', en10 && t10.indexOf('あと 10 日') >= 0, t10.trim());
+      var t10 = (document.querySelector('.home-hero .exam-chip') || {}).textContent || '';
+      result('暦で10日後を押して「決める」→ 札が あと 10 日', en10 && t10.indexOf('あと 10 日') >= 0, t10.trim());
       var w1 = heroOk(); result('ホーム：あと○日でも枠の大きさは同じ', !w1, w1);
       await shot('01b_ホーム_あと10日');
       act('exam-open'); await sleep(700); await shot('01c_試験の日の暦'); act('go-home'); await sleep(500);
       await pick(-1);
-      var ty = (document.querySelector('.home-hero .exam-card') || {}).textContent || '';
-      result('昨日を選ぶ →「どうでしたか？」', ty.indexOf('どうでしたか') >= 0, ty.trim());
+      var ty = (document.querySelector('.home-hero .exam-chip') || {}).textContent || '';
+      result('昨日を選ぶ → 札が「結果は？」', ty.indexOf('結果は') >= 0, ty.trim());
       var w2 = heroOk(); result('ホーム：結果を聞く形でも枠の大きさは同じ', !w2, w2);
       await shot('01d_ホーム_どうでしたか');
-      act('exam-pass'); await sleep(700);
+      act('exam-result'); await sleep(700); act('exam-pass'); await sleep(700);
       result('「合格した」→ お祝いの画面', document.body.innerText.indexOf('合格おめでとうございます') >= 0, '');
       act('exam-pass-close'); await sleep(700);
-      var tp = (document.querySelector('.home-hero .exam-card') || {}).textContent || '';
+      var tp = (document.querySelector('.home-hero .exam-chip') || {}).textContent || '';
       result('「閉じる」→ ホームに「合格」', tp.indexOf('合格') >= 0, tp.trim());
       await shot('01e_ホーム_合格');
       localStorage.removeItem('michito_exam'); act('open-settings'); await sleep(500); act('go-home'); await sleep(600);

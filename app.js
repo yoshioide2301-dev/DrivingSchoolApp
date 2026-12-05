@@ -852,15 +852,25 @@
     n = new Date(n.getFullYear(), n.getMonth(), n.getDate());
     return Math.round((d - n) / 86400000);
   }
-  // 12/5 あなたの指摘（1.2.13 開発版 53）：ホームの挨拶の枠の中・下の方に1行で入れる（枠の大きさは変えない）
+  // 12/5 ルールブック 24：Claude・GPT・Gemini の3者が Web デザイナーとして評価し、案D（挨拶の枠の右上の空の部分に小さな札）で合格。
+  // 札は挨拶の前に右へ寄せて置く（float）。挨拶の文は札を避けて流れるので重ならず、枠の大きさと下の部分の位置は 1.2.12 と同じ。
+  var EXAM_ICON = '<svg class="exam-chip-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 6.5h13M5 1v3M11 1v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
   function examCardHtml(t) {
-    var e = examGet(t), nm = EXAM_TYPES[t].name, left = examDaysLeft(e.date), h = '<div class="exam-card" data-testid="exam-card-' + t + '">';
-    if (e.result === "pass") h += '<p class="exam-card-title">' + nm + '　合格 🎉 おめでとうございます</p>';
-    else if (left === null) h += '<button class="exam-card-link" data-action="exam-open" data-exam="' + t + '">' + nm + 'の日は決まりましたか？ <span class="exam-card-go">日を入れる →</span></button>';
-    else if (left > 0) h += '<p class="exam-card-title">' + nm + 'まで あと <strong class="exam-card-days">' + left + '</strong> 日</p><button class="exam-card-link exam-card-change" data-action="exam-open" data-exam="' + t + '">日を変える</button>';
-    else if (left === 0) h += '<p class="exam-card-title">今日は' + nm + 'の日。がんばって！</p><button class="exam-card-link exam-card-change" data-action="exam-open" data-exam="' + t + '">日を変える</button>';
-    else h += '<p class="exam-card-title">' + nm + '、どうでしたか？</p><button class="exam-card-btn" data-action="exam-pass" data-exam="' + t + '">合格した</button><button class="exam-card-btn exam-card-btn--ghost" data-action="exam-notyet" data-exam="' + t + '">まだ</button>';
-    return h + "</div>";
+    var e = examGet(t), nm = EXAM_TYPES[t].name, left = examDaysLeft(e.date), act = "exam-open", txt, label, cls = "exam-chip";
+    if (e.result === "pass") { txt = "合格 🎉"; label = nm + "　合格。試験の日の画面を開く"; cls += " exam-chip--pass"; }
+    else if (left === null) { txt = EXAM_ICON + "試験日"; label = nm + "の日を入れる"; }
+    else if (left > 0) { txt = EXAM_ICON + 'あと <strong class="exam-chip-days">' + left + "</strong> 日"; label = nm + "まで あと" + left + "日。日を変える"; }
+    else if (left === 0) { txt = EXAM_ICON + "今日が試験"; label = "今日は" + nm + "の日。日を変える"; }
+    else { txt = EXAM_ICON + "結果は？"; label = nm + "は、どうでしたか？"; act = "exam-result"; cls += " exam-chip--ask"; }
+    return '<button class="' + cls + '" data-testid="exam-card-' + t + '" data-action="' + act + '" data-exam="' + t + '" aria-label="' + label + '">' + txt + ' <span class="exam-chip-go" aria-hidden="true">›</span></button>';
+  }
+  function viewExamResult() {
+    var t = state.examType || "karimen", nm = EXAM_TYPES[t].name;
+    return '<section class="panel exam-result"><h1>' + nm + 'は、どうでしたか？</h1><p>結果を教えてください。記録はこの端末の中だけに残ります。</p>' +
+      '<div class="exam-result-btns"><button class="btn-pill btn-pill--block" data-action="exam-pass" data-exam="' + t + '">合格した</button>' +
+      '<button class="btn-pill btn-pill--block btn-pill--ghost" data-action="exam-notyet" data-exam="' + t + '">まだ</button></div>' +
+      '<button class="text-link" data-action="exam-open" data-exam="' + t + '">試験の日を変える</button>' +
+      '<button class="text-link" data-action="go-home">ホームへ戻る</button></section>';
   }
   // 12/5：iPhone の日付の部品（input type=date）では「決める」が効かなかった（開発版 53）→ アプリの中の暦のボタンで選ぶ形にした
   var WEEK_JA = ["日", "月", "火", "水", "木", "金", "土"];
@@ -915,6 +925,7 @@
       state.examMonth = (state.examPick || examYmd(new Date())).slice(0, 7);
       state.view = "examDate"; render(); return true;
     }
+    if (action === "exam-result") { state.view = "examResult"; render(); return true; }
     if (action === "exam-day") { var dv = target.getAttribute("data-date"); if (examValidDate(dv)) { state.examPick = dv; render(); } return true; }
     if (action === "exam-month-prev" || action === "exam-month-next") {
       var mp = (state.examMonth || examYmd(new Date()).slice(0, 7)).split("-"), nd = new Date(+mp[0], +mp[1] - 1 + (action === "exam-month-next" ? 1 : -1), 1), rg = examMonthRange();
@@ -1376,9 +1387,9 @@
     html +=
       '<section class="home-hero">' +
       sceneSvg("hero") +
+      examCardHtml("karimen") +
       '<h1 class="home-greeting">' + greetingText() + '<br>今日も少しだけ進もう。</h1>' +
       streakHtml() +
-      examCardHtml("karimen") +
       "</section>";
 
     html +=
@@ -2671,6 +2682,7 @@
       case "examDate": html = viewExamDate(); break;
       case "examPass": html = viewExamPass(); break;
       case "examNotYet": html = viewExamNotYet(); break;
+      case "examResult": html = viewExamResult(); break;
       case "home":
         html = updateNoticeHtml() + viewHome();
         break;
@@ -2873,11 +2885,11 @@
   // 11/26 案1：指摘の15問のアニメ動画を外した 1.2.8 の確認（外した15問に動画が出ないこと・更新の履歴）
   // 12/5 開発版 53：1〜4 は「決める」が効かず指摘（日付の部品）→ 暦のボタンに作り直し、ホームの挨拶の枠の中へ。5 の履歴は OK 済み
   var DEV_REVIEW = { v: "1.2.13", items: [
-    ["v1213b-home", "【1.2.13 ホーム】「仮免の学科の日は決まりましたか？ 日を入れる →」が、挨拶（こんにちは。今日も少しだけ進もう。）の枠の中の下の方に収まり、枠の大きさが前と同じか"],
-    ["v1213b-exam-set", "【1.2.13 試験の日】「日を入れる →」→ 暦で日を押す →「決める」→ ホームに「あと○日」が正しい日数で出るか。月の ‹ › 、「日を変える」「試験の日を消す」も"],
-    ["v1213b-exam-today", "【1.2.13 試験の日】暦で今日を押して「決める」→「今日は仮免の学科の日。がんばって！」が出るか"],
-    ["v1213b-exam-notyet", "【1.2.13 結果】暦で昨日を押して「決める」→「どうでしたか？」→「まだ」→ 励ましの画面 →「間違えた問題を解き直す」が開くか"],
-    ["v1213b-exam-pass", "【1.2.13 結果】暦で昨日を押して「決める」→「合格した」→ お祝いの画面 →「閉じる」でホームに戻り、ホームに「合格 🎉」が残るか（評価の窓は出ない）"]
+    ["v1213b-home", "【1.2.13 ホーム】挨拶の枠の右上に小さな札「試験日 ›」が出て、ホームの最初の画面が 1.2.12 と同じ並び・同じ大きさのまま（下の部分が押し出されない）か。3者（Claude・GPT・Gemini）が評価して合格した形です"],
+    ["v1213b-exam-set", "【1.2.13 試験の日】札「試験日 ›」→ 暦で日を押す →「決める」→ 札が「あと○日」になり日数が正しいか。札を押して日を変える・「試験の日を消す」も"],
+    ["v1213b-exam-today", "【1.2.13 試験の日】暦で今日を押して「決める」→ 札が「今日が試験」になるか"],
+    ["v1213b-exam-notyet", "【1.2.13 結果】暦で昨日を押して「決める」→ 札「結果は？」→「仮免の学科は、どうでしたか？」→「まだ」→ 励ましの画面 →「間違えた問題を解き直す」が開くか"],
+    ["v1213b-exam-pass", "【1.2.13 結果】暦で昨日を押して「決める」→ 札「結果は？」→「合格した」→ お祝いの画面 →「閉じる」でホームに戻り、札が「合格 🎉」になるか（評価の窓は出ない）"]
   ] };
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }
