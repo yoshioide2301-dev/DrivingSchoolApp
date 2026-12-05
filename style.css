@@ -2569,14 +2569,15 @@ ruby rt { font-size: 0.5em; font-weight: 400; color: var(--text-sub); letter-spa
 /* 12/5 ルールブック 24・3者合格の案D：挨拶の枠の右上の空の部分に小さな札。右へ寄せて置き（float）、挨拶の文は札を避けて流れる。
  * 高さ28・角丸14・左右10・文字12（GPT・Gemini の仕上げの数値）。押せる範囲は上下に広げて44以上。枠の大きさは変えない */
 .home-hero .exam-chip {
-  position: relative;
+  position: absolute;
   z-index: 2;
-  float: right;
+  top: 12px;
+  right: var(--pad-right);
   display: inline-flex;
   align-items: center;
   gap: 4px;
   height: 28px;
-  margin: 13px var(--pad-right) 0 8px;
+  margin: 0;
   padding: 0 10px;
   border-radius: 14px;
   border: 1px solid var(--card-edge);
@@ -2590,6 +2591,10 @@ ruby rt { font-size: 0.5em; font-weight: 400; color: var(--text-sub); letter-spa
   white-space: nowrap;
   cursor: pointer;
 }
+/* 12/5 写真の点検：float だと挨拶の1行目が折り返して下が押し出された（SE・あと10日）→ 枠の右上に重ねて置く。
+ * 文字を大きくする設定では挨拶と重なるので、そのときだけ右へ寄せて置き、挨拶の文が札を避ける（重なりより押し出しを選ぶ） */
+:root[data-font-size="large"] .home-hero .exam-chip,
+:root[data-font-size="xlarge"] .home-hero .exam-chip { position: relative; top: auto; right: auto; float: right; margin: 13px var(--pad-right) 0 8px; }
 .home-hero .exam-chip::after { content: ""; position: absolute; left: -4px; right: -4px; top: -8px; bottom: -8px; }
 .exam-chip-icon { width: 12px; height: 12px; flex: none; }
 .exam-chip-days { font-size: 1.3em; margin: 0 1px; }

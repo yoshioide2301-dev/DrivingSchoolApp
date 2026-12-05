@@ -54,6 +54,9 @@ for (const t0 of targets) for (const variant of VARIANTS) {
       });
       const hero = document.querySelector('.home-hero').getBoundingClientRect();
       const first = document.querySelector('.today-card'); const fr = first ? first.getBoundingClientRect() : null;
+      const chip = document.querySelector('.home-hero .exam-chip'); let overlap = false;
+      if (chip) { const c = chip.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(document.querySelector('.home-greeting')); overlap = [...r.getClientRects()].some(x => x.width > 0 && x.right > c.left - 7 && x.left < c.right && x.bottom > c.top && x.top < c.bottom); }
+      if (overlap) cut.push('札と挨拶が重なる');
       return { vh, foldY: Math.round(foldY), heroH: Math.round(hero.height), todayTop: fr ? Math.round(fr.top) : null, cut, banner: !!document.querySelector('.update-banner, [data-testid="update-banner"]') };
     });
     const file = `${name}_${dn}_${en}${streak ? '_streak' : ''}.png`;
