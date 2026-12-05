@@ -881,17 +881,8 @@
       '<button class="text-link" data-action="exam-open" data-exam="' + t + '">次の試験の日を入れる</button>' +
       '<button class="text-link" data-action="go-home">ホームへ戻る</button></section>';
   }
-  // 合格のお祝いを閉じた後に1回だけ。出すかどうかは Apple が決める（年3回まで）。見返りとはつなげない
-  function examAskReview(t) {
-    var e = examGet(t), why = "";
-    if (!window.michitoReview) why = "no_native";
-    else if (e.reviewAsked) why = "asked_for_exam";
-    setLocal(REVIEW_LOG_KEY, { v: APP_VERSION, at: new Date().toISOString(), result: why || "requested_exam_pass", exam: t });
-    track(why ? "review_skip" : "review_request", { reason: why || "exam_pass", exam: t });
-    if (why) return;
-    e.reviewAsked = true; examSet(t, e);
-    setTimeout(function () { try { window.michitoReview(); } catch (err) {} }, 1500);
-  }
+  // 12/5 あなたの決定（案A）：合格のときだけ評価の窓を出すのはやめた（良い評価だけを集める選別に見られるおそれ・閉じるボタンの処理の中で呼ぶことになるため）。
+  // 評価のお願いは 1.2.2 からの「模試の終わり・点数で選ばない」の1か所だけ。
   function examAction(action, target) {
     var t = (target && target.getAttribute("data-exam")) || state.examType || "karimen";
     if (!EXAM_TYPES[t]) t = "karimen";
@@ -908,7 +899,7 @@
     if (action === "exam-clear") { examSet(t, { reviewAsked: e.reviewAsked || false }); state.view = "home"; render(); return true; }
     if (action === "exam-pass") { e.result = "pass"; e.at = new Date().toISOString(); examSet(t, e); track("exam_result", { exam: t, result: "pass" }); state.view = "examPass"; render(); return true; }
     if (action === "exam-notyet") { examSet(t, { reviewAsked: e.reviewAsked || false }); track("exam_result", { exam: t, result: "notyet" }); state.view = "examNotYet"; render(); return true; }
-    if (action === "exam-pass-close") { state.view = "home"; render(); examAskReview(t); return true; }
+    if (action === "exam-pass-close") { state.view = "home"; render(); return true; }
     return false;
   }
   // 範囲ごとに：問題数・解いた数・最後に正解した数
@@ -2852,7 +2843,7 @@
     ["v1213-exam-set", "【1.2.13 試験の日】ホームの「仮免の学科の日は決まりましたか？」→ 試験の日を入れる → ホームに「あと○日」が正しい日数で出るか。「日を変える」「試験の日を消す」も"],
     ["v1213-exam-today", "【1.2.13 試験の日】今日の日付を入れると「今日は仮免の学科の日です」が出るか"],
     ["v1213-exam-notyet", "【1.2.13 結果】昨日の日付を入れる → 「どうでしたか？」→「まだ」→ 励ましの画面 →「間違えた問題を解き直す」が開くか"],
-    ["v1213-exam-pass", "【1.2.13 結果】昨日の日付を入れる → 「合格した」→ お祝いの画面 →「閉じる」の後に Apple の評価の窓が出るか（出るかは Apple が決めるので、出なくても不合格にしない）。ホームに「合格 🎉」が残るか"],
+    ["v1213-exam-pass", "【1.2.13 結果】昨日の日付を入れる → 「合格した」→ お祝いの画面 →「閉じる」でホームに戻り、ホームに「合格 🎉」が残るか（評価の窓は出ない：12/5 の決定で合格のときのお願いはやめた）"],
     ["updates-1213", "設定 →「アップデートの履歴」の 1.2.13 を開く。文の中身と言い回しが分かりやすいか"]
   ] };
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";

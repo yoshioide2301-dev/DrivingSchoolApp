@@ -262,7 +262,7 @@ test('17 試験の日：入れるとホームに「あと○日」、今日な�
   await act(page, 'exam-clear');
   await expect(card).toContainText('決まりましたか？');
 });
-test('18 試験の結果：合格はお祝いを閉じた後に評価の窓を1回だけ、まだは解き直しへ（1.2.13）', async ({ page }) => {
+test('18 試験の結果：合格はお祝い（評価の窓は出さない・12/5 の決定）、まだは解き直しへ（1.2.13）', async ({ page }) => {
   const card = page.locator('[data-testid="exam-card-karimen"]');
   await act(page, 'exam-open');
   await page.fill('#exam-date-input', shift(-1));
@@ -279,7 +279,7 @@ test('18 試験の結果：合格はお祝いを閉じた後に評価の窓を1�
   expect(await page.evaluate(() => window.calls.review)).toBe(0);
   await act(page, 'exam-pass-close');
   await page.waitForTimeout(1800);
-  expect(await page.evaluate(() => window.calls.review)).toBe(1);
+  expect(await page.evaluate(() => window.calls.review)).toBe(0);
   await expect(card).toContainText('合格');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('michito_exam')));
   expect(saved.karimen.result).toBe('pass');
