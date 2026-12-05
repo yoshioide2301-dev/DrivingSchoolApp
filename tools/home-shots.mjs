@@ -13,22 +13,35 @@ const shift = n => { const d = new Date(); d.setDate(d.getDate() + n); return ym
 const EXAM = { none: null, days: { date: shift(10), result: null }, result: { date: shift(-1), result: null }, pass: { date: shift(-1), result: 'pass' } };
 const results = [];
 const browser = await webkit.launch();
-for (const t of targets) {
-  const [name, url] = t.split('=');
+const CHIP = { none: '📅 試験の日を入れる', days: '仮免まで あと <b>10</b> 日', result: '仮免の結果は？', pass: '仮免 合格 🎉' };
+const VARIANTS = (process.env.VARIANTS || 'A').split(',');
+for (const t0 of targets) for (const variant of VARIANTS) {
+  const t = t0; const [name0, url] = t.split('='); const name = name0 === 'base' ? 'base' : name0 + variant;
+  if (name0 === 'base' && variant !== VARIANTS[0]) continue;
   for (const [dn, dev] of Object.entries(DEVICES)) for (const [en, exam] of Object.entries(EXAM)) for (const streak of [false, true]) {
-    if (name === 'base' && en !== 'none') continue; // 前の版には試験の日が無い
+    if (name0 === 'base' && en !== 'none') continue; // 前の版には試験の日が無い
     const ctx = await browser.newContext({ ...dev });
     const page = await ctx.newPage();
     await page.addInitScript(([exam, streak, h]) => {
       localStorage.setItem('michito_guide_seen', 'true');
       if (exam) localStorage.setItem('michito_exam', JSON.stringify({ karimen: exam }));
       if (streak) localStorage.setItem('zerodora_history', JSON.stringify(h));
-      localStorage.setItem('michito_last_version', '9.9.9'); // 版の更新のお知らせ（1回だけ出るもの）は出さない
+      localStorage.setItem('michito_last_version', JSON.stringify('9.9.9')); // 版の更新のお知らせ（1回だけ出るもの）は出さない
     }, [exam, streak, [{ date: shift(-1), sessionId: 'a', count: 5 }, { date: shift(-2), sessionId: 'b', count: 5 }]]);
     const nine = new Date(); nine.setHours(9, 0, 0, 0);
     await page.clock.setFixedTime(nine); // 朝の挨拶にそろえる（時刻で文が変わるため）
     await page.goto(url);
     await page.waitForSelector('.home-hero'); await page.waitForTimeout(800);
+    if (name0 !== 'base' && variant !== 'A') await page.evaluate(([v, txt]) => {
+      const c = document.querySelector('.home-hero .exam-card'); if (!c) return;
+      const st = document.createElement('style'); st.textContent = `.x-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;border:1.5px solid var(--card-edge);background:var(--surface);color:var(--navy);font-size:12.5px;font-weight:700;line-height:1.4;white-space:nowrap}
+.x-chip b{font-size:1.25em} .home-header .x-chip{margin-left:auto;margin-right:8px} .home-hero .x-chip{position:relative;z-index:1;margin:0 0 0 calc(var(--pad-left) + 6px)}`; document.head.appendChild(st);
+      const chip = document.createElement('span'); chip.className = 'x-chip'; chip.innerHTML = txt + ' <span aria-hidden="true">›</span>';
+      c.remove(); const sk = document.querySelector('.home-hero .home-streak'); if (sk) sk.style.margin = '';
+      document.querySelectorAll('.home-greeting').forEach(g => g.style.paddingTop = '');
+      if (v === 'B') { const h = document.querySelector('.home-header'), gear = h.querySelector('[data-action="open-settings"]'); h.insertBefore(chip, gear); }
+      else { const hero = document.querySelector('.home-hero'); if (sk) { sk.after(document.createElement('br')); sk.style.marginBottom = '4px'; } hero.appendChild(chip); }
+    }, [variant, CHIP[en]]);
     const m = await page.evaluate(() => {
       const vh = innerHeight, tab = document.querySelector('.tabbar'), foldY = tab ? tab.getBoundingClientRect().top : vh;
       const cut = [];

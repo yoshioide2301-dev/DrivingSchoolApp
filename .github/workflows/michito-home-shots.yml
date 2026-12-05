@@ -28,7 +28,7 @@ jobs:
           npx http-server . -a 127.0.0.1 -p 8765 -c-1 -s &
           npx http-server base -a 127.0.0.1 -p 8766 -c-1 -s &
           sleep 3
-          node tools/home-shots.mjs shots base=http://127.0.0.1:8766 new=http://127.0.0.1:8765 | tee shots/summary.txt
+          VARIANTS=A,B,C node tools/home-shots.mjs shots base=http://127.0.0.1:8766 new=http://127.0.0.1:8765 | tee shots/summary.txt
           cat shots/summary.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
