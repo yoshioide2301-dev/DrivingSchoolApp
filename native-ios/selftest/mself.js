@@ -63,7 +63,7 @@
       act('exam-open'); await sleep(700); await shot('01c_試験の日の暦'); act('go-home'); await sleep(500);
       await pick(-1);
       var ty = (document.querySelector('.home-hero .exam-chip') || {}).textContent || '';
-      result('昨日を選ぶ → 札が「結果は？」', ty.indexOf('結果は') >= 0, ty.trim());
+      result('昨日を選ぶ → 札が「結果を入れる」', ty.indexOf('結果を入れる') >= 0, ty.trim());
       var w2 = heroOk(); result('ホーム：結果を聞く形でも枠の大きさは同じ', !w2, w2);
       await shot('01d_ホーム_どうでしたか');
       act('exam-result'); await sleep(700); act('exam-pass'); await sleep(700);

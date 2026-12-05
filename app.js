@@ -862,7 +862,7 @@
     else if (left === null) { sm = EXAM_ICON; big = "試験日"; label = nm + "の日を入れる"; }
     else if (left > 0) { sm = "あと "; big = '<strong class="exam-chip-days">' + left + "</strong> 日"; label = nm + "まで あと" + left + "日。日を変える"; }
     else if (left === 0) { sm = "今日が"; big = "試験"; label = "今日は" + nm + "の日。日を変える"; }
-    else { sm = "仮免の"; big = "結果は？"; label = nm + "は、どうでしたか？"; act = "exam-result"; cls += " exam-chip--ask"; }
+    else { sm = "結果を"; big = "入れる"; label = nm + "は、どうでしたか？"; act = "exam-result"; cls += " exam-chip--ask"; }
     return '<button class="' + cls + '" data-testid="exam-card-' + t + '" data-action="' + act + '" data-exam="' + t + '" aria-label="' + label + '"><span class="exam-chip-s">' + sm + '</span><span class="exam-chip-b">' + big + "</span></button>";
   }
   function viewExamResult() {
@@ -2889,8 +2889,8 @@
     ["v1213b-home", "【1.2.13 ホーム】挨拶の枠の右上に小さな札「試験日 ›」が出て、ホームの最初の画面が 1.2.12 と同じ並び・同じ大きさのまま（下の部分が押し出されない）か。3者（Claude・GPT・Gemini）が評価して合格した形です"],
     ["v1213b-exam-set", "【1.2.13 試験の日】札「試験日 ›」→ 暦で日を押す →「決める」→ 札が「あと○日」になり日数が正しいか。札を押して日を変える・「試験の日を消す」も"],
     ["v1213b-exam-today", "【1.2.13 試験の日】暦で今日を押して「決める」→ 札が「今日が試験」になるか"],
-    ["v1213b-exam-notyet", "【1.2.13 結果】暦で昨日を押して「決める」→ 札「結果は？」→「仮免の学科は、どうでしたか？」→「まだ」→ 励ましの画面 →「間違えた問題を解き直す」が開くか"],
-    ["v1213b-exam-pass", "【1.2.13 結果】暦で昨日を押して「決める」→ 札「結果は？」→「合格した」→ お祝いの画面 →「閉じる」でホームに戻り、札が「合格 🎉」になるか（評価の窓は出ない）"]
+    ["v1213b-exam-notyet", "【1.2.13 結果】暦で昨日を押して「決める」→ 札「結果を入れる」→「仮免の学科は、どうでしたか？」→「まだ」→ 励ましの画面 →「間違えた問題を解き直す」が開くか"],
+    ["v1213b-exam-pass", "【1.2.13 結果】暦で昨日を押して「決める」→ 札「結果を入れる」→「合格した」→ お祝いの画面 →「閉じる」でホームに戻り、札が「合格 🎉」になるか（評価の窓は出ない）"]
   ] };
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }

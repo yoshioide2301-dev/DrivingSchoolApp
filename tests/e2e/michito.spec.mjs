@@ -330,7 +330,7 @@ test('17 試験の日：暦を押して入れるとホームに「あと○日�
 test('18 試験の結果：合格はお祝い（評価の窓は出さない・12/5 の決定）、まだは解き直しへ（1.2.13）', async ({ page }) => {
   const card = page.locator('.home-hero [data-testid="exam-card-karimen"]');
   await pickExamDay(page, shift(-1));
-  await expect(card).toContainText('結果は？');
+  await expect(card).toContainText('結果を入れる');
   await heroUnchanged(page);
   await page.screenshot({ path: 'test-results/exam-home-result.png' });
   await card.tap();
@@ -369,7 +369,7 @@ test('19 試験の日：続けて学んだ日が出ていても挨拶の枠の�
   await expect(card).toContainText('あと 12 日');
   await heroUnchanged(page);
   await pickExamDay(page, shift(-1));
-  await expect(card).toContainText('結果は？');
+  await expect(card).toContainText('結果を入れる');
   await heroUnchanged(page);
   await page.screenshot({ path: 'test-results/exam-home-streak-result.png' });
 });
