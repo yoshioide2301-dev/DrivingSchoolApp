@@ -1,0 +1,38 @@
+# ルールブック 24（12/5）：ホームの最初の画面を、前の合格版（1.2.12）と同じ条件で撮る。起動：タグ michito-homeshots-* の push
+name: ミチトのホームの最初の画面の写真
+on:
+  push:
+    tags: ['michito-homeshots-*']
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 準備（iPhone に近い日本語の字形：Noto Sans CJK）
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk >/dev/null
+          npm install --no-save playwright@1.49.1 http-server@14.1.1
+          npx playwright install --with-deps webkit
+          git worktree add base michito-ios-v1.2.12
+      - name: 撮る
+        run: |
+          npx http-server . -a 127.0.0.1 -p 8765 -c-1 -s &
+          npx http-server base -a 127.0.0.1 -p 8766 -c-1 -s &
+          sleep 3
+          node tools/home-shots.mjs shots base=http://127.0.0.1:8766 new=http://127.0.0.1:8765 | tee shots/summary.txt
+          cat shots/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: michito-home-shots
+          path: shots
+          retention-days: 14
