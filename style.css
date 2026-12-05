@@ -2571,34 +2571,35 @@ ruby rt { font-size: 0.5em; font-weight: 400; color: var(--text-sub); letter-spa
 .home-hero .exam-chip {
   position: absolute;
   z-index: 2;
-  top: 12px;
+  top: 10px;
   right: var(--pad-right);
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  height: 28px;
+  justify-content: center;
+  gap: 1px;
+  min-width: 56px;
+  padding: 5px 9px 6px;
   margin: 0;
-  padding: 0 10px;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 1px solid var(--card-edge);
   background: var(--surface);
-  box-shadow: 0 1px 2px rgba(10, 25, 47, 0.1);
+  box-shadow: 0 1px 3px rgba(10, 25, 47, 0.12);
   color: var(--navy);
   font: inherit;
-  font-size: calc(12px * var(--fs));
-  font-weight: 700;
-  line-height: 1;
+  line-height: 1.15;
   white-space: nowrap;
   cursor: pointer;
 }
+.exam-chip-s { font-size: calc(10px * var(--fs)); font-weight: 700; opacity: 0.75; display: flex; align-items: center; }
+.exam-chip-b { font-size: calc(14px * var(--fs)); font-weight: 800; letter-spacing: 0.02em; }
 /* 12/5 写真の点検：float だと挨拶の1行目が折り返して下が押し出された（SE・あと10日）→ 枠の右上に重ねて置く。
  * 文字を大きくする設定では挨拶と重なるので、そのときだけ右へ寄せて置き、挨拶の文が札を避ける（重なりより押し出しを選ぶ） */
 :root[data-font-size="large"] .home-hero .exam-chip,
-:root[data-font-size="xlarge"] .home-hero .exam-chip { position: relative; top: auto; right: auto; float: right; margin: 13px var(--pad-right) 0 8px; }
+:root[data-font-size="xlarge"] .home-hero .exam-chip { position: relative; top: auto; right: auto; float: right; margin: 10px var(--pad-right) 0 8px; }
 .home-hero .exam-chip::after { content: ""; position: absolute; left: -4px; right: -4px; top: -8px; bottom: -8px; }
-.exam-chip-icon { width: 12px; height: 12px; flex: none; }
-.exam-chip-days { font-size: 1.3em; margin: 0 1px; }
-.exam-chip-go { opacity: 0.6; margin-left: 1px; }
+.exam-chip-icon { width: 13px; height: 13px; flex: none; }
+.exam-chip-days { font-size: 1.25em; margin: 0 1px; }
 .exam-chip--ask { border-color: var(--blue, #2F7CF6); color: var(--blue, #2F7CF6); }
 .exam-result-btns { display: grid; gap: 10px; margin: 16px 0 6px; }
 /* 試験の日を選ぶ暦（アプリの中のボタン。iPhone の日付の部品は使わない） */

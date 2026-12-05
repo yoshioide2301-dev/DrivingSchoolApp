@@ -856,13 +856,14 @@
   // 札は挨拶の前に右へ寄せて置く（float）。挨拶の文は札を避けて流れるので重ならず、枠の大きさと下の部分の位置は 1.2.12 と同じ。
   var EXAM_ICON = '<svg class="exam-chip-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 6.5h13M5 1v3M11 1v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
   function examCardHtml(t) {
-    var e = examGet(t), nm = EXAM_TYPES[t].name, left = examDaysLeft(e.date), act = "exam-open", txt, label, cls = "exam-chip";
-    if (e.result === "pass") { txt = "合格 🎉"; label = nm + "　合格。試験の日の画面を開く"; cls += " exam-chip--pass"; }
-    else if (left === null) { txt = EXAM_ICON + "試験日"; label = nm + "の日を入れる"; }
-    else if (left > 0) { txt = EXAM_ICON + 'あと <strong class="exam-chip-days">' + left + "</strong> 日"; label = nm + "まで あと" + left + "日。日を変える"; }
-    else if (left === 0) { txt = EXAM_ICON + "今日が試験"; label = "今日は" + nm + "の日。日を変える"; }
-    else { txt = EXAM_ICON + "結果は？"; label = nm + "は、どうでしたか？"; act = "exam-result"; cls += " exam-chip--ask"; }
-    return '<button class="' + cls + '" data-testid="exam-card-' + t + '" data-action="' + act + '" data-exam="' + t + '" aria-label="' + label + '">' + txt + ' <span class="exam-chip-go" aria-hidden="true">›</span></button>';
+    // 12/5 写真の点検：横長の札は SE で挨拶の「す。」に重なった → 2段の小さな四角（上に小さく・下に大きく）にして幅を半分に
+    var e = examGet(t), nm = EXAM_TYPES[t].name, left = examDaysLeft(e.date), act = "exam-open", sm, big, label, cls = "exam-chip";
+    if (e.result === "pass") { sm = "仮免"; big = "合格 🎉"; label = nm + "　合格。試験の日の画面を開く"; cls += " exam-chip--pass"; }
+    else if (left === null) { sm = EXAM_ICON; big = "試験日"; label = nm + "の日を入れる"; }
+    else if (left > 0) { sm = "あと "; big = '<strong class="exam-chip-days">' + left + "</strong> 日"; label = nm + "まで あと" + left + "日。日を変える"; }
+    else if (left === 0) { sm = "今日が"; big = "試験"; label = "今日は" + nm + "の日。日を変える"; }
+    else { sm = "仮免の"; big = "結果は？"; label = nm + "は、どうでしたか？"; act = "exam-result"; cls += " exam-chip--ask"; }
+    return '<button class="' + cls + '" data-testid="exam-card-' + t + '" data-action="' + act + '" data-exam="' + t + '" aria-label="' + label + '"><span class="exam-chip-s">' + sm + '</span><span class="exam-chip-b">' + big + "</span></button>";
   }
   function viewExamResult() {
     var t = state.examType || "karimen", nm = EXAM_TYPES[t].name;
