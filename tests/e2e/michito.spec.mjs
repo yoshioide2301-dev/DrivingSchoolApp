@@ -250,8 +250,12 @@ const shift = n => { const d = new Date(); d.setDate(d.getDate() + n); return ym
 // 12/5 開発版 53 の指摘：前は日付を page.fill で直接入れていて、本物の操作（押して選ぶ）を通っていなかった。
 // いまは暦のボタンを指で押す（tap）。月をまたぐときは「次の月」「前の月」も押す。
 async function pickExamDay(p, v) {
+  await p.evaluate(() => { window.__clicks = []; if (!window.__clickLog) { window.__clickLog = 1; document.addEventListener('click', e => { const t = e.target.closest('[data-action]'); window.__clicks.push(t ? t.getAttribute('data-action') + (t.dataset.date ? ':' + t.dataset.date : '') : String(e.target.className)); }, true); } });
   await p.locator('[data-action="exam-open"]:visible').first().tap();
   await expect(p.locator('[data-testid="exam-cal"]')).toBeVisible();
+  // 1回押したら1回だけ反応すること（次の画面の暦の日が勝手に選ばれない）
+  await p.waitForTimeout(400);
+  expect(await p.evaluate(() => window.__clicks)).toEqual(['exam-open']);
   await expect(p.locator('[data-action="exam-save"]')).toBeDisabled();
   const want = (+v.slice(0, 4)) + '年' + (+v.slice(5, 7)) + '月';
   for (let i = 0; i < 14; i++) {
