@@ -857,7 +857,7 @@
     if (e.result === "pass") h += '<p class="exam-card-title">' + nm + '　合格 🎉</p><p class="exam-card-sub">おめでとうございます。</p>';
     else if (left === null) h += '<p class="exam-card-title">' + nm + 'の日は決まりましたか？</p><button class="text-link" data-action="exam-open" data-exam="' + t + '">試験の日を入れる →</button>';
     else if (left > 0) h += '<p class="exam-card-title">' + nm + 'まで あと <strong class="exam-card-days">' + left + '</strong> 日</p><button class="text-link" data-action="exam-open" data-exam="' + t + '">日を変える</button>';
-    else if (left === 0) h += '<p class="exam-card-title">今日は' + nm + 'の日です。落ち着いて、がんばって！</p>';
+    else if (left === 0) h += '<p class="exam-card-title">今日は' + nm + 'の日です。落ち着いて、がんばって！</p><button class="text-link" data-action="exam-open" data-exam="' + t + '">日を変える</button>';
     else h += '<p class="exam-card-title">' + nm + 'は、どうでしたか？</p><div class="exam-card-btns"><button class="btn-pill" data-action="exam-pass" data-exam="' + t + '">合格した</button><button class="btn-pill btn-pill--ghost" data-action="exam-notyet" data-exam="' + t + '">まだ</button></div>';
     return h + "</section>";
   }
