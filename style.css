@@ -2571,7 +2571,7 @@ ruby rt { font-size: 0.5em; font-weight: 400; color: var(--text-sub); letter-spa
 .home-hero .exam-chip {
   position: absolute;
   z-index: 2;
-  top: 10px;
+  top: 6px;
   right: var(--pad-right);
   display: flex;
   flex-direction: column;
@@ -2579,7 +2579,7 @@ ruby rt { font-size: 0.5em; font-weight: 400; color: var(--text-sub); letter-spa
   justify-content: center;
   gap: 1px;
   min-width: 56px;
-  padding: 5px 9px 6px;
+  padding: 4px 9px 4px;
   margin: 0;
   border-radius: 12px;
   border: 1px solid var(--card-edge);
@@ -2587,7 +2587,7 @@ ruby rt { font-size: 0.5em; font-weight: 400; color: var(--text-sub); letter-spa
   box-shadow: 0 1px 3px rgba(10, 25, 47, 0.12);
   color: var(--navy);
   font: inherit;
-  line-height: 1.15;
+  line-height: 1.1;
   white-space: nowrap;
   cursor: pointer;
 }
