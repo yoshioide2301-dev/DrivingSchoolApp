@@ -271,6 +271,22 @@ async function pickExamDay(p, v) {
   await p.locator('[data-action="exam-save"]').tap();
 }
 // 挨拶の枠（home-hero）の大きさが、試験のカードを入れても変わらず、カードが枠の中に収まること（12/5 あなたの指摘）
+// 12/5 あなたの指摘（開発版 54）：「合格した」が白地に白文字で読めなかった → 画面のボタンの文字と地の色の差（コントラスト比）を測る
+async function buttonsReadable(p) {
+  const bad = await p.evaluate(() => {
+    const rgb = c => (c.match(/[\d.]+/g) || []).map(Number);
+    const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const bg = e => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.5)) return c; } return [255, 255, 255]; };
+    const out = [];
+    document.querySelectorAll('button, .btn-pill, a').forEach(b => {
+      const r = b.getBoundingClientRect(), t = (b.textContent || '').trim(); if (!r.width || !t) return;
+      const L1 = lum(rgb(getComputedStyle(b).color)), L2 = lum(bg(b)), k = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+      if (k < 3) out.push(t.slice(0, 12) + ':' + k.toFixed(1));
+    });
+    return out;
+  });
+  expect(bad).toEqual([]);
+}
 async function heroUnchanged(p) {
   const h = await p.evaluate(() => {
     const hero = document.querySelector('.home-hero'), c = hero.querySelector('.exam-chip');
@@ -282,6 +298,9 @@ async function heroUnchanged(p) {
   expect(h.inside).toBe(true);
   const ov = await p.evaluate(() => { const c = document.querySelector('.home-hero .exam-chip').getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(document.querySelector('.home-greeting')); return [...r.getClientRects()].some(x => x.width > 0 && x.right > c.left - 7 && x.left < c.right && x.bottom > c.top && x.top < c.bottom); });
   expect(ov).toBe(false);
+  await buttonsReadable(p);
+  const under = await p.evaluate(() => { const c = document.querySelector('.home-hero .exam-chip').getBoundingClientRect(), t = document.querySelector('.today-card'); return t ? c.bottom <= t.getBoundingClientRect().top : true; });
+  expect(under).toBe(true);
   expect(Math.abs(h.a - h.b)).toBeLessThan(1);
 }
 test('17 試験の日：暦を押して入れるとホームに「あと○日」、今日なら応援、消せる（1.2.13）', async ({ page }) => {
@@ -311,6 +330,8 @@ test('18 試験の結果：合格はお祝い（評価の窓は出さない・12
   await page.screenshot({ path: 'test-results/exam-home-result.png' });
   await card.tap();
   await expect(page.locator('h1')).toContainText('どうでしたか？');
+  await buttonsReadable(page);
+  await page.screenshot({ path: 'test-results/exam-result-view.png' });
   await page.locator('[data-action="exam-notyet"]').tap();
   await expect(page.locator('[data-action="open-mistakes"]:visible')).toHaveCount(1);
   await page.locator('[data-action="open-mistakes"]:visible').tap();
