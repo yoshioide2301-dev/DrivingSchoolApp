@@ -8,10 +8,10 @@
   "privacyPolicyUrl": "https://yoshioide2301-dev.github.io/DrivingSchoolApp/privacy.html",
   "supportUrl": "https://yoshioide2301-dev.github.io/DrivingSchoolApp/privacy.html",
   "copyright": "2026 Yoshio Ide",
-  "versionString": "1.2.12",
+  "versionString": "1.2.13",
   "buildNumber": "48",
   "primaryCategory": "EDUCATION",
   "secondaryCategory": "REFERENCE",
   "reviewNotes": "Michito is an independent study app for the Japanese provisional driving licence written test. It contains 500 original true/false practice questions. Each question is written from the text of Japanese traffic laws (Road Traffic Act, its Enforcement Order and Regulations, and the Order on Road Signs and Markings), and the legal basis is shown under each explanation. Features: five questions at a time by lesson range, a 50-question 30-minute mock exam with scoring and a score chart, a review list of incorrectly answered questions, a list of road signs, and simple diagrams for some questions. No account or login is required. Learning records are saved on the device. The app sends anonymous usage analytics, crash reports and performance data through Google Firebase (screens opened, question numbers with correct/incorrect results; no question text, chosen answers, memos, names or IDFA, and no tracking). Users can turn this off in Settings under the usage analytics item. The optional feedback screen only opens the user's own mail app with a pre-filled message; nothing is sent unless the user sends the e-mail. Apart from this analytics and a version check against the public App Store lookup, the app does not access the network. It is not affiliated with any driving school, the police, or the examination authority.\n\nVersion 1.2.2: adds an optional daily study reminder using local notifications only (no server, no push). It is off by default; the app asks only after the user finishes a 5-question set, and the time can be changed or turned off in Settings.",
-  "whatsNew": "今回の注目ポイント：\n信号のある交差点のアニメ動画が、より実物に近くなりました。\n\n【改善】\n・信号のある交差点の問題5問のアニメ動画で、信号機の灯の並び・横断歩道・停止線を、実際の交差点に近い形にしました。\n・問題5問の問題文と解説を、より分かりやすい言い回しにしました。"
+  "whatsNew": "今回の注目ポイント：\n仮免の学科の日を入れると、ホームに「あと○日」が出るようになりました。\n\n【新機能】\n・ホームから仮免の学科の日を入れられるようになりました。試験の日まで「あと○日」が出るので、毎日の学習の目安になります\n・試験の日が過ぎたら「どうでしたか？」と聞きます。まだのときは、間違えた問題の解き直しから次に備えられます"
 }

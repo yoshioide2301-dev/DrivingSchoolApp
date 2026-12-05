@@ -25,9 +25,12 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.2.12";
+  var APP_VERSION = "1.2.13";
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   var UPDATES = [
+    { v: "1.2.13", date: "2026年12月", point: "仮免の学科の日を入れると、ホームに「あと○日」が出るようになりました。", items: [
+      ["新機能", ["ホームから仮免の学科の日を入れられるようになりました。試験の日まで「あと○日」が出るので、毎日の学習の目安になります", "試験の日が過ぎたら「どうでしたか？」と聞きます。まだのときは、間違えた問題の解き直しから次に備えられます"]]
+    ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
     { v: "1.2.12", date: "2026年12月", point: "信号のある交差点のアニメ動画が、より実物に近くなりました。", items: [
       ["改善", ["信号のある交差点の問題5問のアニメ動画で、信号機の灯の並び・横断歩道・停止線を、実際の交差点に近い形にしました", "問題5問の問題文と解説を、より分かりやすい言い回しにしました"]]
     ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
@@ -159,7 +162,9 @@
     // 間違えた問題（問題IDの配列）。今日の10問・仮免模試で間違えるたびに追加し、解き直しで正解したら外す
     MISTAKES: "michito_mistakes",
     // v1.1：問題ごとの最後の正誤 { 問題ID: { ok: true/false, t: 日時 } }。範囲ごとの理解度に使う
-    PROGRESS: "michito_progress"
+    PROGRESS: "michito_progress",
+    // 1.2.13：試験の日と結果 { karimen: { date, result, at, reviewAsked } }。2.0.0 で honmen を足す（部品は共用）
+    EXAM: "michito_exam"
   };
 
   var appEl = document.getElementById("app");
@@ -835,6 +840,77 @@
     setLocal(REVIEW_ASKED_KEY, APP_VERSION);
     setTimeout(function () { try { window.michitoReview(); } catch (e) {} }, 1500);
   }
+  // 1.2.13（12/4 あなたの決定）：試験の日・あと○日・結果。試験の種類を渡す形で本免と共用。記録は端末の中だけ
+  var EXAM_TYPES = { karimen: { name: "仮免の学科" } };
+  function examAll() { var a = getLocal(STORAGE_KEYS.EXAM, {}); return (a && typeof a === "object" && !Array.isArray(a)) ? a : {}; }
+  function examGet(t) { var e = examAll()[t]; return (e && typeof e === "object") ? e : {}; }
+  function examSet(t, v) { var a = examAll(); a[t] = v; if (!setLocal(STORAGE_KEYS.EXAM, a)) state.storageWarning = true; }
+  function examValidDate(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")); }
+  function examDaysLeft(v) {
+    if (!examValidDate(v)) return null;
+    var p = v.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]), n = new Date();
+    n = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    return Math.round((d - n) / 86400000);
+  }
+  function examCardHtml(t) {
+    var e = examGet(t), nm = EXAM_TYPES[t].name, left = examDaysLeft(e.date), h = '<section class="exam-card" data-testid="exam-card-' + t + '">';
+    if (e.result === "pass") h += '<p class="exam-card-title">' + nm + '　合格 🎉</p><p class="exam-card-sub">おめでとうございます。</p>';
+    else if (left === null) h += '<p class="exam-card-title">' + nm + 'の日は決まりましたか？</p><button class="text-link" data-action="exam-open" data-exam="' + t + '">試験の日を入れる →</button>';
+    else if (left > 0) h += '<p class="exam-card-title">' + nm + 'まで あと <strong class="exam-card-days">' + left + '</strong> 日</p><button class="text-link" data-action="exam-open" data-exam="' + t + '">日を変える</button>';
+    else if (left === 0) h += '<p class="exam-card-title">今日は' + nm + 'の日です。落ち着いて、がんばって！</p>';
+    else h += '<p class="exam-card-title">' + nm + 'は、どうでしたか？</p><div class="exam-card-btns"><button class="btn-pill" data-action="exam-pass" data-exam="' + t + '">合格した</button><button class="btn-pill btn-pill--ghost" data-action="exam-notyet" data-exam="' + t + '">まだ</button></div>';
+    return h + "</section>";
+  }
+  function viewExamDate() {
+    var t = state.examType || "karimen", e = examGet(t), nm = EXAM_TYPES[t].name;
+    return '<section class="panel"><h1>' + nm + 'の日</h1><p>試験の日を入れると、ホームに「あと○日」が出ます。試験の日が過ぎたら、結果を聞きます。記録はこの端末の中だけに残ります。</p>' +
+      '<p><input type="date" id="exam-date-input" class="exam-date-input" value="' + (examValidDate(e.date) ? e.date : "") + '" aria-label="' + nm + 'の日"></p>' +
+      '<button class="btn-pill btn-pill--block" data-action="exam-save" data-exam="' + t + '">決める</button>' +
+      (e.date ? '<button class="text-link" data-action="exam-clear" data-exam="' + t + '">試験の日を消す</button>' : "") +
+      '<button class="text-link" data-action="go-home">ホームへ戻る</button></section>';
+  }
+  function viewExamPass() {
+    var nm = EXAM_TYPES[state.examType || "karimen"].name;
+    return '<section class="panel exam-pass"><p class="exam-pass-mark" aria-hidden="true">🎉</p><h1>' + nm + '、合格おめでとうございます！</h1><p>毎日の積み重ねが実を結びましたね。ミチトを使ってくださって、ありがとうございます。</p>' +
+      '<button class="btn-pill btn-pill--block" data-action="exam-pass-close">閉じる</button></section>';
+  }
+  function viewExamNotYet() {
+    var t = state.examType || "karimen", nm = EXAM_TYPES[t].name;
+    return '<section class="panel"><h1>おつかれさまでした</h1><p>' + nm + 'は、何度でも受け直せます。間違えた問題を解き直して、次に備えましょう。</p>' +
+      '<button class="btn-pill btn-pill--block" data-action="open-mistakes">間違えた問題を解き直す</button>' +
+      '<button class="text-link" data-action="exam-open" data-exam="' + t + '">次の試験の日を入れる</button>' +
+      '<button class="text-link" data-action="go-home">ホームへ戻る</button></section>';
+  }
+  // 合格のお祝いを閉じた後に1回だけ。出すかどうかは Apple が決める（年3回まで）。見返りとはつなげない
+  function examAskReview(t) {
+    var e = examGet(t), why = "";
+    if (!window.michitoReview) why = "no_native";
+    else if (e.reviewAsked) why = "asked_for_exam";
+    setLocal(REVIEW_LOG_KEY, { v: APP_VERSION, at: new Date().toISOString(), result: why || "requested_exam_pass", exam: t });
+    track(why ? "review_skip" : "review_request", { reason: why || "exam_pass", exam: t });
+    if (why) return;
+    e.reviewAsked = true; examSet(t, e);
+    setTimeout(function () { try { window.michitoReview(); } catch (err) {} }, 1500);
+  }
+  function examAction(action, target) {
+    var t = (target && target.getAttribute("data-exam")) || state.examType || "karimen";
+    if (!EXAM_TYPES[t]) t = "karimen";
+    state.examType = t;
+    var e = examGet(t);
+    if (action === "exam-open") { state.view = "examDate"; render(); return true; }
+    if (action === "exam-save") {
+      var el = document.getElementById("exam-date-input"), v = el ? el.value : "";
+      if (!examValidDate(v)) return true;
+      examSet(t, { date: v, result: null, reviewAsked: e.reviewAsked || false });
+      track("exam_date_set", { exam: t, days: examDaysLeft(v) });
+      state.view = "home"; render(); return true;
+    }
+    if (action === "exam-clear") { examSet(t, { reviewAsked: e.reviewAsked || false }); state.view = "home"; render(); return true; }
+    if (action === "exam-pass") { e.result = "pass"; e.at = new Date().toISOString(); examSet(t, e); track("exam_result", { exam: t, result: "pass" }); state.view = "examPass"; render(); return true; }
+    if (action === "exam-notyet") { examSet(t, { reviewAsked: e.reviewAsked || false }); track("exam_result", { exam: t, result: "notyet" }); state.view = "examNotYet"; render(); return true; }
+    if (action === "exam-pass-close") { state.view = "home"; render(); examAskReview(t); return true; }
+    return false;
+  }
   // 範囲ごとに：問題数・解いた数・最後に正解した数
   function chapterProgress() {
     var p = getProgress();
@@ -1280,6 +1356,7 @@
       '<h1 class="home-greeting">' + greetingText() + '<br>今日も少しだけ進もう。</h1>' +
       streakHtml() +
       "</section>";
+    html += examCardHtml("karimen");
 
     html +=
       '<section class="today-card">' +
@@ -2568,6 +2645,9 @@
       case "mockSetup": html=viewMockSetup();break;
       case "mock": html=viewMock();break;
       case "mockResult": html=viewMockResult();break;
+      case "examDate": html = viewExamDate(); break;
+      case "examPass": html = viewExamPass(); break;
+      case "examNotYet": html = viewExamNotYet(); break;
       case "home":
         html = updateNoticeHtml() + viewHome();
         break;
@@ -2768,18 +2848,12 @@
   // 1.2.7 の確認一覧は枝 michito/v1.2.7
   // 1.2.8（27）は 11/25 16:18 のあなたの確認で7 OK、D-M027 は当たり前すぎる→D-C155 に差し替え
   // 11/26 案1：指摘の15問のアニメ動画を外した 1.2.8 の確認（外した15問に動画が出ないこと・更新の履歴）
-  var DEV_REVIEW = { v: "1.2.12", items: [
-    ["v1212-D-C151", "【1.2.12 アニメ動画】D-C151 黄色の点滅信号（一時停止は不要の側）。答えた後の解説のアニメ動画が、確認ページで合格にした形と同じか", "D-C151"],
-    ["v1212-D-C002", "【1.2.12 アニメ動画】D-C002 赤色の点滅（右から来る車・注釈）。答えた後の解説のアニメ動画が、確認ページで合格にした形と同じか", "D-C002"],
-    ["v1212-D-C154", "【1.2.12 アニメ動画】D-C154 右折中に赤（横の信号の灯の並び）。答えた後の解説のアニメ動画が、確認ページで合格にした形と同じか", "D-C154"],
-    ["v1212-D-M032", "【1.2.12 アニメ動画】D-M032 赤で右折中の自転車（横断歩道と停止線）。答えた後の解説のアニメ動画が、確認ページで合格にした形と同じか", "D-M032"],
-    ["v1212-D-C153", "【1.2.12 アニメ動画】D-C153 左折中に赤（歩行者を待つ）。答えた後の解説のアニメ動画が、確認ページで合格にした形と同じか", "D-C153"],
-    ["v1212-D-C011", "【1.2.12 文の直し】D-C011 見通しのきかない交差点の徐行（解説）。直した文が出ているか・正答は変わっていないか", "D-C011"],
-    ["v1212-D-C014", "【1.2.12 文の直し】D-C014 片側3車線の通行帯（解説）。直した文が出ているか・正答は変わっていないか", "D-C014"],
-    ["v1212-D-C023", "【1.2.12 文の直し】D-C023 進路変更の禁止（設問と解説）。直した文が出ているか・正答は変わっていないか", "D-C023"],
-    ["v1212-D-C034", "【1.2.12 文の直し】D-C034 横断歩道の手前で止まっている車（設問と解説）。直した文が出ているか・正答は変わっていないか", "D-C034"],
-    ["v1212-D-M182", "【1.2.12 文の直し】D-M182 騒音を出す急加速（解説）。直した文が出ているか・正答は変わっていないか", "D-M182"],
-    ["updates-1212", "設定 →「アップデートの履歴」の 1.2.12 を開く。文の中身と言い回しが分かりやすいか"]
+  var DEV_REVIEW = { v: "1.2.13", items: [
+    ["v1213-exam-set", "【1.2.13 試験の日】ホームの「仮免の学科の日は決まりましたか？」→ 試験の日を入れる → ホームに「あと○日」が正しい日数で出るか。「日を変える」「試験の日を消す」も"],
+    ["v1213-exam-today", "【1.2.13 試験の日】今日の日付を入れると「今日は仮免の学科の日です」が出るか"],
+    ["v1213-exam-notyet", "【1.2.13 結果】昨日の日付を入れる → 「どうでしたか？」→「まだ」→ 励ましの画面 →「間違えた問題を解き直す」が開くか"],
+    ["v1213-exam-pass", "【1.2.13 結果】昨日の日付を入れる → 「合格した」→ お祝いの画面 →「閉じる」の後に Apple の評価の窓が出るか（出るかは Apple が決めるので、出なくても不合格にしない）。ホームに「合格 🎉」が残るか"],
+    ["updates-1213", "設定 →「アップデートの履歴」の 1.2.13 を開く。文の中身と言い回しが分かりやすいか"]
   ] };
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }
@@ -2944,6 +3018,7 @@
     }
 
     // 11/23 もう一度見る・🔊 は開発用の処理の中にあり届いていなかった（描き直しで動いて見えていた）→ ここで受ける
+    if (action.indexOf('exam-') === 0 && examAction(action, target)) return;
     if (action === 'anime-replay') { mountAnimes(); track("anime_replay", { id: target.getAttribute("data-anime-id") || "" }); return; }
     // 1.2.5：🔊 を押したときだけ声（解説の最初の1文、VOICEVOX:春日部つむぎ）。勝手には鳴らさない（11/22 あなたの決定 A）
     if (action === 'anime-voice') {

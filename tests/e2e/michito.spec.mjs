@@ -244,3 +244,44 @@ test('16 通知の時刻は3つまで選べる：2つ選ぶと1日2件ずつ、4
   await expect(page.locator('[data-action="reminder-time"][aria-pressed="true"]')).toHaveCount(3);
   await expect(page.getByText('時刻は3つまで選べます')).toBeVisible();
 });
+
+// 1.2.13（12/4 あなたの決定）：仮免の学科の日・あと○日・結果
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const shift = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+test('17 試験の日：入れるとホームに「あと○日」、今日なら応援、消せる（1.2.13）', async ({ page }) => {
+  const card = page.locator('[data-testid="exam-card-karimen"]');
+  await expect(card).toContainText('仮免の学科の日は決まりましたか？');
+  await act(page, 'exam-open');
+  await page.fill('#exam-date-input', shift(10));
+  await act(page, 'exam-save');
+  await expect(card).toContainText('あと 10 日');
+  await act(page, 'exam-open');
+  await page.fill('#exam-date-input', shift(0));
+  await act(page, 'exam-save');
+  await expect(card).toContainText('今日は仮免の学科の日です');
+  await act(page, 'exam-open');
+  await act(page, 'exam-clear');
+  await expect(card).toContainText('決まりましたか？');
+});
+test('18 試験の結果：合格はお祝いを閉じた後に評価の窓を1回だけ、まだは解き直しへ（1.2.13）', async ({ page }) => {
+  const card = page.locator('[data-testid="exam-card-karimen"]');
+  await act(page, 'exam-open');
+  await page.fill('#exam-date-input', shift(-1));
+  await act(page, 'exam-save');
+  await expect(card).toContainText('どうでしたか？');
+  await act(page, 'exam-notyet');
+  await expect(page.locator('[data-action="open-mistakes"]:visible')).toHaveCount(1);
+  expect(await page.evaluate(() => window.calls.review)).toBe(0);
+  await act(page, 'exam-open');
+  await page.fill('#exam-date-input', shift(-1));
+  await act(page, 'exam-save');
+  await act(page, 'exam-pass');
+  await expect(page.locator('h1')).toContainText('合格おめでとうございます');
+  expect(await page.evaluate(() => window.calls.review)).toBe(0);
+  await act(page, 'exam-pass-close');
+  await page.waitForTimeout(1800);
+  expect(await page.evaluate(() => window.calls.review)).toBe(1);
+  await expect(card).toContainText('合格');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('michito_exam')));
+  expect(saved.karimen.result).toBe('pass');
+});
