@@ -276,11 +276,16 @@ async function buttonsReadable(p) {
   const bad = await p.evaluate(() => {
     const rgb = c => (c.match(/[\d.]+/g) || []).map(Number);
     const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
-    const bg = e => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.5)) return c; } return [255, 255, 255]; };
+    // 地の色：グラデーションなら全部の色、ふつうの色ならその色（半透明は親へ）。写真の地は測れないので外す
+    const bg = e => { for (; e; e = e.parentElement) { const cs = getComputedStyle(e), gi = cs.backgroundImage;
+      if (gi && gi.includes('gradient')) return (gi.match(/rgba?\([^)]*\)/g) || []).map(rgb).filter(c => c[3] === undefined || c[3] > 0.5);
+      if (gi && gi.includes('url(')) return null;
+      const c = rgb(cs.backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.5)) return [c]; } return [[255, 255, 255]]; };
     const out = [];
     document.querySelectorAll('button, .btn-pill, a').forEach(b => {
       const r = b.getBoundingClientRect(), t = (b.textContent || '').trim(); if (!r.width || !t) return;
-      const L1 = lum(rgb(getComputedStyle(b).color)), L2 = lum(bg(b)), k = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+      const bs = bg(b); if (!bs || !bs.length) return;
+      const L1 = lum(rgb(getComputedStyle(b).color)), k = Math.min(...bs.map(c => { const L2 = lum(c); return (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); }));
       if (k < 3) out.push(t.slice(0, 12) + ':' + k.toFixed(1));
     });
     return out;
