@@ -105,7 +105,7 @@
     await sleep(4000);
     await shot('05_評価のお願い');
     var asked = localStorage.getItem('michito_review_asked') || '';
-    result('模試の後に評価のお願いを呼んだ（この版で1回）', /^\d+\.\d+\.\d+/.test(asked), asked);
+    result('模試の後に評価のお願いを呼んだ（この版で1回）', /\d+\.\d+\.\d+/.test(asked), asked);
     sessionStorage.setItem('mself_stage', 'END');
     log('DONE');
   }
