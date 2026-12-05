@@ -246,7 +246,6 @@ test('16 通知の時刻は3つまで選べる：2つ選ぶと1日2件ずつ、4
 });
 
 // 1.2.13（12/4 あなたの決定）：仮免の学科の日・あと○日・結果
-const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const shift = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
 test('17 試験の日：入れるとホームに「あと○日」、今日なら応援、消せる（1.2.13）', async ({ page }) => {
   const card = page.locator('[data-testid="exam-card-karimen"]');
