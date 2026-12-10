@@ -2120,7 +2120,7 @@
     // 11/22 あなたの指摘：「伝える」なのに端末に保存するだけで運営者に届かなかった → サポートと同じ宛先へメールで送る
     var body = el.value.trim().slice(0, 500) + "\n\n――\nミチト " + APP_VERSION + "／5問の結果：" + data.summary.correctCount + "/" + data.summary.count;
     data.surveySubmitted = true; render();
-    location.href = "mailto:zg.dev2301@gmail.com?subject=" + encodeURIComponent("【ミチト】使い心地") + "&body=" + encodeURIComponent(body);
+    location.href = "mailto:support@zglab.jp?subject=" + encodeURIComponent("【ミチト】使い心地") + "&body=" + encodeURIComponent(body);
   }
 
   function backHomeButtonHtml() {
