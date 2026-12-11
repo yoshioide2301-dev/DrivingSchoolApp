@@ -31,7 +31,7 @@
 
   async function runA() {
     // 1. 版と問題の数
-    act('open-settings'); await sleep(800);
+    act('go-home'); await sleep(600); act('open-settings'); await sleep(800); // 1.2.14：初回は問題の画面から始まるので、先にホームへ
     var vt = (document.querySelector('[data-action="dev-tap"]') || {}).textContent || '';
     result('設定の版の表示がある', /^ミチト v\d+\.\d+\.\d+/.test(vt.trim()), vt.trim());
     act('go-home'); await sleep(500); act('open-start'); await sleep(800);
