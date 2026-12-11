@@ -17,12 +17,13 @@ test.beforeEach(async ({ page }, info) => {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(m.text()); });
   const permit = !info.title.includes('許可しない');
-  await page.addInitScript(permit => {
-    localStorage.setItem('michito_guide_seen', 'true'); window.alert = () => {}; window.confirm = () => true;
+  const firstRun = info.title.includes('初めて開いた人');
+  await page.addInitScript(([permit, firstRun]) => {
+    if (!firstRun) localStorage.setItem('michito_guide_seen', 'true'); window.alert = () => {}; window.confirm = () => true;
     window.calls = { request: 0, schedules: [], cancel: 0, review: 0 };
     window.michitoNotify = { request: async () => { window.calls.request++; return permit; }, schedule: async a => { window.calls.schedules.push(a); }, cancel: async () => { window.calls.cancel++; } };
     window.michitoReview = () => { window.calls.review++; };
-  }, permit);
+  }, [permit, firstRun]);
   await page.goto('/');
 });
 test.afterEach(async ({ page }) => { expect(page._errors).toEqual([]); });
@@ -372,4 +373,35 @@ test('19 試験の日：続けて学んだ日が出ていても挨拶の枠の�
   await expect(card).toContainText('結果を入れる');
   await heroUnchanged(page);
   await page.screenshot({ path: 'test-results/exam-home-streak-result.png' });
+});
+
+test('20 初めて開いた人：使い方を先に出さずアニメ動画の1問目→途中で閉じても続き→5問の後に「ミチトの使い方を見る」→2回目からはホーム（1.2.14）', async ({ page }) => {
+  const step = async () => {
+    for (const sel of ['.choice-btn:not([disabled])', '[data-action="next-question"]', '[data-action="skip-reflection"]', '[data-action="select-mood"]', '[data-action="next-after-reflection"]']) {
+      const el = page.locator(sel + ':visible').first(); if (await el.count()) { await el.tap(); return sel; }
+    }
+    return null;
+  };
+  await expect(page.locator('.guide-screen')).toHaveCount(0);
+  await expect(page.locator('.choice-btn:visible').first()).toBeVisible();
+  // 1問目に答えて次へ進んでから閉じる→開き直すと続きの設問から
+  await step();
+  for (let i = 0; i < 6 && !(await page.locator('.choice-btn:not([disabled]):visible').count()); i++) await step();
+  const before = await page.locator('.question-text').first().textContent();
+  await page.reload();
+  await expect(page.locator('.guide-screen')).toHaveCount(0);
+  await expect(page.locator('.choice-btn:visible').first()).toBeVisible();
+  expect(await page.locator('.question-text').first().textContent()).toBe(before);
+  for (let i = 0; i < 60 && !(await page.locator('.screen--result').count()); i++) await step();
+  await expect(page.locator('.screen--result')).toBeVisible();
+  const offer = page.locator('[data-testid="first-guide-offer"]');
+  await expect(offer).toBeVisible();
+  await offer.tap();
+  await expect(page.locator('.guide-screen')).toBeVisible();
+  await page.locator('[data-action="guide-done"]:visible').first().tap();
+  await page.reload();
+  await expect(page.locator('.guide-screen')).toHaveCount(0);
+  await expect(page.locator('.choice-btn:visible')).toHaveCount(0);
+  await five(page);
+  await expect(page.locator('[data-testid="first-guide-offer"]')).toHaveCount(0);
 });

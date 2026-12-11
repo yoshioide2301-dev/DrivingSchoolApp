@@ -25,9 +25,13 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.2.13";
+  var APP_VERSION = "1.2.14";
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   var UPDATES = [
+    { v: "1.2.14", date: "2026年12月", point: "初めて開いたとき、すぐにアニメ動画つきの問題から始められるようになりました。", items: [
+      ["改善", ["初めて開いたときは、使い方の説明より先に、アニメ動画つきの5問から始まります。答えのあとに、車や人が動くアニメ動画で正しい動きを確かめられます", "5問のあとに「ミチトの使い方を見る」から、使い方をいつでも確かめられます"]],
+      ["その他", ["ご意見・ご報告の送り先のメールアドレスを support@zglab.jp に変えました"]]
+    ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
     { v: "1.2.13", date: "2026年12月", point: "仮免の学科の日を入れると、ホームに「あと○日」が出るようになりました。", items: [
       ["新機能", ["ホームから仮免の学科の日を入れられるようになりました。試験の日まで「あと○日」が出るので、毎日の学習の目安になります", "試験の日が過ぎたら「どうでしたか？」と聞きます。まだのときは、間違えた問題の解き直しから次に備えられます"]]
     ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
@@ -1005,6 +1009,8 @@
       '<div class="kp-focus-body"><p class="kp-focus-label">' + label + '</p><p class="kp-focus-name">' + escapeHtml(name) + '</p><p class="kp-focus-sub">' + sub + '</p></div>' + btn + '</div>';
   }
   var GUIDE_KEY = "michito_guide_seen";
+  // 1.2.14：初めて開いた人は使い方を先に並べず、アニメ動画の5問の第1問から（12/10 の決定）。5問の後の結果に「ミチトの使い方を見る」
+  var FIRST_GUIDE_OFFER_KEY = "michito_first_guide_offer";
   var GUIDE_STEPS = [
     { img: "guide/step1.png", title: "「はじめる」をタッチ", text: "今日の5問をはじめます。" },
     { img: "guide/step2.png", title: "学びたい範囲をタッチ", text: "アニメ動画の問題だけでも、習った教習番号からでも、5問を解けます。" },
@@ -1269,8 +1275,10 @@
       mistakeAll: mistakes.slice(), // 一覧表示用（クリア済みも「クリア」として表示する）
       kyoshu: s.kyoshu || 0, animeOnly: !!s.animeOnly,
       questionIds: s.questions.map(function (q) { return q.id; }), // 「同じ範囲でもう5問」で重ならないように
-      askReminder: shouldAskReminder()
+      askReminder: shouldAskReminder(),
+      offerGuide: !!getLocal(FIRST_GUIDE_OFFER_KEY, false)
     };
+    if (state.lastSession.offerGuide) setLocal(FIRST_GUIDE_OFFER_KEY, false);
 
     track("session_complete", { kyoshu: summary.kyoshu, count: summary.count, correct: correctCount });
     state.session = null;
@@ -2098,6 +2106,7 @@
     }
     html += '<button class="btn-pill btn-pill--wide" data-action="start-same-chapter">同じ範囲でもう5問 <span aria-hidden="true">→</span></button>' +
       '<button class="text-link" data-action="open-start">ほかの範囲を選ぶ</button>';
+    if (data.offerGuide) html += '<button class="btn-pill btn-pill--ghost btn-pill--wide" data-action="open-guide" data-testid="first-guide-offer">ミチトの使い方を見る <span aria-hidden="true">→</span></button>';
     if (!data.surveySubmitted) html += '<details class="session-survey"><summary><span class="survey-pill">使い心地を伝える（任意）</span><span class="survey-hint">分かりにくい所があれば、お知らせください。直します。</span></summary>' +
       '<label for="session-survey-comment">気になったこと・改善してほしいこと</label>' +
       '<textarea id="session-survey-comment" class="comment-input" maxlength="500"></textarea>' +
@@ -2885,12 +2894,10 @@
   // 1.2.8（27）は 11/25 16:18 のあなたの確認で7 OK、D-M027 は当たり前すぎる→D-C155 に差し替え
   // 11/26 案1：指摘の15問のアニメ動画を外した 1.2.8 の確認（外した15問に動画が出ないこと・更新の履歴）
   // 12/5 開発版 53：1〜4 は「決める」が効かず指摘（日付の部品）→ 暦のボタンに作り直し、ホームの挨拶の枠の中へ。5 の履歴は OK 済み
-  var DEV_REVIEW = { v: "1.2.13", items: [
-    ["v1213b-home", "【1.2.13 ホーム】挨拶の枠の右上に小さな札「試験日 ›」が出て、ホームの最初の画面が 1.2.12 と同じ並び・同じ大きさのまま（下の部分が押し出されない）か。3者（Claude・GPT・Gemini）が評価して合格した形です"],
-    ["v1213b-exam-set", "【1.2.13 試験の日】札「試験日 ›」→ 暦で日を押す →「決める」→ 札が「あと○日」になり日数が正しいか。札を押して日を変える・「試験の日を消す」も"],
-    ["v1213b-exam-today", "【1.2.13 試験の日】暦で今日を押して「決める」→ 札が「今日が試験」になるか"],
-    ["v1213b-exam-notyet", "【1.2.13 結果】暦で昨日を押して「決める」→ 札「結果を入れる」→「仮免の学科は、どうでしたか？」→「まだ」→ 励ましの画面 →「間違えた問題を解き直す」が開くか"],
-    ["v1213b-exam-pass", "【1.2.13 結果】暦で昨日を押して「決める」→ 札「結果を入れる」→「合格した」→ お祝いの画面 →「閉じる」でホームに戻り、札が「合格 🎉」になるか（評価の窓は出ない）"]
+  var DEV_REVIEW = { v: "1.2.14", items: [
+    ["v1214-first", "【1.2.14 初めて開いた人】「試す」を押す → 使い方の説明を出さずに、アニメ動画つきの問題の1問目がすぐ出るか。答えるとアニメ動画が出るか", "@first"],
+    ["v1214-first-guide", "【1.2.14 初めて開いた人】そのまま5問を解く → 結果の画面に「ミチトの使い方を見る」が出て、押すと使い方（6枚）が開くか"],
+    ["v1214-support", "【1.2.14 連絡先】結果の画面の「使い心地を伝える」→「メールで送る」でメールを開くと、宛先が support@zglab.jp になっているか（送らずに閉じてよい）"]
   ] };
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }
@@ -2908,7 +2915,7 @@
     DEV_REVIEW.items.forEach(function (it) {
       var r = g[it[0]] || {};
       h += '<li class="dev-review-item' + (r.ok ? ' is-ok' : '') + '" data-rv="' + it[0] + '"><label class="dev-review-check"><input type="checkbox" data-rv-ok="' + it[0] + '"' + (r.ok ? ' checked' : '') + '><span>' + escapeHtml(it[1]) + '</span></label>' +
-        (it[2] === '@result' ? '<button class="text-link" data-action="dev-result-preview">見る</button>' : it[2] ? '<button class="text-link" data-action="dev-show" data-rv-key="' + it[0] + '" data-ids="' + it[2] + '">見る</button>' : '') +
+        (it[2] === '@first' ? '<button class="text-link" data-action="dev-first-run">試す</button>' : it[2] === '@result' ? '<button class="text-link" data-action="dev-result-preview">見る</button>' : it[2] ? '<button class="text-link" data-action="dev-show" data-rv-key="' + it[0] + '" data-ids="' + it[2] + '">見る</button>' : '') +
         '<textarea class="dev-ids" rows="2" data-rv-note="' + it[0] + '" placeholder="指摘があれば">' + escapeHtml(r.note || '') + '</textarea></li>';
     });
     // 12/2 1.2.11：学習の通知の確かめ（端末のアプリだけ）
@@ -3012,6 +3019,7 @@
       var el = appEl.querySelector('[data-rv="' + (next || from) + '"]'); if (el) el.scrollIntoView({ block: 'center' });
       return;
     }
+    if (action === 'dev-first-run') { setLocal(FIRST_GUIDE_OFFER_KEY, true); startAnimeSession(); return; } // 開発版：記録を消さずに初めての人の流れを試す
     if (action === 'dev-result-preview') { state.lastSession = { summary: { count: 5, correctCount: 4, accuracy: 0.8, durationSec: 95 }, mistakes: [], kyoshu: null, surveySubmitted: false, devPreview: true }; state.view = 'result'; render(); return; }
     if (action === 'dev-notify-test' || action === 'dev-notify-pending') {
       var out = document.getElementById('dev-notify-out'), say = function (t) { if (out) out.textContent = t; };
@@ -3316,12 +3324,13 @@
     }
     state.exam=loadMock();
     if(state.exam && state.exam.resumeOnLoad){state.view="mock";state.session=null;}
-    if (state.view === "home" && !getLocal(GUIDE_KEY, false)) { state.guideIndex = 0; state.view = "guide"; }
+    var isFirstRun = state.view === "home" && !getLocal(GUIDE_KEY, false);
     var lastV = getLocal(LAST_VERSION_KEY, "");
     // 1.1 には版の記録が無いので、案内を見たことがある人（前から使っている人）は 1.1 からの更新とみなす
     if (!lastV && getLocal(GUIDE_KEY, false)) lastV = "1.1";
     if (lastV && lastV !== APP_VERSION && versionNewer(APP_VERSION, lastV)) state.justUpdated = true;
     setLocal(LAST_VERSION_KEY, APP_VERSION);
+    if (isFirstRun) { setLocal(GUIDE_KEY, true); setLocal(FIRST_GUIDE_OFFER_KEY, true); }
     checkStoreVersion();
     planReminders();
     mockTick();
@@ -3330,6 +3339,12 @@
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden") {saveProgress();saveMock();} else mockTick();
     });
+    if (isFirstRun) {
+      track("first_run_anime", {});
+      startAnimeSession();
+      if (state.session) return;
+      state.guideIndex = 0; state.view = "guide"; // アニメ動画の問題が無いときだけ、今までどおり使い方から
+    }
     render();
   }
 
