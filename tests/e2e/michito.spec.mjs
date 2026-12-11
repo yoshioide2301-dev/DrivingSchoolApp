@@ -385,6 +385,9 @@ test('20 初めて開いた人：使い方を先に出さずアニメ動画の1�
   await expect(page.locator('.guide-screen')).toHaveCount(0);
   await expect(page.locator('.choice-btn:visible').first()).toBeVisible();
   await expect(page.locator('[data-testid="first-hint"]')).toBeVisible();
+  // 12/11 あなたの決定：最初の5問は車や人が動くアニメ動画の5問に固定（この順）
+  const firstIds = await page.evaluate(() => { for (const k of Object.keys(localStorage)) { try { const v = JSON.parse(localStorage.getItem(k)); if (v && v.session && v.session.questions) return v.session.questions.slice(0, 5).map(q => q.id); } catch (e) {} } return null; });
+  expect(firstIds).toEqual(['D-C035', 'D-C009', 'D-C151', 'D-C153', 'D-C154']);
   // 1問目に答えて次へ進んでから閉じる→開き直すと続きの設問から
   await step();
   for (let i = 0; i < 6 && !(await page.locator('.choice-btn:not([disabled]):visible').count()); i++) await step();

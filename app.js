@@ -274,7 +274,10 @@
     return "教習番号" + kyoshu + (c && c.name ? "　" + c.name : "");
   }
 
-  var ANIME_LEAD = "D-C005"; // 初めての人に最初に出す代表のアニメ動画の問題（一時停止）
+  // 12/11 あなたの決定：初めての人の最初の5問は、アニメ動画で「分かりやすい、続けよう」と思える、車や人が動く問題に固定（文字だけの場面は入れない）。
+  // 緊急自動車に道を譲る→左方優先→黄の点滅→左折中に赤→右折中に赤（やさしい順）
+  var ANIME_FIRST = ["D-C035", "D-C009", "D-C151", "D-C153", "D-C154"];
+  function animeFirstRank(q) { var i = ANIME_FIRST.indexOf(q.id); return i < 0 ? 99 : i; }
   // avoidIds：直前に解いた問題。範囲の中でまだ解いていない問題を先に出す
   function buildSessionQuestions(kyoshu, avoidIds) {
     var reviewedQuestions = getReviewedQuestions().filter(function (q) { return !kyoshu || q.kyoshu === kyoshu; });
@@ -285,10 +288,10 @@
     var fresh = reviewedQuestions.filter(function (q) { return avoid.indexOf(q.id) < 0; });
     var seen = reviewedQuestions.filter(function (q) { return avoid.indexOf(q.id) >= 0; });
     // 1.2.5（11/23 あなたの決定）：まだ一度も解いていないアニメ動画の問題を先に出す。
-    // 初めての人の1問目は代表の1問（ANIME_LEAD）。アニメ動画の問題を解き終えたら、これまでどおりランダム
+    // 初めての人の最初の5問は ANIME_FIRST の順。アニメ動画の問題を解き終えたら、これまでどおりランダム
     var done = getProgress();
     var animeNew = fresh.filter(function (q) { return animeScene(q.id) && !done[q.id]; });
-    animeNew = shuffle(animeNew).sort(function (a, b) { return (b.id === ANIME_LEAD) - (a.id === ANIME_LEAD); });
+    animeNew = shuffle(animeNew).sort(function (a, b) { return animeFirstRank(a) - animeFirstRank(b); });
     var rest = fresh.filter(function (q) { return animeNew.indexOf(q) < 0; });
     var pool = animeNew.concat(shuffle(rest)).concat(shuffle(seen));
     while (pool.length < SESSION_SIZE) {
@@ -1640,7 +1643,7 @@
     var done = getProgress();
     var pool = getReviewedQuestions().filter(function (q) { return animeScene(q.id); });
     if (!pool.length) return;
-    var fresh = shuffle(pool.filter(function (q) { return !done[q.id]; })).sort(function (a, b) { return (b.id === ANIME_LEAD) - (a.id === ANIME_LEAD); });
+    var fresh = shuffle(pool.filter(function (q) { return !done[q.id]; })).sort(function (a, b) { return animeFirstRank(a) - animeFirstRank(b); });
     var seen = shuffle(pool.filter(function (q) { return done[q.id]; }));
     startSession(0); if (!state.session) return;
     state.session.questions = fresh.concat(seen).slice(0, SESSION_SIZE).map(function (q, idx) { return Object.assign({}, q, withShuffledChoices(q), { _instanceKey: q.id + "_" + idx }); });
