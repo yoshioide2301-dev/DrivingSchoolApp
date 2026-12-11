@@ -113,6 +113,8 @@
   async function main() {
     for (var t = 0; t < 60 && !document.querySelector('[data-action]'); t++) await sleep(500);
     await sleep(1500);
+    // 1.2.14：入れたばかりの端末では、使い方を出さずアニメ動画の5問の1問目から始まる
+    if (stage === 'A' && !sessionStorage.getItem('mself_first')) { sessionStorage.setItem('mself_first', '1'); result('初めて開いた人はアニメ動画の1問目から', !!vis('.choice-btn') && !vis('.guide-screen'), document.querySelector('.screen') ? document.querySelector('.screen').className : ''); await shot('first-run'); }
     if (!localStorage.getItem('michito_guide_seen')) { localStorage.setItem('michito_guide_seen', 'true'); location.reload(); return; }
     try { if (stage === 'A') await runA(); else if (stage === 'B') await runB(); }
     catch (e) { result('台本の途中で止まった', false, String(e && e.message)); log('DONE'); }
