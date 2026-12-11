@@ -384,6 +384,7 @@ test('20 初めて開いた人：使い方を先に出さずアニメ動画の1�
   };
   await expect(page.locator('.guide-screen')).toHaveCount(0);
   await expect(page.locator('.choice-btn:visible').first()).toBeVisible();
+  await expect(page.locator('[data-testid="first-hint"]')).toBeVisible();
   // 1問目に答えて次へ進んでから閉じる→開き直すと続きの設問から
   await step();
   for (let i = 0; i < 6 && !(await page.locator('.choice-btn:not([disabled]):visible').count()); i++) await step();

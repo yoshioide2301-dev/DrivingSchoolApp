@@ -1738,6 +1738,7 @@
       '<div class="question-number">第' +
       (s.currentIndex + 1) +
       "問</div>" +
+      (s.firstRun && s.currentIndex === 0 ? '<p class="first-hint" data-testid="first-hint">ようこそ。まずは1問、やってみましょう。答えると、アニメ動画で解説します。</p>' : "") +
       (q.reviewStatus === "mock" ? '<div class="mock-badge">仮問題（UI確認用）</div>' : "") +
       '<p class="question-text">' +
       furiganaHtml(q, "question") +
@@ -3019,7 +3020,7 @@
       var el = appEl.querySelector('[data-rv="' + (next || from) + '"]'); if (el) el.scrollIntoView({ block: 'center' });
       return;
     }
-    if (action === 'dev-first-run') { setLocal(FIRST_GUIDE_OFFER_KEY, true); startAnimeSession(); return; } // 開発版：記録を消さずに初めての人の流れを試す
+    if (action === 'dev-first-run') { setLocal(FIRST_GUIDE_OFFER_KEY, true); startAnimeSession(); if (state.session) { state.session.firstRun = true; saveProgress(); render(); } return; } // 開発版：記録を消さずに初めての人の流れを試す
     if (action === 'dev-result-preview') { state.lastSession = { summary: { count: 5, correctCount: 4, accuracy: 0.8, durationSec: 95 }, mistakes: [], kyoshu: null, surveySubmitted: false, devPreview: true }; state.view = 'result'; render(); return; }
     if (action === 'dev-notify-test' || action === 'dev-notify-pending') {
       var out = document.getElementById('dev-notify-out'), say = function (t) { if (out) out.textContent = t; };
@@ -3342,7 +3343,7 @@
     if (isFirstRun) {
       track("first_run_anime", {});
       startAnimeSession();
-      if (state.session) return;
+      if (state.session) { state.session.firstRun = true; saveProgress(); render(); return; }
       state.guideIndex = 0; state.view = "guide"; // アニメ動画の問題が無いときだけ、今までどおり使い方から
     }
     render();
