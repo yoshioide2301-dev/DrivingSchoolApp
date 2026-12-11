@@ -1650,6 +1650,14 @@
     state.session.animeOnly = true; track("anime_start", { n: pool.length }); saveProgress(); render();
   }
 
+  // 12/11 開発版だけ：本免の章の問題を、番号順に全部続けて本番と同じ画面で解く
+  function honmenDevPool(ch) { return typeof HONMEN_DEV === "undefined" ? [] : HONMEN_DEV.filter(function (q) { return q.chapter === ch; }); }
+  function startHonmenDev(ch) {
+    var pool = honmenDevPool(ch); if (!pool.length || !isDevMode()) return;
+    startSession(0); if (!state.session) return;
+    state.session.questions = pool.map(function (q, idx) { return Object.assign({}, q, withShuffledChoices(q), { _instanceKey: q.id + "_" + idx }); });
+    state.session.kyoshu = 3; saveProgress(); render();
+  }
   function startSessionWithIds(ids) {
     var pool = getReviewedQuestions().filter(function (q) { return ids.indexOf(q.id) >= 0; });
     if (!pool.length) return;
@@ -1889,7 +1897,8 @@
 
   function legalBasisHtml(q) {
     var t = legalBasisText(q);
-    return t ? '<p class="legal-basis" aria-label="根拠となる法令">根拠：' + (q.ref ? furiganaHtml(q, "ref") : escapeHtml(t)) + "</p>" : "";
+    return t ? '<p class="legal-basis" aria-label="根拠となる法令">根拠：' + (q.ref ? furiganaHtml(q, "ref") : escapeHtml(t)) + "</p>" +
+      (q.quote ? '<p class="legal-basis legal-quote">「' + escapeHtml(q.quote) + '」</p>' : "") : "";
   }
 
   // 間違えやすい問題の図（questions/figures.js）。図は解説と根拠の条文に書いてあることだけを描く
@@ -2901,6 +2910,15 @@
   var DEV_REVIEW = { v: "1.2.14", items: [
     ["v1214-first", "【1.2.14 初めて開いた人】「試す」を押す → 使い方の説明を出さずに、アニメ動画つきの問題の1問目がすぐ出るか。答えるとアニメ動画が出るか", "@first"],
     ["v1214-first-guide", "【1.2.14 初めて開いた人】そのまま5問を解く → 結果の画面に「ミチトの使い方を見る」が出て、押すと使い方（6枚）が開くか"],
+    // 12/11 あなたの依頼：本免（危険予測以外）を開発版で章ごとに解く（本番には出さない）
+    ["honmen-1", "【本免】第1章（歩行者と運転者に共通の心得）を本番と同じ画面で解く", "@honmen:1"],
+    ["honmen-4", "【本免】第4章（運転する前の心得）", "@honmen:4"],
+    ["honmen-5", "【本免】第5章（運転の方法）", "@honmen:5"],
+    ["honmen-6", "【本免】第6章（危険な場所などでの運転）", "@honmen:6"],
+    ["honmen-7", "【本免】第7章（高速道路での走行）", "@honmen:7"],
+    ["honmen-8", "【本免】第8章（二輪車の運転の方法）", "@honmen:8"],
+    ["honmen-10", "【本免】第10章（交通事故、故障、災害などのとき）", "@honmen:10"],
+    ["honmen-11", "【本免】第11章（自動車所有者・使用者などの心得）", "@honmen:11"],
     ["v1214-support", "【1.2.14 連絡先】結果の画面の「使い心地を伝える」→「メールで送る」でメールを開くと、宛先が support@zglab.jp になっているか（送らずに閉じてよい）"]
   ] };
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
@@ -2919,7 +2937,7 @@
     DEV_REVIEW.items.forEach(function (it) {
       var r = g[it[0]] || {};
       h += '<li class="dev-review-item' + (r.ok ? ' is-ok' : '') + '" data-rv="' + it[0] + '"><label class="dev-review-check"><input type="checkbox" data-rv-ok="' + it[0] + '"' + (r.ok ? ' checked' : '') + '><span>' + escapeHtml(it[1]) + '</span></label>' +
-        (it[2] === '@first' ? '<button class="text-link" data-action="dev-first-run">試す</button>' : it[2] === '@result' ? '<button class="text-link" data-action="dev-result-preview">見る</button>' : it[2] ? '<button class="text-link" data-action="dev-show" data-rv-key="' + it[0] + '" data-ids="' + it[2] + '">見る</button>' : '') +
+        (it[2] && it[2].indexOf('@honmen:') === 0 ? '<button class="text-link" data-action="dev-honmen" data-ch="' + it[2].slice(8) + '">解く（' + honmenDevPool(it[2].slice(8)).length + '問）</button>' : it[2] === '@first' ? '<button class="text-link" data-action="dev-first-run">試す</button>' : it[2] === '@result' ? '<button class="text-link" data-action="dev-result-preview">見る</button>' : it[2] ? '<button class="text-link" data-action="dev-show" data-rv-key="' + it[0] + '" data-ids="' + it[2] + '">見る</button>' : '') +
         '<textarea class="dev-ids" rows="2" data-rv-note="' + it[0] + '" placeholder="指摘があれば">' + escapeHtml(r.note || '') + '</textarea></li>';
     });
     // 12/2 1.2.11：学習の通知の確かめ（端末のアプリだけ）
@@ -3023,6 +3041,7 @@
       var el = appEl.querySelector('[data-rv="' + (next || from) + '"]'); if (el) el.scrollIntoView({ block: 'center' });
       return;
     }
+    if (action === 'dev-honmen') { startHonmenDev(target.getAttribute('data-ch')); return; }
     if (action === 'dev-first-run') { setLocal(FIRST_GUIDE_OFFER_KEY, true); startAnimeSession(); if (state.session) { state.session.firstRun = true; saveProgress(); render(); } return; } // 開発版：記録を消さずに初めての人の流れを試す
     if (action === 'dev-result-preview') { state.lastSession = { summary: { count: 5, correctCount: 4, accuracy: 0.8, durationSec: 95 }, mistakes: [], kyoshu: null, surveySubmitted: false, devPreview: true }; state.view = 'result'; render(); return; }
     if (action === 'dev-notify-test' || action === 'dev-notify-pending') {

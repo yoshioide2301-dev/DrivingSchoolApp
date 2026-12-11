@@ -409,3 +409,22 @@ test('20 初めて開いた人：使い方を先に出さずアニメ動画の1�
   await five(page);
   await expect(page.locator('[data-testid="first-guide-offer"]')).toHaveCount(0);
 });
+
+// 12/11 本免（開発版だけ）：確認の一覧から章を選ぶ → 本番と同じ画面で解く → 解説に教則の根拠と引用が出る。開発版でないときは一覧に出ない
+const hctx = {}; vm.runInNewContext(fs.readFileSync('questions/honmen-dev.js', 'utf8') + ';this.all=HONMEN_DEV', hctx);
+const honmen = Array.from(hctx.all);
+test('21 本免の開発版：第8章を選んで1問解くと解説と教則の引用が出る', async ({ page }) => {
+  expect(new Set(honmen.map(q => q.id)).size).toBe(honmen.length);
+  expect(honmen.every(q => (q.correct === 0 || q.correct === 1) && q.ref && q.quote)).toBe(true);
+  await settings(page);
+  await expect(page.locator('[data-action="dev-honmen"]')).toHaveCount(0);
+  await dev(page);
+  const ch8 = honmen.filter(q => q.chapter === '8');
+  const btn = page.locator('[data-action="dev-honmen"][data-ch="8"]');
+  await expect(btn).toHaveText(`解く（${ch8.length}問）`);
+  await btn.click();
+  await expect(page.locator('.question-text').first()).toContainText(ch8[0].question.slice(0, 12));
+  await page.locator('.choice-btn:not([disabled]):visible').first().click();
+  await expect(page.locator('.legal-basis').first()).toContainText(ch8[0].ref);
+  await expect(page.locator('.legal-quote')).toContainText(ch8[0].quote.slice(0, 15));
+});
