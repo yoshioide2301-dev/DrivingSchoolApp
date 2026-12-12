@@ -52,6 +52,7 @@ jobs:
           persist-credentials: false
 
       - name: 版数の点検（12/13）
+        working-directory: .
         run: node .github/scripts/version-guard.mjs
       - name: Verify default Xcode is 26 or later
         run: |
