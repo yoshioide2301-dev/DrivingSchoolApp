@@ -107,7 +107,7 @@ if (MODE === 'withdraw') {
 }
 // MODE=submit：版 T.versionString（提出の準備中）を App Review に提出する。あなたの申請 OK の後だけ使う（1.2：11/6 あなた「申請OK」）
 if (MODE === 'submit') {
-  const v = vers.json.data.find(x => x.attributes.versionString === T.versionString && x.attributes.appStoreState === 'PREPARE_FOR_SUBMISSION');
+  const v = vers.json.data.find(x => x.attributes.versionString === T.versionString && ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED'].includes(x.attributes.appStoreState));
   if (!v) { say('提出できる版が無い', T.versionString); process.exit(1); }
   const rs = await api('POST', '/v1/reviewSubmissions', { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: appId } } } });
   say('提出の箱', rs.ok ? 'OK' : 'NG ' + JSON.stringify(rs.json && rs.json.errors || '').slice(0, 400)); if (!rs.ok) process.exit(1);
