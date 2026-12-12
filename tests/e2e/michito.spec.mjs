@@ -426,8 +426,13 @@ test('21 本免の開発版：1問ずつ確認（本番の流れで解くと本�
   const q0 = honmen[0];
   await expect(page.locator('.question-text').first()).toContainText(q0.question.slice(0, 12));
   await page.locator('.choice-btn:not([disabled]):visible').first().click();
-  await expect(page.locator('.legal-basis').first()).toContainText(q0.ref);
-  await expect(page.locator('.legal-quote')).toContainText(q0.quote.slice(0, 15));
+  for (let i = 0; i < 4 && !(await page.locator('.legal-basis:visible').count()); i++) {
+    for (const sel of ['[data-action="skip-reflection"]', '[data-action="select-mood"]', '[data-action="next-after-reflection"]', '[data-action="show-explanation"]']) {
+      const el = page.locator(sel + ':visible').first(); if (await el.count()) { await el.click(); break; }
+    }
+  }
+  await expect(page.locator('.legal-basis:visible').first()).toContainText(q0.ref);
+  await expect(page.locator('.legal-quote:visible')).toContainText(q0.quote.slice(0, 15));
   await expect(page.locator(`[data-rv-ok="hq-${q0.id}"]`)).toHaveCount(1);
   await expect(page.locator(`[data-rv-note="hq-${q0.id}"]`)).toHaveCount(1);
 });
