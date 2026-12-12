@@ -33,7 +33,7 @@ jobs:
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       BUILD_NUMBER: ${{ github.run_number }}
-      MARKETING_VERSION: "1.2.14"
+      MARKETING_VERSION: "1.2.15"
       FIREBASE_IOS_PLIST_B64: ${{ secrets.FIREBASE_IOS_PLIST_B64 }}
     steps:
       - name: Check required secrets
@@ -47,6 +47,8 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: 版数の点検（12/13）
+        run: node .github/scripts/version-guard.mjs
       - name: Verify default Xcode is 26 or later
         run: |
           xcodebuild -version

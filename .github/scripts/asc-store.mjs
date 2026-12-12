@@ -97,9 +97,17 @@ if (MODE === 'promo') {
   }
   process.exit(0);
 }
+// MODE=withdraw：審査待ちの提出を取り下げる（12/13 あなたの OK：1.2.15 を開発版で確かめ直すため）
+if (MODE === 'withdraw') {
+  const l = await api('GET', `/v1/reviewSubmissions?filter[app]=${appId}&filter[platform]=IOS&limit=10`);
+  const w = (l.json.data || []).filter(s => ['WAITING_FOR_REVIEW', 'READY_FOR_REVIEW'].includes(s.attributes.state));
+  say('取り下げる候補', w.map(s => s.id + ' ' + s.attributes.state).join(', ') || 'なし');
+  for (const s of w) { const r = await api('PATCH', `/v1/reviewSubmissions/${s.id}`, { type: 'reviewSubmissions', id: s.id, attributes: { canceled: true } }); say('取り下げ', s.id, r.status, JSON.stringify(r.json?.data?.attributes?.state || r.json?.errors || '')); }
+  process.exit(0);
+}
 // MODE=submit：版 T.versionString（提出の準備中）を App Review に提出する。あなたの申請 OK の後だけ使う（1.2：11/6 あなた「申請OK」）
 if (MODE === 'submit') {
-  const v = vers.json.data.find(x => x.attributes.versionString === T.versionString && x.attributes.appStoreState === 'PREPARE_FOR_SUBMISSION');
+  const v = vers.json.data.find(x => x.attributes.versionString === T.versionString && ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED'].includes(x.attributes.appStoreState));
   if (!v) { say('提出できる版が無い', T.versionString); process.exit(1); }
   const rs = await api('POST', '/v1/reviewSubmissions', { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: appId } } } });
   say('提出の箱', rs.ok ? 'OK' : 'NG ' + JSON.stringify(rs.json && rs.json.errors || '').slice(0, 400)); if (!rs.ok) process.exit(1);
