@@ -2973,7 +2973,7 @@
     return String(s).replace(/[Ａ-Ｚａ-ｚ０-９－]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).toUpperCase().replace(/^MCT:/, '').trim();
   }
   function devFind(text) {
-    var all = questions || [], out = [], missing = [];
+    var all = (questions || []).concat(typeof HONMEN_DEV === 'undefined' ? [] : HONMEN_DEV), out = [], missing = [];  // 12/13 本免の「見る」で開けなかった
     var add = function (q) { if (out.indexOf(q) < 0) out.push(q); };
     devNorm(text).split(/[\s,、，・･／/;；]+/).filter(Boolean).forEach(function (tok) {
       var r = tok.split(/[〜~～]/);

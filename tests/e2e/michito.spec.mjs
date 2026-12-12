@@ -422,6 +422,11 @@ test('21 本免の開発版：1問ずつ確認（本番の流れで解くと本�
   await dev(page);
   await expect(page.locator('[data-action="dev-honmen"]')).toHaveCount(0);
   await expect(page.locator('[data-rv-ok^="hq-"]')).toHaveCount(honmen.length);
+  // 12/13 あなたの指摘：本免の「見る」で『見つからない番号』になり解けなかった
+  await page.locator(`[data-rv-key="hq-${honmen[0].id}"]`).first().click();
+  await expect(page.locator('.screen-lead').first()).not.toContainText('見つからない');
+  await expect(page.locator('.screen-lead').first()).toContainText('1問');
+  await dev(page);
   await page.locator('[data-action="dev-real-flow"]').first().click();
   const q0 = honmen[0];
   await expect(page.locator('.question-text').first()).toContainText(q0.question.slice(0, 12));
