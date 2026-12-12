@@ -1628,7 +1628,7 @@
     var want = all.filter(function (x) { var r = gg[x[0]] || {}; return !r.ok && !r.note; }).map(function (x) { return x[1]; });
     if (!want.length) want = all.filter(function (x) { return !(gg[x[0]] || {}).ok; }).map(function (x) { return x[1]; });
     if (!want.length) want = all.map(function (x) { return x[1]; });
-    var pool2 = getReviewedQuestions().filter(function (q) { return want.indexOf(q.id) >= 0; });
+    var pool2 = getReviewedQuestions().concat(typeof HONMEN_DEV === "undefined" ? [] : HONMEN_DEV).filter(function (q) { return want.indexOf(q.id) >= 0; });
     pool2.sort(function (x, y) { return want.indexOf(x.id) - want.indexOf(y.id); });
     if (!pool2.length) return;
     startSession(0); if (!state.session) return;
@@ -2924,11 +2924,18 @@
     ["honmen-11", "【本免】第11章（自動車所有者・使用者などの心得）", "@honmen:11"],
     ["v1214-support", "【1.2.14 連絡先】結果の画面の「使い心地を伝える」→「メールで送る」でメールを開くと、宛先が support@zglab.jp になっているか（送らずに閉じてよい）"]
   ] };
+  // 12/13 あなたの依頼：本免は章ごとでなく1問ずつ OK と指摘を付ける（中断しても印が残る）。章の項目は外し、196問を1問ずつの項目にする
+  if (typeof HONMEN_DEV !== "undefined") {
+    DEV_REVIEW.items = DEV_REVIEW.items.filter(function (it) { return !(it[2] && it[2].indexOf('@honmen:') === 0); });
+    HONMEN_DEV.forEach(function (q) { DEV_REVIEW.items.push(["hq-" + q.id, "【本免】" + q.id + "（第" + q.chapter + "章）" + q.question.slice(0, 24) + "…", q.id]); });
+  }
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }
   function devReviewText() {
     var g = devReviewGet(), lines = ["【ミチト開発の確認】" + DEV_REVIEW.v];
-    DEV_REVIEW.items.forEach(function (it, i) { var r = g[it[0]] || {}; lines.push((i + 1) + ". " + (r.ok ? "OK" : (r.note ? "指摘" : "未")) + "｜" + it[1] + (r.note ? "\n   → " + r.note : "")); });
+    var hq = DEV_REVIEW.items.filter(function (it) { return it[0].indexOf("hq-") === 0; });
+    if (hq.length) lines.push("本免：OK " + hq.filter(function (it) { return (g[it[0]] || {}).ok; }).length + "／" + hq.length + "問・指摘 " + hq.filter(function (it) { return (g[it[0]] || {}).note; }).length + "問（まだの問題は書きません）");
+    DEV_REVIEW.items.forEach(function (it, i) { var r = g[it[0]] || {}; if (it[0].indexOf("hq-") === 0 && !r.ok && !r.note) return; lines.push((i + 1) + ". " + (r.ok ? "OK" : (r.note ? "指摘" : "未")) + "｜" + it[1] + (r.note ? "\n   → " + r.note : "")); });
     return lines.join("\n");
   }
   function devReviewHtml() {
