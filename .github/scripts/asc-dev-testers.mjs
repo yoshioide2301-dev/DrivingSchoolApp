@@ -24,8 +24,11 @@ async function api(method, path, data) {
 const done = msg => { console.log(msg); process.exit(0); };
 async function group(bundle, name) {
   const app = await api('GET', '/v1/apps?filter[bundleId]=' + encodeURIComponent(bundle));
-  if (!app.ok || !app.json.data.length) return null;
-  const g = await api('GET', '/v1/apps/' + app.json.data[0].id + '/betaGroups?limit=100');
+  // filter[bundleId] は前方一致で「.dev」も返ることがある→完全に一致するものだけ
+  const a = app.ok && app.json.data.find(x => x.attributes.bundleId === bundle);
+  if (!a) return null;
+  const g = await api('GET', '/v1/apps/' + a.id + '/betaGroups?limit=100');
+  if (g.ok && !g.json.data.find(x => x.attributes.name === name)) console.log(bundle + ' のグループ：' + g.json.data.map(x => x.attributes.name).join('・'));
   return g.ok ? g.json.data.find(x => x.attributes.name === name) : null;
 }
 async function testers(g) {
