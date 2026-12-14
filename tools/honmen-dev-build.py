@@ -1,22 +1,72 @@
-# 本免の下書き（管理 repo の gpt-tasks/michito-honmen/drafts）から、GPT 合格の問題だけを開発版用 questions/honmen-dev.js に書き出す
-import json, glob, os, sys, collections
-D = os.path.expandvars(r'%LOCALAPPDATA%\AI-Strategy\Commander\repo\gpt-tasks\michito-honmen\drafts')
-out, seen = [], set()
-for f in sorted(glob.glob(os.path.join(D, '*.json'))):
-    d = json.load(open(f, encoding='utf-8')); d = d if isinstance(d, list) else d.get('questions', [])
-    for x in d:
-        st = x.get('status') or ''
-        if '合格' not in st or any(w in st for w in ('外す', '不採用', '重複')): continue
-        if x['id'] in seen: sys.exit('ID の重複：' + x['id'])
-        if x.get('correct') not in (0, 1): sys.exit('答えの値がおかしい：' + x['id'])
-        seen.add(x['id'])
-        qs = x.get('quotes') or []
-        quote = '……'.join(q['text'] for q in qs) if len(qs) > 1 else (x.get('quote') or '')
-        sec = str(x.get('section') or '').split('-')[0]
-        out.append({'id': x['id'], 'reviewStatus': 'honmen-dev', 'stage': 'honmen', 'type': 'truefalse',
-                    'chapter': sec, 'question': x['question'], 'choices': ['○', '×'], 'correct': x['correct'],
-                    'explanation': x.get('explanation', ''), 'ref': x.get('ref', ''), 'quote': quote})
+# 開発版の本免の問題 questions/honmen-dev.js を作る。手で直さない。
+# 12/14 から：管理 repo の plans/honmen-pilot/pilot-25.md（試しの問題・原本）から作る。
+# 旧：python tools/honmen-dev-build.py --old で gpt-tasks/michito-honmen/drafts の196問から作る。
+import json, glob, os, re, sys, collections
+REPO = os.path.expandvars(r'%LOCALAPPDATA%\AI-Strategy\Commander\repo')
+
+def drop_notes(t):
+    # 「照合」「引用」などのメモの（…）を、入れ子ごと取り除く
+    out, i = '', 0
+    while i < len(t):
+        if t[i] == '（':
+            d, j = 0, i
+            while j < len(t):
+                d += (t[j] == '（') - (t[j] == '）')
+                if d == 0: break
+                j += 1
+            inner = t[i:j + 1]
+            if re.search(r'照合|「|未照合|→|法令|心得|目安|資料', inner): i = j + 1; continue
+            out += inner; i = j + 1; continue
+        out += t[i]; i += 1
+    return out
+
+def short_ref(line):
+    pieces = []
+    for p in line.split('／'):
+        p = drop_notes(p).split('。')[0].split('→')[0].strip()
+        if not p or p.startswith('警察庁'): continue
+        if p.startswith('教則'): p = '交通の方法に関する教則' + p[2:]
+        pieces.append(p)
+    return '／'.join(pieces)
+
+def from_pilot():
+    s = open(os.path.join(REPO, 'plans', 'honmen-pilot', 'pilot-25.md'), encoding='utf-8').read()
+    out = []
+    for b in re.split(r'(?m)^(?=## )', s):
+        m = re.match(r'## P(\d\d)｜H(\d+)-[^｜]*｜([^｜]+)｜答え ([○×])', b)
+        if not m: continue
+        f = dict(re.findall(r'(?m)^(問題|解説|根拠|教則の引用)：(.*)$', b))
+        for k in ('問題', '解説', '根拠', '教則の引用'):
+            if not f.get(k): sys.exit(f'P{m.group(1)} に {k} が無い')
+        out.append({'id': 'HP-' + m.group(1), 'reviewStatus': 'honmen-dev', 'stage': 'honmen', 'type': 'truefalse',
+                    'chapter': m.group(2), 'question': f['問題'], 'choices': ['○', '×'],
+                    'correct': 0 if m.group(4) == '○' else 1, 'explanation': f['解説'],
+                    'ref': short_ref(f['根拠']), 'quote': f['教則の引用'], 'kiriguchi': m.group(3).strip()})
+    return out
+
+def from_drafts():
+    D = os.path.join(REPO, 'gpt-tasks', 'michito-honmen', 'drafts')
+    out, seen = [], set()
+    for fn in sorted(glob.glob(os.path.join(D, '*.json'))):
+        d = json.load(open(fn, encoding='utf-8')); d = d if isinstance(d, list) else d.get('questions', [])
+        for x in d:
+            st = x.get('status') or ''
+            if '合格' not in st or any(w in st for w in ('外す', '不採用', '重複')): continue
+            if x['id'] in seen: sys.exit('ID の重複：' + x['id'])
+            seen.add(x['id'])
+            qs = x.get('quotes') or []
+            quote = '……'.join(q['text'] for q in qs) if len(qs) > 1 else (x.get('quote') or '')
+            out.append({'id': x['id'], 'reviewStatus': 'honmen-dev', 'stage': 'honmen', 'type': 'truefalse',
+                        'chapter': str(x.get('section') or '').split('-')[0], 'question': x['question'], 'choices': ['○', '×'],
+                        'correct': x['correct'], 'explanation': x.get('explanation', ''), 'ref': x.get('ref', ''), 'quote': quote})
+    return out
+
+out = from_drafts() if '--old' in sys.argv else from_pilot()
+ids = [q['id'] for q in out]
+if len(ids) != len(set(ids)): sys.exit('ID の重複')
+if any(q['correct'] not in (0, 1) or not q['ref'] or not q['quote'] for q in out): sys.exit('答え・根拠・引用の抜け')
 c = collections.Counter(q['chapter'] for q in out)
-print('合計', len(out), dict(sorted(c.items(), key=lambda kv: (len(kv[0]), kv[0]))))
+print('合計', len(out), dict(sorted(c.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 99)),
+      '○', sum(q['correct'] == 0 for q in out), '×', sum(q['correct'] == 1 for q in out))
 p = os.path.join(os.path.dirname(__file__), '..', 'questions', 'honmen-dev.js')
 open(p, 'w', encoding='utf-8', newline='\n').write('// 本免（開発版の確認だけ）。tools/honmen-dev-build.py で作る。手で直さない\nvar HONMEN_DEV = ' + json.dumps(out, ensure_ascii=False, indent=0) + ';\n')

@@ -172,6 +172,13 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           echo "Uploaded build number $BUILD_NUMBER"
 
+      # 12/14：本番の「本」の人（あなた・奥様・息子さん）を「ミチト開発」の「開発テスト」にも入れる（入っている人は飛ばす・失敗してもビルドは成功のまま）
+      - name: 「本」の人を「開発テスト」にも入れる
+        if: success()
+        working-directory: .
+        continue-on-error: true
+        run: node .github/scripts/asc-dev-testers.mjs
+
       # 安全確認：ビルド前に無かった・開発用だけ・作られたばかり・2枚まで（asc-certs.mjs）。配布用やリリース中のアプリには触れない
       - name: この回に作った開発用の証明書を取り消す
         if: always()
