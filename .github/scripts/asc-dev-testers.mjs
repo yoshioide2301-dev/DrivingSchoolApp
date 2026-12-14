@@ -63,7 +63,16 @@ for (const t of add) {
 }
 if (add.length) {
   const r = await api('POST', '/v1/betaGroups/' + dst.id + '/relationships/betaTesters', { data: add.map(t => ({ type: 'betaTesters', id: t.id })) });
-  console.log(r.ok ? '足した：' + add.map(name).join('・') : '足せなかった：' + r.status + ' ' + r.text.slice(0, 400));
+  console.log(r.ok ? '足した：' + add.map(name).join('・') : '足せなかった：' + r.status + ' ' + r.text.slice(0, 200));
+  if (!r.ok) {
+    // 別の入れ方：メールでテスターを「開発テスト」に作る（同じ人が既にいれば Apple がまとめる）
+    for (const t of add) {
+      const c = await api('POST', '/v1/betaTesters', { data: { type: 'betaTesters',
+        attributes: { email: t.attributes.email, firstName: t.attributes.firstName || '', lastName: t.attributes.lastName || '' },
+        relationships: { betaGroups: { data: [{ type: 'betaGroups', id: dst.id }] } } } });
+      console.log(name(t) + '：メールで入れる→' + (c.ok ? 'できた' : c.status + ' ' + c.text.slice(0, 300)));
+    }
+  }
 }
 const after = await testers(dst);
 console.log('いまの「開発テスト」：' + after.length + '人（' + after.map(name).join('・') + '）');
