@@ -426,9 +426,8 @@ test('21 本免の開発版：1問ずつ確認（本番の流れで解くと本�
   await page.locator(`[data-rv-key="hq-${honmen[0].id}"]`).first().click();
   await expect(page.locator('.screen-lead').first()).not.toContainText('見つからない');
   await expect(page.locator('.screen-lead').first()).toContainText('1問');
-  await page.screenshot({ path: 'test-results/t21-after-view.png' });
-  await settings(page); await page.screenshot({ path: 'test-results/t21-settings.png' });
-  await dev(page);
+  // 開発モードは入ったまま（5回押すと切れる）。設定を開き直すだけ
+  await settings(page); await expect(page.locator('.dev-panel')).toBeVisible();
   await page.locator('[data-action="dev-real-flow"]').first().click();
   const q0 = honmen[0];
   await expect(page.locator('.question-text').first()).toContainText(q0.question.slice(0, 12));
