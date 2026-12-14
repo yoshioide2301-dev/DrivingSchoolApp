@@ -24,3 +24,5 @@ jobs:
           node-version: '22'
       - name: 「本人」の人を「開発テスト」に入れる
         run: node .github/scripts/asc-dev-testers.mjs
+      - name: お2人の見られるアプリを確かめる
+        run: node .github/scripts/asc-dev-users-check.mjs
