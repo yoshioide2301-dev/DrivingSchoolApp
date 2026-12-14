@@ -35,13 +35,16 @@ def from_pilot():
     for b in re.split(r'(?m)^(?=## )', s):
         m = re.match(r'## P(\d\d)｜H(\d+)-[^｜]*｜([^｜]+)｜答え ([○×])', b)
         if not m: continue
-        f = dict(re.findall(r'(?m)^(問題|解説|根拠|教則の引用)：(.*)$', b))
+        f = dict(re.findall(r'(?m)^(問題|解説|根拠|教則の引用|見せ方)：(.*)$', b))
         for k in ('問題', '解説', '根拠', '教則の引用'):
             if not f.get(k): sys.exit(f'P{m.group(1)} に {k} が無い')
         out.append({'id': 'HP-' + m.group(1), 'reviewStatus': 'honmen-dev', 'stage': 'honmen', 'type': 'truefalse',
                     'chapter': m.group(2), 'question': f['問題'], 'choices': ['○', '×'],
-                    'correct': 0 if m.group(4) == '○' else 1, 'explanation': f['解説'],
-                    'ref': short_ref(f['根拠']), 'quote': f['教則の引用'], 'kiriguchi': m.group(3).strip()})
+                    'correct': 0 if m.group(4) == '○' else 1,
+                    # 12/15 あなたの依頼：見せ方の予定（アニメ／イラスト／文字だけ）を開発版の解説の終わりに出し、確認のときに意見をもらう
+                    'explanation': f['解説'] + ('\n【開発版だけ】見せ方の予定：' + f['見せ方'] if f.get('見せ方') else ''),
+                    'ref': short_ref(f['根拠']), 'quote': f['教則の引用'], 'kiriguchi': m.group(3).strip(),
+                    'media': (f.get('見せ方') or '')[:4].split('（')[0]})
     return out
 
 def from_drafts():
