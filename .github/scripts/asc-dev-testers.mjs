@@ -29,7 +29,9 @@ async function group(bundle, name) {
   if (!a) return null;
   const g = await api('GET', '/v1/apps/' + a.id + '/betaGroups?limit=100');
   if (g.ok && !g.json.data.find(x => x.attributes.name === name)) console.log(bundle + ' のグループ：' + g.json.data.map(x => x.attributes.name).join('・'));
-  return g.ok ? g.json.data.find(x => x.attributes.name === name) : null;
+  const hit = g.ok ? g.json.data.find(x => x.attributes.name === name) : null;
+  if (hit) hit.appId = a.id;
+  return hit;
 }
 async function testers(g) {
   const r = await api('GET', '/v1/betaGroups/' + g.id + '/betaTesters?limit=200');
@@ -42,7 +44,23 @@ if (!src || !dst) done('グループが見つからない（本人：' + !!src +
 const want = await testers(src), have = await testers(dst);
 const haveIds = new Set(have.map(t => t.id));
 const add = want.filter(t => !haveIds.has(t.id));
-console.log('「本」' + want.length + '人・「開発テスト」' + have.length + '人・足す ' + add.length + '人');
+console.log('「本人」' + want.length + '人・「開発テスト」' + have.length + '人・足す ' + add.length + '人');
+// 12/14 あなたの OK（A）：409「割り当てられない」の対策。お2人のアカウントが見られるアプリに「ミチト開発」を足す。
+// 役割・ほかのアプリの権限は変えない（足すだけ）。「すべてのアプリ」を見られる人は飛ばす。
+for (const t of add) {
+  const email = t.attributes.email;
+  if (!email) { console.log(name(t) + '：メールが無いので飛ばす'); continue; }
+  const u = await api('GET', '/v1/users?filter[username]=' + encodeURIComponent(email) + '&fields[users]=username,roles,allAppsVisible');
+  const user = u.ok && u.json.data[0];
+  if (!user) { console.log(name(t) + '：アカウント（ユーザ）が見つからない ' + u.status); continue; }
+  if (user.attributes.allAppsVisible) { console.log(name(t) + '：すべてのアプリを見られる設定なので飛ばす'); continue; }
+  const v = await api('GET', '/v1/users/' + user.id + '/visibleApps?limit=200&fields[apps]=bundleId');
+  const apps = v.ok ? v.json.data.map(x => x.attributes.bundleId) : [];
+  console.log(name(t) + '：役割 ' + user.attributes.roles.join('・') + '／見られるアプリ ' + apps.join('・'));
+  if (apps.includes(DST_APP)) continue;
+  const r = await api('POST', '/v1/users/' + user.id + '/relationships/visibleApps', { data: [{ type: 'apps', id: dst.appId }] });
+  console.log(name(t) + '：「ミチト開発」を見られるように' + (r.ok ? 'した' : 'できなかった ' + r.status + ' ' + r.text.slice(0, 300)));
+}
 if (add.length) {
   const r = await api('POST', '/v1/betaGroups/' + dst.id + '/relationships/betaTesters', { data: add.map(t => ({ type: 'betaTesters', id: t.id })) });
   console.log(r.ok ? '足した：' + add.map(name).join('・') : '足せなかった：' + r.status + ' ' + r.text.slice(0, 400));
