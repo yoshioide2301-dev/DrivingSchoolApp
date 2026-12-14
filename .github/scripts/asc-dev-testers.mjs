@@ -1,9 +1,9 @@
-// 12/14 あなたの OK の流れ：本番「ミチト」の内部グループ「本」の人（あなた・奥様・息子さん）を、
+// 12/14 あなたの OK の流れ：本番「ミチト」の内部グループ「本人」の人（あなた・奥様・息子さん）を、
 // 開発用「ミチト開発」の内部グループ「開発テスト」にも入れる。入っている人は飛ばす。人を外すことはしない。
 // 失敗してもビルドの結果には影響させない（理由を出して正常終了）。
 // 必要な環境変数: ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_P8
 import crypto from 'node:crypto';
-const SRC_APP = 'com.yoshioide2301.michito', SRC_GROUP = '本';
+const SRC_APP = 'com.yoshioide2301.michito', SRC_GROUP = '本人';
 const DST_APP = 'com.yoshioide2301.michito.dev', DST_GROUP = '開発テスト';
 const b64 = b => Buffer.from(b).toString('base64url');
 function token() {
@@ -35,7 +35,7 @@ async function testers(g) {
 const name = t => (t.attributes.lastName || '') + (t.attributes.firstName || '') || '（名前なし）';
 
 const src = await group(SRC_APP, SRC_GROUP), dst = await group(DST_APP, DST_GROUP);
-if (!src || !dst) done('グループが見つからない（本：' + !!src + '・開発テスト：' + !!dst + '）。何もしない');
+if (!src || !dst) done('グループが見つからない（本人：' + !!src + '・開発テスト：' + !!dst + '）。何もしない');
 const want = await testers(src), have = await testers(dst);
 const haveIds = new Set(have.map(t => t.id));
 const add = want.filter(t => !haveIds.has(t.id));

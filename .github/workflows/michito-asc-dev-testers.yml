@@ -1,0 +1,26 @@
+# ミチト：本番「ミチト」の内部グループ「本人」の人を「ミチト開発」の「開発テスト」にも入れる（12/14）。入っている人は飛ばし、外すことはしない。
+# 起動：Actions 画面から手動、またはタグ asc-dev-testers-* の push。開発版の組み立て（michito-ios-dev-testflight.yml）の最後でも同じことをする
+name: Michito DEV testers sync
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "asc-dev-testers-*"
+permissions:
+  contents: read
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 「本人」の人を「開発テスト」に入れる
+        run: node .github/scripts/asc-dev-testers.mjs

@@ -172,8 +172,8 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           echo "Uploaded build number $BUILD_NUMBER"
 
-      # 12/14：本番の「本」の人（あなた・奥様・息子さん）を「ミチト開発」の「開発テスト」にも入れる（入っている人は飛ばす・失敗してもビルドは成功のまま）
-      - name: 「本」の人を「開発テスト」にも入れる
+      # 12/14：本番の「本人」の人（あなた・奥様・息子さん）を「ミチト開発」の「開発テスト」にも入れる（入っている人は飛ばす・失敗してもビルドは成功のまま）
+      - name: 「本人」の人を「開発テスト」にも入れる
         if: success()
         working-directory: .
         continue-on-error: true
