@@ -420,6 +420,7 @@ test('21 評価のボタン：5問の終わり（正答率で選ばない・2日
   await five(page); await expect(btn).toBeVisible();
   const y = await page.evaluate(() => { const r = s => { const b = document.querySelector(s).getBoundingClientRect(); return [b.top, b.bottom, b.width, b.height]; }; return [r('[data-testid="review-link-result"]'), r('[data-action="start-same-chapter"]')]; });
   expect(y[1][0] - y[0][1]).toBeGreaterThanOrEqual(8); expect(Math.abs(y[0][2] - y[1][2])).toBeLessThan(1); expect(Math.abs(y[0][3] - y[1][3])).toBeLessThan(2);
+  expect(await btn.evaluate(b => getComputedStyle(b).textDecorationLine)).toBe('none');
   await expect(btn).toHaveAttribute('href', /id6821862608\?action=write-review$/);
   await buttonsReadable(page);
   await btn.scrollIntoViewIfNeeded(); await page.screenshot({ path: 'test-results/review-result.png', fullPage: true });

@@ -2622,3 +2622,7 @@ ruby rt { font-size: 0.5em; font-weight: 400; color: var(--text-sub); letter-spa
 
 /* 1.2.14：初めて開いた人の1問目の上の一言 */
 .first-hint{margin:4px 0 10px;padding:8px 12px;border-radius:10px;background:var(--accent-soft,#e6f2f4);color:var(--text,#1b2a3a);font-size:.95em;font-weight:600;line-height:1.5}
+
+/* 1.2.16：評価のボタンを他のボタンと同じ見た目に（リンクの下線を消す）。合格の画面は文とボタンの間をあける */
+a.btn-pill { text-decoration: none; }
+.exam-pass .btn-pill { margin-top: 20px; }
