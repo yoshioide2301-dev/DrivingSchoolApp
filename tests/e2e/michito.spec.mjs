@@ -409,3 +409,29 @@ test('20 初めて開いた人：使い方を先に出さずアニメ動画の1�
   await five(page);
   await expect(page.locator('[data-testid="first-guide-offer"]')).toHaveCount(0);
 });
+
+test('21 評価のボタン：5問の終わり（正答率で選ばない・2日目から・7日あける・押したら出さない）と合格の画面（1.2.16）', async ({ page }) => {
+  const btn = page.locator('[data-testid="review-link-result"]');
+  const shift = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  await five(page); await expect(btn).toHaveCount(0);                       // 初日は出さない
+  const key = await page.evaluate(() => Object.keys(localStorage).find(k => /history/.test(k)));
+  const hist = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
+  await seed(page, { [key]: [{ ...hist[0], date: shift(-1) }, ...hist] });
+  await five(page); await expect(btn).toBeVisible();
+  const y = await page.evaluate(() => { const r = s => { const b = document.querySelector(s).getBoundingClientRect(); return [b.top, b.bottom, b.width, b.height]; }; return [r('[data-testid="review-link-result"]'), r('[data-action="start-same-chapter"]')]; });
+  expect(y[1][0] - y[0][1]).toBeGreaterThanOrEqual(8); expect(Math.abs(y[0][2] - y[1][2])).toBeLessThan(1); expect(Math.abs(y[0][3] - y[1][3])).toBeLessThan(2);
+  await expect(btn).toHaveAttribute('href', /id6821862608\?action=write-review$/);
+  await buttonsReadable(page);
+  await btn.scrollIntoViewIfNeeded(); await page.screenshot({ path: 'test-results/review-result.png', fullPage: true });
+  await seed(page, { michito_review_button: { shown: shift(-3) } }); await five(page); await expect(btn).toHaveCount(0);
+  await seed(page, { michito_review_button: { shown: shift(-7) } }); await five(page); await expect(btn).toBeVisible();
+  const [pop] = await Promise.all([page.context().waitForEvent('page'), btn.tap()]); await pop.close();
+  await five(page, false); await expect(btn).toHaveCount(0);
+  await home(page); await seed(page, { michito_exam: { karimen: { date: shift(-1) } } });
+  await page.locator('.home-hero [data-testid="exam-card-karimen"]').tap(); await page.locator('[data-action="exam-pass"]').tap();
+  await expect(page.locator('[data-testid="review-link-pass"]')).toBeVisible();
+  const z = await page.evaluate(() => [document.querySelector('[data-testid="review-link-pass"]').getBoundingClientRect().bottom, document.querySelector('[data-action="exam-pass-close"]').getBoundingClientRect().top]);
+  expect(z[1]).toBeGreaterThan(z[0]);
+  await buttonsReadable(page); await page.screenshot({ path: 'test-results/review-pass.png' });
+  await page.locator('[data-action="exam-pass-close"]').tap(); await expect(page.locator('.home-hero')).toBeVisible();
+});
