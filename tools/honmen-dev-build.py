@@ -1,7 +1,7 @@
 # 開発版の本免の問題 questions/honmen-dev.js を作る。手で直さない。
 # 12/14 から：管理 repo の plans/honmen-pilot/pilot-25.md（試しの問題・原本）から作る。
 # 旧：python tools/honmen-dev-build.py --old で gpt-tasks/michito-honmen/drafts の196問から作る。
-import json, glob, os, re, sys, collections
+import csv, json, glob, os, re, sys, collections
 REPO = os.path.expandvars(r'%LOCALAPPDATA%\AI-Strategy\Commander\repo')
 
 def drop_notes(t):
@@ -47,6 +47,31 @@ def from_pilot():
                     'media': (f.get('見せ方') or '')[:4].split('（')[0]})
     return out
 
+def from_new():
+    # 12/17：新しい下書き134問（draft-ch*.md）。見せ方の印は media-134.csv、枠と問題の対応は slots-180.csv
+    P = os.path.join(REPO, 'plans', 'honmen-pilot')
+    media = {r['下書きID']: list(r.values())[1] for r in csv.DictReader(open(os.path.join(P, 'media-134.csv'), encoding='utf-8'))}
+    out = []
+    for fn in sorted(glob.glob(os.path.join(P, 'draft-ch*.md'))):
+        for b in re.split(r'(?m)^(?=## )', open(fn, encoding='utf-8').read()):
+            m = re.match(r'## (D\d+-\d+)｜H(\d+)-[^｜]*｜([^｜]+)｜答え ([○×])', b)
+            if not m: continue
+            f = dict(re.findall(r'(?m)^(問題|解説|根拠)：(.*)$', b)); qt = re.findall(r'(?m)^教則の引用\d*：(.*)$', b)
+            for k in ('問題', '解説', '根拠'):
+                if not f.get(k): sys.exit(f'{m.group(1)} に {k} が無い')
+            if not qt: sys.exit(f'{m.group(1)} に引用が無い')
+            # 根拠：画面には章節と条番号だけを出す（かっこの中の説明は下書きに残す）
+            parts = [re.sub(r'（.*', '', x).strip() for x in f['根拠'].split('／')]
+            ref = '／'.join([parts[0].replace('教則 ', '交通の方法に関する教則 ', 1)] + [x for x in parts[1:] if re.match(r'.*(第\d+条|附則)', x)])
+            out.append({'id': 'H' + m.group(1), 'reviewStatus': 'honmen-dev', 'stage': 'honmen', 'type': 'truefalse',
+                        'chapter': m.group(2), 'question': f['問題'], 'choices': ['○', '×'], 'correct': 0 if m.group(4) == '○' else 1,
+                        'explanation': f['解説'] + '\n【開発版だけ】見せ方の予定：' + media[m.group(1)],
+                        'ref': ref, 'quote': '……'.join(qt), 'kiriguchi': m.group(3).strip(), 'media': media[m.group(1)]})
+    return out
+
+def slots():
+    return [{'slot': r['枠'], 'id': r['問題ID']} for r in csv.DictReader(open(os.path.join(REPO, 'plans', 'honmen-pilot', 'slots-180.csv'), encoding='utf-8'))]
+
 def from_drafts():
     D = os.path.join(REPO, 'gpt-tasks', 'michito-honmen', 'drafts')
     out, seen = [], set()
@@ -64,12 +89,16 @@ def from_drafts():
                         'correct': x['correct'], 'explanation': x.get('explanation', ''), 'ref': x.get('ref', ''), 'quote': quote})
     return out
 
-out = from_drafts() if '--old' in sys.argv else from_pilot()
+out = from_drafts() if '--old' in sys.argv else from_new() + from_pilot()  # 新しい134問を先に（試しの26問は 12/14 に OK 済み）
 ids = [q['id'] for q in out]
 if len(ids) != len(set(ids)): sys.exit('ID の重複')
 if any(q['correct'] not in (0, 1) or not q['ref'] or not q['quote'] for q in out): sys.exit('答え・根拠・引用の抜け')
+S = [] if '--old' in sys.argv else slots()
+if S and (len(S) != 180 or len({x['id'] for x in S}) != 180 or len({x['slot'] for x in S}) != 180): sys.exit('180枠の抜け・重複')
+bad = [x for x in S if not x['id'].startswith('D-') and x['id'] not in ids]
+if bad: sys.exit(f'枠の問題が無い：{bad}')
 c = collections.Counter(q['chapter'] for q in out)
 print('合計', len(out), dict(sorted(c.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 99)),
       '○', sum(q['correct'] == 0 for q in out), '×', sum(q['correct'] == 1 for q in out))
 p = os.path.join(os.path.dirname(__file__), '..', 'questions', 'honmen-dev.js')
-open(p, 'w', encoding='utf-8', newline='\n').write('// 本免（開発版の確認だけ）。tools/honmen-dev-build.py で作る。手で直さない\nvar HONMEN_DEV = ' + json.dumps(out, ensure_ascii=False, indent=0) + ';\n')
+open(p, 'w', encoding='utf-8', newline='\n').write('// 本免（開発版の確認だけ）。tools/honmen-dev-build.py で作る。手で直さない\nvar HONMEN_DEV = ' + json.dumps(out, ensure_ascii=False, indent=0) + ';\n// 模試2回分の枠と問題 ID（D- は仮免の問題を ID で使う。コピーしない）\nvar HONMEN_SLOTS = ' + json.dumps(S, ensure_ascii=False) + ';\n')

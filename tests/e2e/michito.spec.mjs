@@ -411,12 +411,17 @@ test('20 初めて開いた人：使い方を先に出さずアニメ動画の1�
 });
 
 // 12/11 本免（開発版だけ）：確認の一覧から章を選ぶ → 本番と同じ画面で解く → 解説に教則の根拠と引用が出る。開発版でないときは一覧に出ない
-const hctx = {}; vm.runInNewContext(fs.readFileSync('questions/honmen-dev.js', 'utf8') + ';this.all=HONMEN_DEV', hctx);
+const hctx = {}; vm.runInNewContext(fs.readFileSync('questions/honmen-dev.js', 'utf8') + ';this.all=HONMEN_DEV;this.slots=HONMEN_SLOTS', hctx);
 const honmen = Array.from(hctx.all);
 test('21 本免の開発版：1問ずつ確認（本番の流れで解くと本免の1問目、解説に引用と OK・指摘の欄）', async ({ page }) => {
   // 12/13 あなたの依頼：章ごとの「解く」をやめ、196問を1問ずつの確認の項目にした
   expect(new Set(honmen.map(q => q.id)).size).toBe(honmen.length);
   expect(honmen.every(q => (q.correct === 0 || q.correct === 1) && q.ref && q.quote)).toBe(true);
+  // 12/17 模試2回分の180枠：抜け・重複なし。仮免の分は ID が本番の問題にある
+  const slots = Array.from(hctx.slots), kc = {}; vm.runInNewContext(fs.readFileSync('questions/questions.js', 'utf8') + ';this.q=questions', kc);
+  const kari = new Set(Array.from(kc.q).filter(q => q.reviewStatus === 'reviewed').map(q => q.id)), hid = new Set(honmen.map(q => q.id));
+  expect(new Set(slots.map(x => x.slot)).size).toBe(180); expect(new Set(slots.map(x => x.id)).size).toBe(180);
+  expect(slots.filter(x => !(x.id.startsWith('D-') ? kari : hid).has(x.id))).toEqual([]);
   await settings(page);
   await expect(page.locator('[data-action="dev-honmen"]')).toHaveCount(0);
   await dev(page);
