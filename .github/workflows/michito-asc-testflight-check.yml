@@ -10,6 +10,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     env:
+      BUNDLE_ID: ${{ contains(github.ref_name, '-dev-') && 'com.yoshioide2301.michito.dev' || 'com.yoshioide2301.michito' }}  # 12/17：名前に -dev- を入れると「ミチト開発」を読む
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
