@@ -51,11 +51,11 @@ def from_new():
     # 12/17：新しい下書き134問（draft-ch*.md）。見せ方の印は media-134.csv、枠と問題の対応は slots-180.csv
     P = os.path.join(REPO, 'plans', 'honmen-pilot')
     media = {r['下書きID']: list(r.values())[1] for r in csv.DictReader(open(os.path.join(P, 'media-134.csv'), encoding='utf-8'))}
-    out = []
+    out, used = [], {x['id'] for x in slots()}
     for fn in sorted(glob.glob(os.path.join(P, 'draft-ch*.md'))):
         for b in re.split(r'(?m)^(?=## )', open(fn, encoding='utf-8').read()):
             m = re.match(r'## (D\d+-\d+)｜H(\d+)-[^｜]*｜([^｜]+)｜答え ([○×])', b)
-            if not m: continue
+            if not m or 'H' + m.group(1) not in used: continue  # 枠から外した問題（第1章の9問、12/17 あなたの OK）は入れない
             f = dict(re.findall(r'(?m)^(問題|解説|根拠)：(.*)$', b)); qt = re.findall(r'(?m)^教則の引用\d*：(.*)$', b)
             for k in ('問題', '解説', '根拠'):
                 if not f.get(k): sys.exit(f'{m.group(1)} に {k} が無い')
