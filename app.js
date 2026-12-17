@@ -25,9 +25,12 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.2.15";
+  var APP_VERSION = "1.2.16";
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   var UPDATES = [
+    { v: "1.2.16", date: "2026年12月", point: "「App Store で評価する」を、見つけやすい場所にも置きました。", items: [
+      ["改善", ["これまで設定の下の方にあった「App Store で評価する」を、5問が終わった画面と、仮免の学科の合格をお祝いする画面にも置きました。「ここが分かりにくい」「これが役に立った」の一言が、次の改良のいちばんの手がかりになります"]]
+    ] },
     { v: "1.2.15", date: "2026年12月", point: "横断歩道の問題に、車のかげから人が渡ってくる場面のアニメ動画を加えました。", items: [
       ["改善", ["止まっている車の横にある横断歩道の問題で、「徐行だけ」のときと「一時停止」したときの違いを、二つのアニメ動画で見比べられるようにしました。"]]
     ] },
@@ -105,6 +108,7 @@
   var REMINDER_KEY = "michito_reminder";
   var REVIEW_ASKED_KEY = "michito_review_asked";
   var REVIEW_LOG_KEY = "michito_review_log";
+  var REVIEW_BTN_KEY = "michito_review_button"; // 1.2.16：5問の終わりの評価のボタン（出した日・押したか）
   var REVIEW_URL = "https://apps.apple.com/jp/app/id" + STORE_APP_ID + "?action=write-review";
   // 12/2 1.2.11：1時間ごとに選べる（5時〜23時）。以前の5つ（7・12・18・20・21時）もこの中に入る
   var REMINDER_TIMES = []; for (var rh = 5; rh <= 23; rh++) REMINDER_TIMES.push((rh < 10 ? "0" : "") + rh + ":00");
@@ -850,6 +854,20 @@
     setLocal(REVIEW_ASKED_KEY, APP_VERSION);
     setTimeout(function () { try { window.michitoReview(); } catch (e) {} }, 1500);
   }
+  // 1.2.16（12/16 あなたの依頼）：5問の終わりに「App Store で評価する」を置く。正答率では選ばない（良い評価だけを集める選別は禁止：審査ガイドライン3）。
+  // 学んだ日が2日以上の人に、出した日は何度でも・次は7日後から（HIG：間は1〜2週間以上、初日は避ける）。一度押した人には出さない。
+  function reviewButtonDue() {
+    var h = getLocal(STORAGE_KEYS.HISTORY, []), days = {}, g = getLocal(REVIEW_BTN_KEY, null), today = examYmd(new Date());
+    if (Array.isArray(h)) h.forEach(function (x) { if (x && x.date) days[x.date] = 1; });
+    if (Object.keys(days).length < 2) return false;
+    g = g && typeof g === "object" ? g : {};
+    if (g.tapped) return false;
+    if (g.shown === today) return true;
+    var gap = g.shown ? Math.round((new Date(today + "T00:00:00") - new Date(g.shown + "T00:00:00")) / 86400000) : 999;
+    if (gap >= 0 && gap < 7) return false;
+    g.shown = today; setLocal(REVIEW_BTN_KEY, g); track("review_button_show", {});
+    return true;
+  }
   // 1.2.13（12/4 あなたの決定）：試験の日・あと○日・結果。試験の種類を渡す形で本免と共用。記録は端末の中だけ
   var EXAM_TYPES = { karimen: { name: "仮免の学科" } };
   function examAll() { var a = getLocal(STORAGE_KEYS.EXAM, {}); return (a && typeof a === "object" && !Array.isArray(a)) ? a : {}; }
@@ -915,7 +933,8 @@
   function viewExamPass() {
     var nm = EXAM_TYPES[state.examType || "karimen"].name;
     return '<section class="panel exam-pass"><p class="exam-pass-mark" aria-hidden="true">🎉</p><h1>' + nm + '、合格おめでとうございます！</h1><p>毎日の積み重ねが実を結びましたね。ミチトを使ってくださって、ありがとうございます。</p>' +
-      '<button class="btn-pill btn-pill--block" data-action="exam-pass-close">閉じる</button></section>';
+      '<a class="btn-pill btn-pill--block review-link" data-testid="review-link-pass" href="' + REVIEW_URL + '" target="_blank" rel="noopener">App Store で評価する</a>' +
+      '<button class="text-link" data-action="exam-pass-close">閉じる</button></section>';
   }
   function viewExamNotYet() {
     var t = state.examType || "karimen", nm = EXAM_TYPES[t].name;
@@ -1224,7 +1243,11 @@
   function track(name, params) {
     try { if (window.michitoLog) window.michitoLog(name, params || {}); } catch (e) {}
   }
-  document.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest(".review-link")) track("review_link_tap", {}); });
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest && e.target.closest(".review-link"); if (!a) return;
+    track("review_link_tap", { from: a.getAttribute("data-testid") || "" });
+    var g = getLocal(REVIEW_BTN_KEY, null); g = g && typeof g === "object" ? g : {}; g.tapped = examYmd(new Date()); setLocal(REVIEW_BTN_KEY, g);
+  });
 
   function finishSession() {
     var s = state.session;
@@ -2120,6 +2143,7 @@
         '<p class="retry-card-sub">この調子で、次の5問も一緒に。</p>' +
         "</div>";
     }
+    if (reviewButtonDue() || data.devPreview) html += '<a class="btn-pill btn-pill--wide review-link" data-testid="review-link-result" href="' + REVIEW_URL + '" target="_blank" rel="noopener">App Store で評価する</a>';
     html += '<button class="btn-pill btn-pill--wide" data-action="start-same-chapter">同じ範囲でもう5問 <span aria-hidden="true">→</span></button>' +
       '<button class="text-link" data-action="open-start">ほかの範囲を選ぶ</button>';
     if (data.offerGuide) html += '<button class="btn-pill btn-pill--ghost btn-pill--wide" data-action="open-guide" data-testid="first-guide-offer">ミチトの使い方を見る <span aria-hidden="true">→</span></button>';
@@ -2911,6 +2935,8 @@
   // 11/26 案1：指摘の15問のアニメ動画を外した 1.2.8 の確認（外した15問に動画が出ないこと・更新の履歴）
   // 12/5 開発版 53：1〜4 は「決める」が効かず指摘（日付の部品）→ 暦のボタンに作り直し、ホームの挨拶の枠の中へ。5 の履歴は OK 済み
   var DEV_REVIEW = { v: "1.2.14", items: [
+    ["v1216-result", "【1.2.16 5問の終わり】「App Store で評価する」が「同じ範囲でもう5問」の上に、同じ大きさで出るか。押すと App Store の評価の画面が開くか", "@result"],
+    ["v1216-pass", "【1.2.16 合格のお祝い】「App Store で評価する」が大きく、「閉じる」がその下に小さく出るか", "@pass"],
     ["v1214-first", "【1.2.14 初めて開いた人】「試す」を押す → 使い方の説明を出さずに、アニメ動画つきの問題の1問目がすぐ出るか。答えるとアニメ動画が出るか", "@first"],
     ["v1214-first-guide", "【1.2.14 初めて開いた人】そのまま5問を解く → 結果の画面に「ミチトの使い方を見る」が出て、押すと使い方（6枚）が開くか"],
     // 12/11 あなたの依頼：本免（危険予測以外）を開発版で章ごとに解く（本番には出さない）
@@ -2947,7 +2973,7 @@
     DEV_REVIEW.items.forEach(function (it) {
       var r = g[it[0]] || {};
       h += '<li class="dev-review-item' + (r.ok ? ' is-ok' : '') + '" data-rv="' + it[0] + '"><label class="dev-review-check"><input type="checkbox" data-rv-ok="' + it[0] + '"' + (r.ok ? ' checked' : '') + '><span>' + escapeHtml(it[1]) + '</span></label>' +
-        (it[2] && it[2].indexOf('@honmen:') === 0 ? '<button class="text-link" data-action="dev-honmen" data-ch="' + it[2].slice(8) + '">解く（' + honmenDevPool(it[2].slice(8)).length + '問）</button>' : it[2] === '@first' ? '<button class="text-link" data-action="dev-first-run">試す</button>' : it[2] === '@result' ? '<button class="text-link" data-action="dev-result-preview">見る</button>' : it[2] ? '<button class="text-link" data-action="dev-show" data-rv-key="' + it[0] + '" data-ids="' + it[2] + '">見る</button>' : '') +
+        (it[2] && it[2].indexOf('@honmen:') === 0 ? '<button class="text-link" data-action="dev-honmen" data-ch="' + it[2].slice(8) + '">解く（' + honmenDevPool(it[2].slice(8)).length + '問）</button>' : it[2] === '@pass' ? '<button class="text-link" data-action="dev-pass-preview">見る</button>' : it[2] === '@first' ? '<button class="text-link" data-action="dev-first-run">試す</button>' : it[2] === '@result' ? '<button class="text-link" data-action="dev-result-preview">見る</button>' : it[2] ? '<button class="text-link" data-action="dev-show" data-rv-key="' + it[0] + '" data-ids="' + it[2] + '">見る</button>' : '') +
         '<textarea class="dev-ids" rows="2" data-rv-note="' + it[0] + '" placeholder="指摘があれば">' + escapeHtml(r.note || '') + '</textarea></li>';
     });
     // 12/2 1.2.11：学習の通知の確かめ（端末のアプリだけ）
@@ -3053,7 +3079,8 @@
     }
     if (action === 'dev-honmen') { startHonmenDev(target.getAttribute('data-ch')); return; }
     if (action === 'dev-first-run') { setLocal(FIRST_GUIDE_OFFER_KEY, true); startAnimeSession(); if (state.session) { state.session.firstRun = true; saveProgress(); render(); } return; } // 開発版：記録を消さずに初めての人の流れを試す
-    if (action === 'dev-result-preview') { state.lastSession = { summary: { count: 5, correctCount: 4, accuracy: 0.8, durationSec: 95 }, mistakes: [], kyoshu: null, surveySubmitted: false, devPreview: true }; state.view = 'result'; render(); return; }
+    if (action === 'dev-pass-preview') { state.examType = 'karimen'; state.view = 'examPass'; render(); return; }
+    if (action === 'dev-result-preview') { state.lastSession = { summary: { count: 5, correctCount: 5, accuracy: 100, durationSec: 95 }, mistakes: [], kyoshu: null, surveySubmitted: false, devPreview: true }; state.view = 'result'; render(); return; }
     if (action === 'dev-notify-test' || action === 'dev-notify-pending') {
       var out = document.getElementById('dev-notify-out'), say = function (t) { if (out) out.textContent = t; };
       if (action === 'dev-notify-test') { say('予約しています…'); window.michitoNotifyTest().then(function (r) { say(r === 'ok' ? '1分後に「試しの通知」を予約しました。ホーム画面に戻って待ってください。' : r === 'denied' ? '通知が許可されていません。iPhone の設定 → 通知 → ミチト開発 を確かめてください。' : '予約できませんでした：' + r); }); }
