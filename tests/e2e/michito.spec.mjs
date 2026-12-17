@@ -441,6 +441,7 @@ test('21 本免の開発版：1問ずつ確認（本番の流れで解くと本�
   await expect(page.locator('.legal-quote:visible')).toContainText(q0.quote.slice(0, 15));
   await expect(page.locator(`[data-rv-ok="hq-${q0.id}"]`)).toHaveCount(1);
   await expect(page.locator(`[data-rv-note="hq-${q0.id}"]`)).toHaveCount(1);
+});
 
 test('22 評価のボタン：5問の終わり（正答率で選ばない・2日目から・7日あける・押したら出さない）と合格の画面（1.2.16）', async ({ page }) => {
   const btn = page.locator('[data-testid="review-link-result"]');
