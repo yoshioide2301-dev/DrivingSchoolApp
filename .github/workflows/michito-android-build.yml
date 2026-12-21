@@ -1,0 +1,54 @@
+# A5（12/21）：ミチト Android の試しの組み立て。署名なしの debug APK を作り、成果物として残すだけ（Play には出さない）
+name: Michito Android build (test)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "michito-android-test-*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: native-android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: 部品の取得
+        run: npm install --no-audit --no-fund
+      - name: Web の中身を用意（iPhone 版と同じ）
+        run: |
+          cp ../native-ios/native-bootstrap.js .
+          node ../native-ios/prepare-web.mjs
+      - name: Android の枠を作る
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: 組み立て（debug）
+        working-directory: native-android/android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: 16KB ページサイズの点検（.so の位置揃え）
+        run: |
+          APK=$(ls android/app/build/outputs/apk/debug/*.apk)
+          ls -l "$APK"
+          unzip -l "$APK" | grep '\.so$' || echo ".so なし"
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/zipalign -c -P 16 -v 4 "$APK" | tail -5 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: michito-android-debug
+          path: native-android/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 7
