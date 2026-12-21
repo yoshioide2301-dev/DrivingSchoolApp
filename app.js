@@ -2957,7 +2957,10 @@
   // 12/13 あなたの依頼：本免は章ごとでなく1問ずつ OK と指摘を付ける（中断しても印が残る）。章の項目は外し、196問を1問ずつの項目にする
   if (typeof HONMEN_DEV !== "undefined") {
     DEV_REVIEW.items = DEV_REVIEW.items.filter(function (it) { return !(it[2] && it[2].indexOf('@honmen:') === 0); });
-    HONMEN_DEV.forEach(function (q) { DEV_REVIEW.items.push(["hq-" + q.id, "【本免】" + q.id + "（第" + q.chapter + "章）" + q.question.slice(0, 24) + "…", q.id]); });
+    // 12/21 あなたの依頼：指摘16件の直しの案を確かめる版は、確認の一覧をその問題だけにし、印も新しく付け直す
+    var fixOnly = typeof HONMEN_FIX_REVIEW !== "undefined" && HONMEN_FIX_REVIEW.length ? HONMEN_FIX_REVIEW : null;
+    if (fixOnly) { DEV_REVIEW.v = "1.9.1 直し" + fixOnly.length + "件"; DEV_REVIEW.items = []; }
+    HONMEN_DEV.forEach(function (q) { if (fixOnly && fixOnly.indexOf(q.id) < 0) return; DEV_REVIEW.items.push(["hq-" + q.id, "【本免】" + q.id + "（第" + q.chapter + "章）" + q.question.slice(0, 24) + "…", q.id]); });
   }
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }

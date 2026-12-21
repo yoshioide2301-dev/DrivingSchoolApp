@@ -90,6 +90,21 @@ def from_drafts():
     return out
 
 out = from_drafts() if '--old' in sys.argv else from_new() + from_pilot()  # 新しい134問を先に（試しの26問は 12/14 に OK 済み）
+# 12/21 あなたの依頼：指摘16件の直しの案を開発版で確かめる。案を出し、直す前の文を解説の下に並べる（開発版だけ）。
+# 原本（draft-ch*.md）は OK の後に直し、そのとき plans/honmen-pilot/review-overlay.json を old へ移す
+FIX = []
+_ov = os.path.join(REPO, 'plans', 'honmen-pilot', 'review-overlay.json')
+if '--old' not in sys.argv and os.path.exists(_ov):
+    byid = {q['id']: q for q in out}
+    for x in json.load(open(_ov, encoding='utf-8')):
+        q = byid[x['id']]
+        if q['question'] != x['q0'] or not q['explanation'].startswith(x['e0']): sys.exit(x['id'] + ' の今の文が案の表と違う')
+        tail = q['explanation'][len(x['e0']):]
+        before = '\n\n【開発版だけ】直す前も解説の文は同じ' if x['note'] else '\n\n【開発版だけ・直す前】' + ('\n問題：' + x['q0'] if x['q0'] != x['q1'] else '') + '\n解説：' + x['e0']
+        q['question'] = x['q1']
+        q['explanation'] = (x['e1'] if not x['note'] else x['e0']) + tail + ('\n【開発版だけ・直す案】' + x['note'] if x['note'] else '') + before
+        FIX.append(x['id'])
+    print('直しの案を開発版に', len(FIX), '問')
 ids = [q['id'] for q in out]
 if len(ids) != len(set(ids)): sys.exit('ID の重複')
 if any(q['correct'] not in (0, 1) or not q['ref'] or not q['quote'] for q in out): sys.exit('答え・根拠・引用の抜け')
@@ -101,4 +116,4 @@ c = collections.Counter(q['chapter'] for q in out)
 print('合計', len(out), dict(sorted(c.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 99)),
       '○', sum(q['correct'] == 0 for q in out), '×', sum(q['correct'] == 1 for q in out))
 p = os.path.join(os.path.dirname(__file__), '..', 'questions', 'honmen-dev.js')
-open(p, 'w', encoding='utf-8', newline='\n').write('// 本免（開発版の確認だけ）。tools/honmen-dev-build.py で作る。手で直さない\nvar HONMEN_DEV = ' + json.dumps(out, ensure_ascii=False, indent=0) + ';\n// 模試2回分の枠と問題 ID（D- は仮免の問題を ID で使う。コピーしない）\nvar HONMEN_SLOTS = ' + json.dumps(S, ensure_ascii=False) + ';\n')
+open(p, 'w', encoding='utf-8', newline='\n').write('// 本免（開発版の確認だけ）。tools/honmen-dev-build.py で作る。手で直さない\nvar HONMEN_DEV = ' + json.dumps(out, ensure_ascii=False, indent=0) + ';\n// 模試2回分の枠と問題 ID（D- は仮免の問題を ID で使う。コピーしない）\nvar HONMEN_SLOTS = ' + json.dumps(S, ensure_ascii=False) + ';\n// 12/21 直しの案を確かめる問題（あるときは確認の一覧をこの問題だけにする）\nvar HONMEN_FIX_REVIEW = ' + json.dumps(FIX, ensure_ascii=False) + ';\n')
