@@ -32,8 +32,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Web の中身を用意（iPhone 版と同じ）
         run: |
-          cp ../native-ios/native-bootstrap.js .
-          node ../native-ios/prepare-web.mjs
+          cp ../native-ios/native-bootstrap.js ../native-ios/prepare-web.mjs .
+          node prepare-web.mjs
       - name: Android の枠を作る
         run: |
           npx cap add android
