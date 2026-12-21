@@ -100,10 +100,12 @@ if '--old' not in sys.argv and os.path.exists(_ov):
         q = byid[x['id']]
         if q['question'] != x['q0'] or not q['explanation'].startswith(x['e0']): sys.exit(x['id'] + ' の今の文が案の表と違う')
         tail = q['explanation'][len(x['e0']):]
-        before = '\n\n【開発版だけ】直す前も解説の文は同じ' if x['note'] else '\n\n【開発版だけ・直す前】' + ('\n問題：' + x['q0'] if x['q0'] != x['q1'] else '') + '\n解説：' + x['e0']
+        before = '\n\n【開発版だけ】直す前も解説の文は同じ' if x['note'] and not x.get('r2') else '\n\n【開発版だけ・直す前】' + ('\n問題：' + x['q0'] if x['q0'] != x['q1'] else '') + '\n解説：' + x['e0']
         q['question'] = x['q1']
-        q['explanation'] = (x['e1'] if not x['note'] else x['e0']) + tail + ('\n【開発版だけ・直す案】' + x['note'] if x['note'] else '') + before
+        q['explanation'] = (x['e1'] if not x['note'] or x.get('r2') else x['e0']) + tail + ('\n【開発版だけ・直す案】' + x['note'] if x['note'] else '') + before
         FIX.append(x['id'])
+    # 12/21 第2版：あなたの指摘で直した問題（r2）があれば、確認の一覧はその問題だけ
+    if any(x.get('r2') for x in json.load(open(_ov, encoding='utf-8'))): FIX = [x['id'] for x in json.load(open(_ov, encoding='utf-8')) if x.get('r2')]
     print('直しの案を開発版に', len(FIX), '問')
 ids = [q['id'] for q in out]
 if len(ids) != len(set(ids)): sys.exit('ID の重複')
