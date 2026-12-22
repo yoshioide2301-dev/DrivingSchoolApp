@@ -60,6 +60,12 @@ kuromoji.builder({ dicPath: path.join(TOOL, 'node_modules', 'kuromoji', 'dict') 
   const file = path.join(__dirname, '..', 'questions', 'questions.js');
   const src = fs.readFileSync(file, 'utf8');
   const qs = eval(src.slice(src.indexOf('['), src.lastIndexOf(']') + 1)).filter(q => q.reviewStatus === 'reviewed');
+  // 12/22 本免 2.0.0：本免の問題（questions/honmen-dev.js）にも付ける。HONMEN_CH=1 のように章を指定すると、その章だけ（見本用。書き出さず読みの点検だけ）
+  const hsrc = fs.readFileSync(path.join(__dirname, '..', 'questions', 'honmen-dev.js'), 'utf8');
+  const hch = process.env.HONMEN_CH || '';
+  const hq = eval(hsrc.slice(hsrc.indexOf('['), hsrc.lastIndexOf(']') + 1)).filter(q => !hch || q.chapter === hch);
+  if (hch) qs.length = 0;
+  hq.forEach(q => qs.push(q));
   const data = {};
   qs.forEach(q => {
     const d = {};
@@ -74,6 +80,7 @@ kuromoji.builder({ dicPath: path.join(TOOL, 'node_modules', 'kuromoji', 'dict') 
     un.forEach(k => console.log('照合していない読み', k, unchecked[k].slice(0, 3).join('、')));
     process.exit(1);
   }
+  if (hch) { Object.keys(data).forEach(id => Object.keys(data[id]).forEach(f => console.log(id, f, data[id][f]))); return; }
   const out = path.join(__dirname, '..', 'questions', 'furigana.js');
   fs.writeFileSync(out, '// ふりがな（自動生成：tools/build-furigana.cjs。手で直さない。直しは tools/furigana-fixes.json）\n// 「漢字《よみ》」の形。もとの文と一致するときだけ使う。\nvar FURIGANA = ' + JSON.stringify(data) + ';\n');
   console.log('作成', qs.length, '問', (fs.statSync(out).size / 1024).toFixed(0) + 'KB');
