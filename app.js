@@ -25,9 +25,13 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.2.17";
+  var APP_VERSION = "1.2.18";
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   var UPDATES = [
+    { v: "1.2.18", date: "2026年12月", point: "ホームの一番下から、ミチトを友だちに教えられるようになりました。", items: [
+      ["新機能", ["ホームの一番下に「ミチトを仲間に教える」を置きました。LINE などで、ミチトを入手するページを送れます。", "ホームの一番下に「ミチトを応援する」を置きました。App Store で評価やレビューを書けます。"]],
+      ["不具合修正", ["仮免模試のカードの背景で、ゴールの旗が見えないことがあったのを直しました。"]]
+    ] },
     { v: "1.2.17", date: "2026年12月", point: "解説のアニメ動画の声と、漢字のふりがなを見直しました。", items: [
       ["改善", ["解説のアニメ動画の声と、問題・解説の漢字のふりがなを、いまの文に合わせて見直しました。"]]
     ] },
@@ -466,7 +470,8 @@
     return (
       '<svg class="scene scene--' +
       variant +
-      '" viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
+      // 1.2.18（12/22 CCAO-F）：模試のカードは履歴があると縦に伸び、真ん中合わせだと右の旗が枠の外に出ていた（本番だけ消えて見えた原因）。旗の絵は右端に合わせ、旗も道の奥へ寄せる
+      '" viewBox="0 0 400 160" preserveAspectRatio="' + (variant === "goal" ? "xMaxYMax" : "xMidYMax") + ' slice" aria-hidden="true">' +
       "<defs>" +
       '<linearGradient id="' +
       id +
@@ -505,9 +510,9 @@
       '<path d="M186 160 C250 142 305 126 344 111" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="9 8"/>' +
       '<path d="M0 138 C90 128 160 140 240 150 L260 160 H0Z" fill="#7DBD7C" opacity="0.85"/>' +
       (variant === "goal"
-        ? '<path d="M262 140 V100" stroke="#5D6B79" stroke-width="2.4"/>' +
+        ? '<g transform="translate(96 -6)">' + '<path d="M262 140 V100" stroke="#5D6B79" stroke-width="2.4"/>' +
           '<path d="M263 100 h22 v14 h-22z" fill="#fff" stroke="#5D6B79" stroke-width="1.2"/>' +
-          '<path d="M263 100h5.5v3.5h-5.5zM274 100h5.5v3.5h-5.5zM268.5 103.5h5.5v3.5h-5.5zM279.5 103.5h5.5v3.5h-5.5zM263 107h5.5v3.5h-5.5zM274 107h5.5v3.5h-5.5zM268.5 110.5h5.5v3.5h-5.5zM279.5 110.5h5.5v3.5h-5.5z" fill="#0A192F"/>'
+          '<path d="M263 100h5.5v3.5h-5.5zM274 100h5.5v3.5h-5.5zM268.5 103.5h5.5v3.5h-5.5zM279.5 103.5h5.5v3.5h-5.5zM263 107h5.5v3.5h-5.5zM274 107h5.5v3.5h-5.5zM268.5 110.5h5.5v3.5h-5.5zM279.5 110.5h5.5v3.5h-5.5z" fill="#0A192F"/></g>'
         : "") +
       (variant === "map"
         ? '<ellipse cx="232" cy="147" rx="11" ry="3.5" fill="#000" opacity="0.15"/>' +
@@ -2782,7 +2787,9 @@
         html = viewHome();
     }
 
-    if(state.view!=="support"&&state.view!=="guide") html+='<button class="text-link support-entry" data-action="open-support">意見・不具合・アンケート</button>';
+    // 1.2.18（12/21 あなたの OK）：ホームの一番下は、枠付きの丸いボタン3つ（仲間に教える・応援する・意見）。ほかの画面の「意見・不具合・アンケート」は今のまま
+    if(state.view==="home") html+='<div class="home-foot"><button class="text-link" data-action="share-app">ミチトを仲間に教える</button><a class="text-link review-link" data-testid="review-link-home" href="'+REVIEW_URL+'" target="_blank" rel="noopener">ミチトを応援する</a><button class="text-link support-entry" data-action="open-support">意見・不具合・アンケート</button></div>';
+    else if(state.view!=="support"&&state.view!=="guide") html+='<button class="text-link support-entry" data-action="open-support">意見・不具合・アンケート</button>';
     var activeTab = TAB_VIEWS[state.view];
     if (activeTab) {
       html += tabBarHtml(activeTab);
@@ -2929,12 +2936,12 @@
   // 11/26 案1：指摘の15問のアニメ動画を外した 1.2.8 の確認（外した15問に動画が出ないこと・更新の履歴）
   // 12/5 開発版 53：1〜4 は「決める」が効かず指摘（日付の部品）→ 暦のボタンに作り直し、ホームの挨拶の枠の中へ。5 の履歴は OK 済み
   // 12/21 1.2.17：5問の声とふりがなを今の解説に合わせた。🔊 の声が画面の解説の最初の文と同じかを聞く（条文の番号のかっこは読まない）
-  var DEV_REVIEW = { v: "1.2.17", items: [
-    ["v1217-D-C011", "【1.2.17 声】D-C011：解説のアニメ動画の 🔊 を押し、声が画面の解説の最初の文と同じか。ふりがなが今の文に付いているか", "D-C011"],
-    ["v1217-D-C014", "【1.2.17 声】D-C014：解説のアニメ動画の 🔊 を押し、声が画面の解説の最初の文と同じか。ふりがなが今の文に付いているか", "D-C014"],
-    ["v1217-D-C023", "【1.2.17 声】D-C023：解説のアニメ動画の 🔊 を押し、声が画面の解説の最初の文と同じか。ふりがなが今の文に付いているか", "D-C023"],
-    ["v1217-D-C034", "【1.2.17 声】D-C034：解説のアニメ動画の 🔊 を押し、声が画面の解説の最初の文と同じか。ふりがなが今の文に付いているか", "D-C034"],
-    ["v1217-D-M182", "【1.2.17 声】D-M182：解説のアニメ動画の 🔊 を押し、声が画面の解説の最初の文と同じか。ふりがなが今の文に付いているか", "D-M182"],
+  var DEV_REVIEW = { v: "1.2.18", items: [
+    ["v1218-foot", "【1.2.18 ホーム】ホームの一番下に、枠付きの丸いボタンが3つ（ミチトを仲間に教える・ミチトを応援する・意見・不具合・アンケート）が縦に並び、文字が欠けていないか", ""],
+    ["v1218-share", "【1.2.18 仲間に教える】押すと共有の画面が開き、「仮免の学科、ミチトで勉強してる。500問すべて無料・広告なし・登録不要」と入手ページのリンクが入っているか（送らずに閉じてよい）", ""],
+    ["v1218-review", "【1.2.18 応援する】押すと App Store のミチトの評価・レビューの画面が開くか（書かずに戻ってよい）", ""],
+    ["v1218-flag", "【1.2.18 旗】ホームの「仮免模試」のカードの右下に、ゴールの旗（白黒の市松）が見えるか（模試を受けたことがあり「前回の模試結果」が出ていても）", ""],
+    ["v1218-updates", "【1.2.18 お知らせ】設定の「アップデートの履歴」の一番上が 1.2.18 で、文が上の3つの変更と合っているか", ""],
   ] };
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }
@@ -3093,6 +3100,15 @@
     var target = event.target.closest("[data-action]");
     if (!target || target.disabled) return;
     var action = target.getAttribute("data-action");
+    // 1.2.18：ミチトを仲間に教える（共有の画面。無ければ文とリンクを写す）。送るのは入手ページだけで、学習の記録は送らない
+    if(action==='share-app'){
+      var shareUrl='https://yoshioide2301-dev.github.io/DrivingSchoolApp/get.html?from=share',shareText='仮免の学科、ミチトで勉強してる。500問すべて無料・広告なし・登録不要';
+      track('share_app',{});
+      if(navigator.share){navigator.share({title:'ミチト',text:shareText,url:shareUrl}).catch(function(){});}
+      else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(shareText+' '+shareUrl).then(function(){showToast('紹介の文とリンクを写しました。LINE などに貼り付けて送れます');},function(){showToast(shareUrl);});}
+      else showToast(shareUrl);
+      return;
+    }
     if(action==='open-support') {
       saveProgress();saveMock();
       var q=state.view==='mock'&&state.exam?state.exam.questions[state.exam.index]:state.view==='question'&&state.session?state.session.questions[state.session.currentIndex]:null;

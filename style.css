@@ -2626,3 +2626,8 @@ ruby rt { font-size: 0.5em; font-weight: 400; color: var(--text-sub); letter-spa
 /* 1.2.16：評価のボタンを他のボタンと同じ見た目に（リンクの下線を消す）。合格の画面は文とボタンの間をあける */
 a.btn-pill { text-decoration: none; }
 .exam-pass .btn-pill { margin-top: 20px; }
+
+/* 1.2.18（12/21 あなたの OK・GPT 94・Gemini 70）：ホームの一番下の3つのボタン（設定の btn-pill--ghost と同じ形） */
+.home-foot{display:flex;flex-direction:column;gap:10px;width:min(100%,calc(290px * var(--fs)));margin:28px auto 8px}
+.home-foot .text-link{margin:0;width:100%;min-height:48px;padding:10px 20px;border:1.5px solid var(--teal);border-radius:999px;background:var(--surface);color:var(--teal-text);font-size:calc(15px * var(--fs));font-weight:700;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;box-sizing:border-box}
+.home-foot .text-link:active{transform:scale(.98)}
