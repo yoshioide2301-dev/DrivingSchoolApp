@@ -86,6 +86,26 @@ if (ver) {
   say('審査の連絡先', r ? ['contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail'].map(k => k + '=' + (r.attributes[k] ? 'あり' : 'なし')).join(' ') + ' メモ=' + (r.attributes.notes ? 'あり' : 'なし') : 'なし');
 } else say('編集できる版：なし');
 
+// MODE=peek（12/23 あなたの依頼の再発防止）：読むだけ。公開中・審査中・準備中の版の ja の画面写真を「並び順に」取り出し（URL と大きさ）、プレビュー動画の処理の状態と細かい属性を表示する。何も変えない
+if (MODE === 'peek') {
+  for (const v of vers.json.data.filter(x => ['READY_FOR_SALE', 'WAITING_FOR_REVIEW', 'IN_REVIEW', 'PENDING_DEVELOPER_RELEASE', 'PREPARE_FOR_SUBMISSION'].includes(x.attributes.appStoreState))) {
+    const ls = await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`);
+    for (const l of (ls.json && ls.json.data || []).filter(x => x.attributes.locale === 'ja')) {
+      const ss = await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets?include=appScreenshots&limit[appScreenshots]=20`);
+      for (const set of (ss.json && ss.json.data) || []) {
+        const ids = (set.relationships.appScreenshots.data || []).map(x => x.id);
+        ids.forEach((id, i) => { const x = (ss.json.included || []).find(y => y.id === id); const a = x && x.attributes || {}; const ia = a.imageAsset || {};
+          say('PEEK画面写真', v.attributes.versionString, v.attributes.appStoreState, set.attributes.screenshotDisplayType, (i + 1) + '枚目', a.fileName, (ia.templateUrl || '').replace('{w}', '300').replace('{h}', '650').replace('{f}', 'png'), JSON.stringify(a.assetDeliveryState || {})); });
+      }
+      const ps = await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appPreviewSets?include=appPreviews`);
+      for (const set of (ps.json && ps.json.data) || []) for (const r of set.relationships.appPreviews.data || []) {
+        const x = (ps.json.included || []).find(y => y.id === r.id); const a = x && x.attributes || {};
+        say('PEEK動画', v.attributes.versionString, v.attributes.appStoreState, set.attributes.previewType, a.fileName, 'mime=' + a.mimeType, 'frame=' + a.previewFrameTimeCode, 'state=' + JSON.stringify(a.assetDeliveryState || {}), 'video=' + (a.videoUrl ? 'あり' : 'なし'), 'poster=' + ((a.previewImage || {}).templateUrl ? 'あり' : 'なし'), 'size=' + a.fileSize);
+      }
+    }
+  }
+  process.exit(0);
+}
 // MODE=promo：宣伝の文（promotionalText）だけを、公開中の版と審査中の版の ja に入れる（審査なしで変えられる。12/4 あなたの OK）
 if (MODE === 'promo') {
   for (const v of vers.json.data.filter(x => ['READY_FOR_SALE', 'WAITING_FOR_REVIEW', 'IN_REVIEW', 'PENDING_DEVELOPER_RELEASE', 'PREPARE_FOR_SUBMISSION'].includes(x.attributes.appStoreState))) {
