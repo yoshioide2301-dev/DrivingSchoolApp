@@ -2631,3 +2631,9 @@ a.btn-pill { text-decoration: none; }
 .home-foot{display:flex;flex-direction:column;gap:10px;width:min(100%,calc(290px * var(--fs)));margin:28px auto 8px}
 .home-foot .text-link{margin:0;width:100%;min-height:48px;padding:10px 20px;border:1.5px solid var(--teal);border-radius:999px;background:var(--surface);color:var(--teal-text);font-size:calc(15px * var(--fs));font-weight:700;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;box-sizing:border-box}
 .home-foot .text-link:active{transform:scale(.98)}
+
+/* 1.2.18（12/22 あなたの指摘）：カードの下のリンク（続きから再開・前回の模試結果）は今の場所のまま、上下の空きだけ詰める。押せる高さ44は保ち、下の余白に重ねる。最初の画面で「前回の模試結果」がタブに隠れないように */
+.today-card .card-link{margin:0 0 -12px}
+.today-card .btn-pill{margin-top:8px}
+/* 1.2.18：模試のカードの旗の絵は拡大しない（カードが伸びても旗の位置と大きさは元のまま。上は空の色） */
+.today-card-scene .scene--goal{position:absolute;right:-92px;bottom:0;width:410px;height:100%;overflow:visible}

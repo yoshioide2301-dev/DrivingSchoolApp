@@ -470,8 +470,8 @@
     return (
       '<svg class="scene scene--' +
       variant +
-      // 1.2.18（12/22 CCAO-F）：模試のカードは履歴があると縦に伸び、真ん中合わせだと右の旗が枠の外に出ていた（本番だけ消えて見えた原因）。旗の絵は右端に合わせ、旗も道の奥へ寄せる
-      '" viewBox="0 0 400 160" preserveAspectRatio="' + (variant === "goal" ? "xMaxYMax" : "xMidYMax") + ' slice" aria-hidden="true">' +
+      // 1.2.18（12/22 CCAO-F・あなたの指摘）：模試のカードは「前回の模試結果」や大きい文字で縦に伸び、絵が拡大されて旗が枠の外に出ていた。旗の絵だけは拡大せず（meet）、下に合わせて、上は空の色でつなぐ。旗の位置と大きさは元のまま
+      '" viewBox="0 0 400 160" preserveAspectRatio="' + (variant === "goal" ? "xMidYMax meet" : "xMidYMax slice") + '" aria-hidden="true">' +
       "<defs>" +
       '<linearGradient id="' +
       id +
@@ -486,6 +486,7 @@
       id +
       'r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A8B3BE"/><stop offset="1" stop-color="#5D6B79"/></linearGradient>' +
       "</defs>" +
+      (variant === "goal" ? '<rect y="-400" width="400" height="401" fill="#BFE3F6"/>' : "") +
       '<rect width="400" height="160" fill="url(#' +
       id +
       's)"/>' +
@@ -510,9 +511,9 @@
       '<path d="M186 160 C250 142 305 126 344 111" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="9 8"/>' +
       '<path d="M0 138 C90 128 160 140 240 150 L260 160 H0Z" fill="#7DBD7C" opacity="0.85"/>' +
       (variant === "goal"
-        ? '<g transform="translate(96 -6)">' + '<path d="M262 140 V100" stroke="#5D6B79" stroke-width="2.4"/>' +
+        ? '<path d="M262 140 V100" stroke="#5D6B79" stroke-width="2.4"/>' +
           '<path d="M263 100 h22 v14 h-22z" fill="#fff" stroke="#5D6B79" stroke-width="1.2"/>' +
-          '<path d="M263 100h5.5v3.5h-5.5zM274 100h5.5v3.5h-5.5zM268.5 103.5h5.5v3.5h-5.5zM279.5 103.5h5.5v3.5h-5.5zM263 107h5.5v3.5h-5.5zM274 107h5.5v3.5h-5.5zM268.5 110.5h5.5v3.5h-5.5zM279.5 110.5h5.5v3.5h-5.5z" fill="#0A192F"/></g>'
+          '<path d="M263 100h5.5v3.5h-5.5zM274 100h5.5v3.5h-5.5zM268.5 103.5h5.5v3.5h-5.5zM279.5 103.5h5.5v3.5h-5.5zM263 107h5.5v3.5h-5.5zM274 107h5.5v3.5h-5.5zM268.5 110.5h5.5v3.5h-5.5zM279.5 110.5h5.5v3.5h-5.5z" fill="#0A192F"/>'
         : "") +
       (variant === "map"
         ? '<ellipse cx="232" cy="147" rx="11" ry="3.5" fill="#000" opacity="0.15"/>' +
