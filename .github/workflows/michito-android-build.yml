@@ -38,9 +38,13 @@ jobs:
           printf "import './android-extra.js';\n" | cat - native-bootstrap.js > nb.tmp && mv nb.tmp native-bootstrap.js
           node prepare-web.mjs
       - name: Android の枠を作る
+        env:
+          FIREBASE_ANDROID_JSON_B64: ${{ secrets.FIREBASE_ANDROID_JSON_B64 }}
         run: |
           npx cap add android
           npx cap sync android
+          # A11（12/22）：Firebase の設定のファイル（秘密の置き場から。無ければ Firebase なしで組み立てる）
+          if [ -n "$FIREBASE_ANDROID_JSON_B64" ]; then printf '%s' "$FIREBASE_ANDROID_JSON_B64" | base64 --decode > android/app/google-services.json && echo "Firebase の設定あり"; else echo "Firebase の設定なし"; fi
           # 通知の白い小さいアイコン（A9）
           mkdir -p android/app/src/main/res/drawable && cp res/drawable/*.xml android/app/src/main/res/drawable/
           # 正確な時刻の権限（SCHEDULE_EXACT_ALARM）を求めていないことを確かめる

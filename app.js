@@ -113,11 +113,11 @@
   var REVIEW_LOG_KEY = "michito_review_log";
   var REVIEW_BTN_KEY = "michito_review_button"; // 1.2.16：5問の終わりの評価のボタン（出した日・押したか）
   var REVIEW_URL = "https://apps.apple.com/jp/app/id" + STORE_APP_ID + "?action=write-review";
-  // Android A10（12/22）：Android のアプリの中では、ストアの名前・リンク・評価の言葉を Google Play 用にする（文はあなたの OK 待ちの案）
+  // Android A10（12/22）：Android のアプリの中では、ストアの名前とリンクを Google Play 用にする
   var IS_ANDROID = typeof window !== "undefined" && window.michitoPlatform === "android";
   var STORE_NAME = IS_ANDROID ? "Google Play" : "App Store";
   if (IS_ANDROID) { STORE_URL = "https://play.google.com/store/apps/details?id=jp.zglab.michito"; REVIEW_URL = STORE_URL + "&showAllReviews=true"; }
-  var REVIEW_LABEL = IS_ANDROID ? "ミチトを応援する（評価・レビューを書く）" : "App Store で評価する";
+  var REVIEW_LABEL = STORE_NAME + " で評価する"; // 12/22 あなたの方針：言葉は iPhone とそろえ、変えるときは両方を同時に（「ミチトを応援する…」は両方の次の版の候補）
   // 12/2 1.2.11：1時間ごとに選べる（5時〜23時）。以前の5つ（7・12・18・20・21時）もこの中に入る
   var REMINDER_TIMES = []; for (var rh = 5; rh <= 23; rh++) REMINDER_TIMES.push((rh < 10 ? "0" : "") + rh + ":00");
   // 12/2 1.2.11：時刻は3つまで選べる（iOS は予約できる通知が64件まで。3つ×14日＝42件）。以前の1つだけの形（time）も読む
