@@ -25,9 +25,14 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.2.17";
+  var APP_VERSION = "1.2.18";
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   var UPDATES = [
+    { v: "1.2.18", date: "2026年12月", point: "ホームの一番下から、ミチトを友だちに教えられるようになりました。", items: [
+      ["新機能", ["ホームの一番下に「ミチトを仲間に教える」を置きました。LINE などで、ミチトを入手するページを送れます。", "ホームの一番下に「ミチトを応援する」を置きました。App Store で評価やレビューを書けます。"]],
+      ["改善", ["ホームのカードの余白を少し詰め、「前回の模試結果」が最初の画面で見えるようにしました。"]],
+      ["不具合修正", ["仮免模試のカードの背景で、ゴールの旗が見えないことがあったのを直しました。"]]
+    ] },
     { v: "1.2.17", date: "2026年12月", point: "解説のアニメ動画の声と、漢字のふりがなを見直しました。", items: [
       ["改善", ["解説のアニメ動画の声と、問題・解説の漢字のふりがなを、いまの文に合わせて見直しました。"]]
     ] },
@@ -472,7 +477,8 @@
     return (
       '<svg class="scene scene--' +
       variant +
-      '" viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
+      // 1.2.18（12/22 CCAO-F・あなたの指摘）：模試のカードは「前回の模試結果」や大きい文字で縦に伸び、絵が拡大されて旗が枠の外に出ていた。旗の絵だけは拡大せず（meet）、下に合わせて、上は空の色でつなぐ。旗の位置と大きさは元のまま
+      '" viewBox="0 0 400 160" preserveAspectRatio="' + (variant === "goal" ? "xMidYMax meet" : "xMidYMax slice") + '" aria-hidden="true">' +
       "<defs>" +
       '<linearGradient id="' +
       id +
@@ -487,6 +493,7 @@
       id +
       'r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A8B3BE"/><stop offset="1" stop-color="#5D6B79"/></linearGradient>' +
       "</defs>" +
+      (variant === "goal" ? '<rect y="-400" width="400" height="401" fill="#BFE3F6"/>' : "") +
       '<rect width="400" height="160" fill="url(#' +
       id +
       's)"/>' +
@@ -1087,6 +1094,8 @@
   }
   // 開発用：試しの記録で表示する（本当の記録は変えない）
   var DEV_SAMPLE_KEY = "michito_dev_sample_progress";
+  var DEV_LAYOUT_KEY = "michito_dev_layout_links";
+  function devLayoutLinks() { return isDevMode() && getLocal(DEV_LAYOUT_KEY, false) === true; }
   function colsHtml(list, action) {
     var label = list.map(function (c) { var r = progressRate(c); return "教習番号" + c.kyoshu + " " + (r === null ? "未回答" : r + "パーセント"); }).join("、");
     var html = action ? '<button class="kp-cols" data-action="' + action + '" aria-label="範囲ごとの正解の割合。' + escapeHtml(label) + '。くわしく見る">' : '<div class="kp-cols" role="img" aria-label="範囲ごとの正解の割合。' + escapeHtml(label) + '">';
@@ -1462,7 +1471,7 @@
       "</span>今日の5問</h2>" +
       '<p class="today-card-sub">習った範囲を選んで、5問ずつ。</p>' +
       '<button class="btn-pill" data-action="open-start">はじめる <span aria-hidden="true">→</span></button>' +
-      (savedSession() ? '<button class="text-link card-link" data-action="resume-session">途中の5問の続きから再開</button>' : "") +
+      (savedSession() || devLayoutLinks() ? '<button class="text-link card-link" data-action="resume-session">途中の5問の続きから再開</button>' : "") +
       "</div>" +
       "</section>";
 
@@ -1472,7 +1481,7 @@
       '<p class="today-card-sub">50問・30分。終わってから採点・復習。</p>' +
       '<button class="btn-pill" data-action="mock-open">模試に挑戦 <span aria-hidden="true">→</span></button>' +
       (state.exam ? '<button class="text-link card-link" data-action="mock-resume">模試の続きへ（時間は進みます）</button>' : '') +
-      (getLocal(MOCK_RESULT_KEY,null) ? '<button class="text-link card-link" data-action="mock-result">前回の模試結果</button>' : '') + '</div></section>';
+      (getLocal(MOCK_RESULT_KEY,null) || devLayoutLinks() ? '<button class="text-link card-link" data-action="mock-result">前回の模試結果</button>' : '') + '</div></section>';
     html += '</div><div class="home-side">';
 
     html += '<nav class="menu-list">';
@@ -2800,7 +2809,9 @@
         html = viewHome();
     }
 
-    if(state.view!=="support"&&state.view!=="guide") html+='<button class="text-link support-entry" data-action="open-support">意見・不具合・アンケート</button>';
+    // 1.2.18（12/21 あなたの OK）：ホームの一番下は、枠付きの丸いボタン3つ（仲間に教える・応援する・意見）。ほかの画面の「意見・不具合・アンケート」は今のまま
+    if(state.view==="home") html+='<div class="home-foot"><button class="text-link" data-action="share-app">ミチトを仲間に教える</button><a class="text-link review-link" data-testid="review-link-home" href="'+REVIEW_URL+'" target="_blank" rel="noopener">ミチトを応援する</a><button class="text-link support-entry" data-action="open-support">意見・不具合・アンケート</button></div>';
+    else if(state.view!=="support"&&state.view!=="guide") html+='<button class="text-link support-entry" data-action="open-support">意見・不具合・アンケート</button>';
     var activeTab = TAB_VIEWS[state.view];
     if (activeTab) {
       html += tabBarHtml(activeTab);
@@ -2891,6 +2902,7 @@
   function mockAction(action,target) {
     if(action==='mock-open'){mockSetup();return;}
     if(action==='mock-start'){startMock();return;}
+    if(action==='mock-result'&&!getLocal(MOCK_RESULT_KEY,null)){showToast('見た目の確認用の表示です（模試の結果はまだありません）');return;}
     if(action==='mock-result'){state.mockResult=getLocal(MOCK_RESULT_KEY,null);state.view='mockResult';render();return;}
     if(action==='mock-resume'){state.exam=state.exam||loadMock();if(!state.exam)return;state.view='mock';saveMock();mockTick();render();return;}
     if(!state.exam)return;
@@ -2947,12 +2959,13 @@
   // 11/26 案1：指摘の15問のアニメ動画を外した 1.2.8 の確認（外した15問に動画が出ないこと・更新の履歴）
   // 12/5 開発版 53：1〜4 は「決める」が効かず指摘（日付の部品）→ 暦のボタンに作り直し、ホームの挨拶の枠の中へ。5 の履歴は OK 済み
   // 12/21 1.2.17：5問の声とふりがなを今の解説に合わせた。🔊 の声が画面の解説の最初の文と同じかを聞く（条文の番号のかっこは読まない）
-  var DEV_REVIEW = { v: "1.2.17", items: [
-    ["v1217-D-C011", "【1.2.17 声】D-C011：解説のアニメ動画の 🔊 を押し、声が画面の解説の最初の文と同じか。ふりがなが今の文に付いているか", "D-C011"],
-    ["v1217-D-C014", "【1.2.17 声】D-C014：解説のアニメ動画の 🔊 を押し、声が画面の解説の最初の文と同じか。ふりがなが今の文に付いているか", "D-C014"],
-    ["v1217-D-C023", "【1.2.17 声】D-C023：解説のアニメ動画の 🔊 を押し、声が画面の解説の最初の文と同じか。ふりがなが今の文に付いているか", "D-C023"],
-    ["v1217-D-C034", "【1.2.17 声】D-C034：解説のアニメ動画の 🔊 を押し、声が画面の解説の最初の文と同じか。ふりがなが今の文に付いているか", "D-C034"],
-    ["v1217-D-M182", "【1.2.17 声】D-M182：解説のアニメ動画の 🔊 を押し、声が画面の解説の最初の文と同じか。ふりがなが今の文に付いているか", "D-M182"],
+  var DEV_REVIEW = { v: "1.2.18", items: [
+    ["v1218-foot", "【1.2.18 ホーム】ホームの一番下に、枠付きの丸いボタンが3つ（ミチトを仲間に教える・ミチトを応援する・意見・不具合・アンケート）が縦に並び、文字が欠けていないか", ""],
+    ["v1218-share", "【1.2.18 仲間に教える】押すと共有の画面が開き、「仮免の学科、ミチトで勉強してる。500問すべて無料・広告なし・登録不要」と入手ページのリンクが入っているか（送らずに閉じてよい）", ""],
+    ["v1218-review", "【1.2.18 応援する】押すと App Store のミチトの評価・レビューの画面が開くか（書かずに戻ってよい）", ""],
+    ["v1218-flag", "【1.2.18 旗】ホームの「仮免模試」のカードの右下の道の先に、ゴールの旗（白黒の市松）が今までと同じ大きさで見えるか（模試を受けたことがあり「前回の模試結果」が出ていても。文字を大きくしても）", ""],
+    ["v1218-space", "【1.2.18 余白】設定の一番下の開発用にある「ホームの「前回の模試結果」と「続きから再開」を表示する」を押してからホームに戻り、最初の画面で「仮免模試」の「前回の模試結果」が下のタブに隠れずに見えるか。「途中の5問の続きから再開」は今までと同じ場所にあり、押しやすいか（確かめたら同じボタンで元に戻す）", ""],
+    ["v1218-updates", "【1.2.18 お知らせ】設定の「アップデートの履歴」の一番上が 1.2.18 で、文が上の3つの変更と合っているか", ""],
   ] };
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }
@@ -2990,6 +3003,7 @@
       '<h2 class="settings-label">開発用：あなたの現在地</h2>' +
       '<p class="settings-note">試しの記録：' + (getLocal(DEV_SAMPLE_KEY, false) ? "表示中（本当の記録は変わりません。解いても記録されません）" : "使っていない") + '</p>' +
       '<button class="text-link" data-action="dev-sample">試しの記録を' + (getLocal(DEV_SAMPLE_KEY, false) ? "やめる" : "表示する") + '</button>' +
+      '<button class="text-link" data-action="dev-layout-links">ホームの「前回の模試結果」と「続きから再開」を' + (getLocal(DEV_LAYOUT_KEY, false) ? "隠す（元に戻す）" : "表示する（見た目の確認用）") + '</button>' +
       '<button class="text-link" data-action="dev-off">開発モードを終える</button></section>';
   }
   function devNorm(s) {
@@ -3060,6 +3074,12 @@
       }
       return;
     }
+    // 1.2.18（12/22 あなたの依頼）：模試を解かなくても、ホームの「前回の模試結果」と「続きから再開」を出して見た目だけ確かめる（開発版だけ）
+    if (action === 'dev-layout-links') {
+      setLocal(DEV_LAYOUT_KEY, !getLocal(DEV_LAYOUT_KEY, false));
+      showToast(getLocal(DEV_LAYOUT_KEY, false) ? 'ホームに「前回の模試結果」と「続きから再開」を表示します（見た目の確認用）' : '見た目の確認用の表示をやめました');
+      render({ keepScroll: true }); return;
+    }
     if (action === 'dev-sample') {
       setLocal(DEV_SAMPLE_KEY, !getLocal(DEV_SAMPLE_KEY, false));
       alert(getLocal(DEV_SAMPLE_KEY, false) ? '試しの記録を表示します。ホームの「あなたの現在地」で見られます' : '本当の記録の表示に戻しました');
@@ -3111,6 +3131,15 @@
     var target = event.target.closest("[data-action]");
     if (!target || target.disabled) return;
     var action = target.getAttribute("data-action");
+    // 1.2.18：ミチトを仲間に教える（共有の画面。無ければ文とリンクを写す）。送るのは入手ページだけで、学習の記録は送らない
+    if(action==='share-app'){
+      var shareUrl='https://yoshioide2301-dev.github.io/DrivingSchoolApp/get.html?from=share',shareText='仮免の学科、ミチトで勉強してる。500問すべて無料・広告なし・登録不要';
+      track('share_app',{});
+      if(navigator.share){navigator.share({title:'ミチト',text:shareText,url:shareUrl}).catch(function(){});}
+      else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(shareText+' '+shareUrl).then(function(){showToast('紹介の文とリンクを写しました。LINE などに貼り付けて送れます');},function(){showToast(shareUrl);});}
+      else showToast(shareUrl);
+      return;
+    }
     if(action==='open-support') {
       saveProgress();saveMock();
       var q=state.view==='mock'&&state.exam?state.exam.questions[state.exam.index]:state.view==='question'&&state.session?state.session.questions[state.session.currentIndex]:null;
@@ -3137,6 +3166,7 @@
         openStart();
         break;
       case "resume-session":
+        if (!savedSession()) { showToast("見た目の確認用の表示です（途中の5問はありません）"); break; }
         resumeSession();
         break;
       case "next-question":
