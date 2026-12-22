@@ -63,7 +63,7 @@ kuromoji.builder({ dicPath: path.join(TOOL, 'node_modules', 'kuromoji', 'dict') 
   // 12/22 本免 2.0.0：本免の問題（questions/honmen-dev.js）にも付ける。HONMEN_CH=1 のように章を指定すると、その章だけ（見本用。書き出さず読みの点検だけ）
   const hsrc = fs.readFileSync(path.join(__dirname, '..', 'questions', 'honmen-dev.js'), 'utf8');
   const hch = process.env.HONMEN_CH || '';
-  const hq = eval(hsrc.slice(hsrc.indexOf('['), hsrc.lastIndexOf(']') + 1)).filter(q => !hch || q.chapter === hch);
+  const hq = eval(hsrc.slice(hsrc.indexOf('['), hsrc.lastIndexOf(']') + 1)).filter(q => !hch || hch === '*' || q.chapter === hch);
   if (hch) qs.length = 0;
   hq.forEach(q => qs.push(q));
   const data = {};
