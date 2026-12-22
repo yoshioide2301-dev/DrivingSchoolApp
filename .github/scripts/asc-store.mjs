@@ -195,6 +195,12 @@ if (!app.attributes.contentRightsDeclaration) { const p = await api('PATCH', `/v
 // 8) 画面写真（6.9インチ 1320×2868）。同じ種類の今の写真は消して、入れ直す
 if (loc) {
   const DIR = 'store/screenshots-iphone69', TYPE = 'APP_IPHONE_67';
+  // 12/23 関所：あなたが OK した並びと中身（store/screenshots-approved.json）と完全に一致しなければ、何も登録せずに止める（1.2.18 の取り違えの再発防止）
+  { const ap = JSON.parse(fs.readFileSync('store/screenshots-approved.json', 'utf8'));
+    const now = fs.readdirSync(DIR).filter(f => f.endsWith('.png')).sort();
+    const bad = now.length !== ap.files.length || now.some((f, i) => f !== ap.files[i].name || crypto.createHash('sha256').update(fs.readFileSync(DIR + '/' + f)).digest('hex') !== ap.files[i].sha256);
+    if (bad) { say('× 画面写真が OK 済みの一覧（screenshots-approved.json）と違うので止めます', now.join(',')); process.exit(1); }
+    say('画面写真の関所 OK（OK 済みの並びと一致）', now.join(',')); }
   const files = fs.readdirSync(DIR).filter(f => f.endsWith('.png')).sort();
   const sets = await api('GET', `/v1/appStoreVersionLocalizations/${loc.id}/appScreenshotSets?include=appScreenshots`);
   let set = sets.json.data.find(s => s.attributes.screenshotDisplayType === TYPE);
