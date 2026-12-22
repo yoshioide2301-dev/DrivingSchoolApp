@@ -1,4 +1,5 @@
-# A5（12/21）：ミチト Android の試しの組み立て。署名なしの debug APK を作り、成果物として残すだけ（Play には出さない）
+# A5（12/21）：ミチト Android の試しの組み立て。debug APK を作り、成果物として残す（Play には出さない）
+# A6〜A10（12/22）：アップロード用の鍵（GitHub の秘密の置き場）で署名した AAB も作り、16KB の点検をする。鍵の値はログに出さない
 name: Michito Android build (test)
 
 on:
@@ -33,11 +34,17 @@ jobs:
       - name: Web の中身を用意（iPhone 版と同じ）
         run: |
           cp ../native-ios/native-bootstrap.js ../native-ios/prepare-web.mjs .
+          # Android だけの橋渡し（戻る操作など）を先に読み込む
+          printf "import './android-extra.js';\n" | cat - native-bootstrap.js > nb.tmp && mv nb.tmp native-bootstrap.js
           node prepare-web.mjs
       - name: Android の枠を作る
         run: |
           npx cap add android
           npx cap sync android
+          # 通知の白い小さいアイコン（A9）
+          mkdir -p android/app/src/main/res/drawable && cp res/drawable/*.xml android/app/src/main/res/drawable/
+          # 正確な時刻の権限（SCHEDULE_EXACT_ALARM）を求めていないことを確かめる
+          ! grep -R "SCHEDULE_EXACT_ALARM\|USE_EXACT_ALARM" android/app/src/main/AndroidManifest.xml
       - name: 組み立て（debug）
         working-directory: native-android/android
         run: ./gradlew --no-daemon assembleDebug
@@ -47,6 +54,47 @@ jobs:
           ls -l "$APK"
           unzip -l "$APK" | grep '\.so$' || echo ".so なし"
           $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/zipalign -c -P 16 -v 4 "$APK" | tail -5 || true
+      - name: 署名つきの AAB（アップロード用の鍵）
+        working-directory: native-android/android
+        env:
+          KS_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+        run: |
+          [ -n "$KS_B64" ] || { echo "署名の鍵が秘密の置き場にありません"; exit 1; }
+          printf '%s' "$KS_B64" | base64 --decode > "$RUNNER_TEMP/upload.p12"
+          ./gradlew --no-daemon bundleRelease \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.p12" \
+            -Pandroid.injected.signing.store.password="$KS_PASS" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASS"
+          rm -f "$RUNNER_TEMP/upload.p12"
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          ls -l "$AAB"
+          jarsigner -verify "$AAB" | tail -2
+          keytool -printcert -jarfile "$AAB" | grep -E "Owner|SHA256" | head -2
+      - name: 16KB ページサイズの点検（AAB の中の .so の LOAD の揃え）
+        working-directory: native-android/android
+        run: |
+          mkdir -p "$RUNNER_TEMP/aab" && unzip -q -o app/build/outputs/bundle/release/app-release.aab 'base/lib/*' -d "$RUNNER_TEMP/aab" || echo ".so なし"
+          python3 - "$RUNNER_TEMP/aab" <<'PY'
+          import struct,sys,pathlib
+          bad=0;n=0
+          for f in pathlib.Path(sys.argv[1]).rglob('*.so'):
+              b=f.read_bytes();n+=1
+              if b[4]!=2: print('32bit', f.name, '(16KB の対象外)'); continue
+              phoff=struct.unpack_from('<Q',b,0x20)[0];sz,num=struct.unpack_from('<HH',b,0x36)
+              al=[struct.unpack_from('<Q',b,phoff+i*sz+0x30)[0] for i in range(num) if struct.unpack_from('<I',b,phoff+i*sz)[0]==1]
+              ok=min(al)>=16384; bad+=not ok
+              print('OK ' if ok else 'NG ', f.parent.name, f.name, hex(min(al)))
+          print('.so', n, '件・16KB 未対応', bad, '件'); sys.exit(1 if bad else 0)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: michito-android-release-aab
+          path: native-android/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: michito-android-debug

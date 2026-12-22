@@ -113,6 +113,11 @@
   var REVIEW_LOG_KEY = "michito_review_log";
   var REVIEW_BTN_KEY = "michito_review_button"; // 1.2.16：5問の終わりの評価のボタン（出した日・押したか）
   var REVIEW_URL = "https://apps.apple.com/jp/app/id" + STORE_APP_ID + "?action=write-review";
+  // Android A10（12/22）：Android のアプリの中では、ストアの名前・リンク・評価の言葉を Google Play 用にする（文はあなたの OK 待ちの案）
+  var IS_ANDROID = typeof window !== "undefined" && window.michitoPlatform === "android";
+  var STORE_NAME = IS_ANDROID ? "Google Play" : "App Store";
+  if (IS_ANDROID) { STORE_URL = "https://play.google.com/store/apps/details?id=jp.zglab.michito"; REVIEW_URL = STORE_URL + "&showAllReviews=true"; }
+  var REVIEW_LABEL = IS_ANDROID ? "ミチトを応援する（評価・レビューを書く）" : "App Store で評価する";
   // 12/2 1.2.11：1時間ごとに選べる（5時〜23時）。以前の5つ（7・12・18・20・21時）もこの中に入る
   var REMINDER_TIMES = []; for (var rh = 5; rh <= 23; rh++) REMINDER_TIMES.push((rh < 10 ? "0" : "") + rh + ":00");
   // 12/2 1.2.11：時刻は3つまで選べる（iOS は予約できる通知が64件まで。3つ×14日＝42件）。以前の1つだけの形（time）も読む
@@ -130,6 +135,7 @@
     return false;
   }
   function checkStoreVersion() {
+    if (IS_ANDROID) return; // App Store の版の番号は Android の更新と合わないので聞かない
     if (typeof fetch !== "function" || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
     fetch("https://itunes.apple.com/lookup?id=" + STORE_APP_ID + "&country=jp", { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -143,7 +149,7 @@
   }
   function updateNoticeHtml() {
     var h = "";
-    if (state.storeVersion) h += '<section class="panel update-notice" role="status"><p><strong>新しい版（' + escapeHtml(state.storeVersion) + '）があります。</strong>App Store で更新できます。</p><p><a class="btn-pill" href="' + STORE_URL + '" target="_blank" rel="noopener">App Store を開く</a> <button class="text-link" data-action="dismiss-update">あとで</button></p></section>';
+    if (state.storeVersion) h += '<section class="panel update-notice" role="status"><p><strong>新しい版（' + escapeHtml(state.storeVersion) + '）があります。</strong>' + STORE_NAME + ' で更新できます。</p><p><a class="btn-pill" href="' + STORE_URL + '" target="_blank" rel="noopener">' + STORE_NAME + ' を開く</a> <button class="text-link" data-action="dismiss-update">あとで</button></p></section>';
     if (state.justUpdated) h += '<section class="panel update-notice" role="status"><p><strong>ミチトが ' + escapeHtml(APP_VERSION) + ' になりました。</strong></p><p><button class="text-link" data-action="open-updates">変わったところを見る</button> <button class="text-link" data-action="dismiss-updated">閉じる</button></p></section>';
     return h;
   }
@@ -643,6 +649,18 @@
 
   // ---------- 画面遷移 ----------
 
+  // Android A7（12/22）：端末の戻る操作。画面にある「戻る」（上の ← か「ホームへ戻る」）と同じ動きにする。
+  // ホームでは false を返し、アプリを閉じる（呼ぶのは Android の橋渡しだけ）。模試は途中から続けられるので、その旨を出す
+  window.michitoBack = function () {
+    var openDetails = appEl.querySelector("details[open]");
+    if (openDetails && state.view !== "home") { openDetails.open = false; return true; }
+    if (state.view === "home") return false;
+    var btn = appEl.querySelector(".top-back[data-action]") || appEl.querySelector(".session-home-bar [data-action=go-home]");
+    var inMock = state.view === "mock";
+    if (btn) btn.click(); else goHome();
+    if (inMock) showToast("模試は、ホームの「模試の続きへ」から再開できます（時間は進みます）");
+    return true;
+  };
   function goHome() {
     state.view = "home";
     saveMock();
@@ -936,7 +954,7 @@
   function viewExamPass() {
     var nm = EXAM_TYPES[state.examType || "karimen"].name;
     return '<section class="panel exam-pass"><p class="exam-pass-mark" aria-hidden="true">🎉</p><h1>' + nm + '、合格おめでとうございます！</h1><p>毎日の積み重ねが実を結びましたね。ミチトを使ってくださって、ありがとうございます。</p>' +
-      '<a class="btn-pill btn-pill--block review-link" data-testid="review-link-pass" href="' + REVIEW_URL + '" target="_blank" rel="noopener">App Store で評価する</a>' +
+      '<a class="btn-pill btn-pill--block review-link" data-testid="review-link-pass" href="' + REVIEW_URL + '" target="_blank" rel="noopener">' + REVIEW_LABEL + '</a>' +
       '<button class="text-link" data-action="exam-pass-close">閉じる</button></section>';
   }
   function viewExamNotYet() {
@@ -2137,7 +2155,7 @@
         '<p class="retry-card-sub">この調子で、次の5問も一緒に。</p>' +
         "</div>";
     }
-    if (reviewButtonDue() || data.devPreview) html += '<a class="btn-pill btn-pill--wide review-link" data-testid="review-link-result" href="' + REVIEW_URL + '" target="_blank" rel="noopener">App Store で評価する</a>';
+    if (reviewButtonDue() || data.devPreview) html += '<a class="btn-pill btn-pill--wide review-link" data-testid="review-link-result" href="' + REVIEW_URL + '" target="_blank" rel="noopener">' + REVIEW_LABEL + '</a>';
     html += '<button class="btn-pill btn-pill--wide" data-action="start-same-chapter">同じ範囲でもう5問 <span aria-hidden="true">→</span></button>' +
       '<button class="text-link" data-action="open-start">ほかの範囲を選ぶ</button>';
     if (data.offerGuide) html += '<button class="btn-pill btn-pill--ghost btn-pill--wide" data-action="open-guide" data-testid="first-guide-offer">ミチトの使い方を見る <span aria-hidden="true">→</span></button>';
@@ -2659,8 +2677,8 @@
     // 1.2.3（11/17）：評価の画面をいつでも開ける（Apple の窓は回数が限られるため）
     html += '<section class="settings-group">';
     html += '<h2 class="settings-label">ミチトを応援する</h2>';
-    html += '<p class="settings-note">役に立ったと感じていただけたら、App Store で評価やレビューを書いていただけると励みになります。</p>';
-    html += '<p><a class="btn-pill review-link" data-testid="review-link" href="' + REVIEW_URL + '" target="_blank" rel="noopener">App Store で評価する</a></p>';
+    html += '<p class="settings-note">役に立ったと感じていただけたら、' + STORE_NAME + ' で評価やレビューを書いていただけると励みになります。</p>';
+    html += '<p><a class="btn-pill review-link" data-testid="review-link" href="' + REVIEW_URL + '" target="_blank" rel="noopener">' + REVIEW_LABEL + '</a></p>';
     html += '</section>';
 
     // 協力してくださった方へ（10/16 本人：名前を出さない形 A。名簿は集めない）
