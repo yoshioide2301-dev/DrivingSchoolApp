@@ -88,7 +88,7 @@ if (ver) {
 
 // MODE=peek（12/23 あなたの依頼の再発防止）：読むだけ。公開中・審査中・準備中の版の ja の画面写真を「並び順に」取り出し（URL と大きさ）、プレビュー動画の処理の状態と細かい属性を表示する。何も変えない
 if (MODE === 'peek') {
-  for (const v of vers.json.data.filter(x => ['READY_FOR_SALE', 'WAITING_FOR_REVIEW', 'IN_REVIEW', 'PENDING_DEVELOPER_RELEASE', 'PREPARE_FOR_SUBMISSION'].includes(x.attributes.appStoreState))) {
+  for (const v of vers.json.data.filter(x => ['READY_FOR_SALE', 'WAITING_FOR_REVIEW', 'IN_REVIEW', 'PENDING_DEVELOPER_RELEASE', 'PREPARE_FOR_SUBMISSION'].includes(x.attributes.appStoreState)).slice(0, 2)) {
     const ls = await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`);
     for (const l of (ls.json && ls.json.data || []).filter(x => x.attributes.locale === 'ja')) {
       const ss = await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets?include=appScreenshots&limit[appScreenshots]=20`);
