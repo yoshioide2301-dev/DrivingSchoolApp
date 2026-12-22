@@ -88,7 +88,7 @@ footer a{color:var(--sub)}
   var PT = "129555473";
   var m = /[?&]from=([a-z0-9_-]{1,20})/i.exec(location.search);
   var ct = m ? m[1].toLowerCase() : "none";
-  if (m && !/^(yt|ytv|ig|fb|x|tt|threads|line|friend|old|share|mihon|note|drone1222)(-c)?$/.test(ct)) ct = "other"; // ytv＝YouTube の「ミチトの使い方」の動画（10/31）。note＝note の記事（11/16）。threads＝Threads、-c＝投稿のコメントのリンク（12/20 あなたの依頼）。drone1222＝12/22 のドローンの懇親会で見せる QR（あなたの OK）
+  if (m && !/^(yt|ytv|ig|fb|x|tt|threads|line|friend|old|share|mihon|note|drone1222|card)(-c)?$/.test(ct)) ct = "other"; // ytv＝YouTube の「ミチトの使い方」の動画（10/31）。note＝note の記事（11/16）。threads＝Threads、-c＝投稿のコメントのリンク（12/20 あなたの依頼）。drone1222＝12/22 のドローンの懇親会で見せる QR（あなたの OK）。card＝A4 横のパウチのカードの QR（12/23）
   if (PT && m) {
     document.getElementById("ios").href += "?pt=" + PT + "&ct=" + ct + "&mt=8";
   }
