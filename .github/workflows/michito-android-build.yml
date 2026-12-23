@@ -47,6 +47,9 @@ jobs:
           if [ -n "$FIREBASE_ANDROID_JSON_B64" ]; then printf '%s' "$FIREBASE_ANDROID_JSON_B64" | base64 --decode > android/app/google-services.json && echo "Firebase の設定あり"; else echo "Firebase の設定なし"; fi
           # 通知の白い小さいアイコン（A9）
           mkdir -p android/app/src/main/res/drawable && cp res/drawable/*.xml android/app/src/main/res/drawable/
+          # 12/24 ミチトのアイコン（Capacitor の初期のアイコンを置き換える）
+          for d in res/mipmap-*; do n=$(basename $d); mkdir -p android/app/src/main/res/$n && cp $d/* android/app/src/main/res/$n/; done
+          ls android/app/src/main/res/mipmap-xxxhdpi
           # 正確な時刻の権限（SCHEDULE_EXACT_ALARM）を求めていないことを確かめる
           ! grep -R "SCHEDULE_EXACT_ALARM\|USE_EXACT_ALARM" android/app/src/main/AndroidManifest.xml
       - name: 組み立て（debug）
