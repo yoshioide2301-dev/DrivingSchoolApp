@@ -203,7 +203,7 @@ test('開発版：本番の流れで解くは全部続けて出し、何問目�
   const total = await page.evaluate(() => document.querySelectorAll('[data-rv-ok]').length || 0);
   await expect(page.locator('.dev-real-progress:visible')).toContainText('1問目');
   const all = await page.locator('.question-position:visible').first().textContent();
-  expect(Number((all.match(/全(\d+)問/) || [])[1])).toBeGreaterThan(5);
+  expect(Number((all.match(/全(\d+)問/) || [])[1])).toBeGreaterThan(1);   // 12/24 本免のアニメの版は2問だけ（続けて2問目まで出れば足りる）
   await page.locator('.choice-btn:not([disabled]):visible').first().click();
   for (let i = 0; i < 5 && !(await page.locator('.dev-real-progress:visible', { hasText: '2問目' }).count()); i++) {
     for (const sel of ['[data-action="next-question"]', '[data-action="skip-reflection"]', '[data-action="select-mood"]', '[data-action="next-after-reflection"]']) {
@@ -439,7 +439,8 @@ test('21 本免の開発版：1問ずつ確認（本番の流れで解くと本�
   await settings(page); await expect(page.locator('.dev-panel')).toBeVisible();
   await page.locator('[data-action="dev-real-flow"]').first().click();
   const q0 = animeH[0];
-  await expect(page.locator('.question-text').first()).toContainText(q0.question.slice(0, 12));
+  // 12/24 本免の問題はふりがなが付くので、読み（rt）を除いた文で比べる
+  await expect.poll(() => page.evaluate(() => { const e = document.querySelector('.question-text'); if (!e) return ''; const c = e.cloneNode(true); c.querySelectorAll('rt,rp').forEach(r => r.remove()); return c.textContent; })).toContain(q0.question.slice(0, 12));
   await page.locator('.choice-btn:not([disabled]):visible').first().click();
   for (let i = 0; i < 4 && !(await page.locator('.legal-basis:visible').count()); i++) {
     for (const sel of ['[data-action="skip-reflection"]', '[data-action="select-mood"]', '[data-action="next-after-reflection"]', '[data-action="show-explanation"]']) {
