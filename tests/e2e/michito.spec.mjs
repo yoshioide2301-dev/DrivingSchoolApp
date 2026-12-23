@@ -447,8 +447,9 @@ test('21 本免の開発版：1問ずつ確認（本番の流れで解くと本�
       const el = page.locator(sel + ':visible').first(); if (await el.count()) { await el.click(); break; }
     }
   }
-  await expect(page.locator('.legal-basis:visible').first()).toContainText(q0.ref);
-  await expect(page.locator('.legal-quote:visible')).toContainText(q0.quote.slice(0, 15));
+  const plain = sel => page.evaluate(sel => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent); if (!e) return ''; const c = e.cloneNode(true); c.querySelectorAll('rt,rp').forEach(r => r.remove()); return c.textContent; }, sel);   // 12/24 ふりがなを除いた文
+  await expect.poll(() => plain('.legal-basis')).toContain(q0.ref);
+  await expect.poll(() => plain('.legal-quote')).toContain(q0.quote.slice(0, 15));
   await expect(page.locator(`[data-rv-ok="hq-${q0.id}"]`)).toHaveCount(1);
   await expect(page.locator(`[data-rv-note="hq-${q0.id}"]`)).toHaveCount(1);
   // 解説にアニメ動画が出て、絵が描かれている
