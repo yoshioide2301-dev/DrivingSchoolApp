@@ -151,13 +151,17 @@
         if (hg) { var w = seat.t || [1, 2.2], on = t > w[0] && t < w[1], sc = on ? 1 + 0.12 * (0.5 + 0.5 * Math.sin(t * 8)) : 1; hg.setAttribute("transform", "translate(" + hx + " 81) scale(" + sc + ") translate(" + (-hx) + " -81)"); } });
     }
     (S.cards || []).forEach(function (c, i) {
-      var y = (S.cardTop || 40) + i * (S.cardGap || 40), g = el("g", {}, svg), txt = c.text, n = txt.length, fs = Math.min(c.size || 12, (cw - 18) / (n + 1));
+      var many = S.cards.length > 2, y = (S.cardTop || (many ? 36 : 40)) + i * (S.cardGap || (many ? 37.5 : 40)), g = el("g", {}, svg), txt = c.text, n = txt.length, fs = Math.min(c.size || 12, (cw - 18) / (n + 1));
       el("rect", { x: cx, y: y, width: cw, height: 34, rx: 8, fill: c.ng ? "#FFF0F2" : "#fff", stroke: c.ng ? "#E5243B" : "#9DB7D5", "stroke-width": 2 }, g);
       var t = el("text", { x: cx + 9, y: y + 17 + fs * 0.36, "font-size": fs, "font-weight": 800, fill: "#123" }, g), em = c.em || "", k0 = em ? txt.indexOf(em) : -1;
       var part = function (s, red) { if (!s) return; var sp = el("tspan", red ? { fill: "#D00033", "font-size": fs * 1.25, "font-weight": 900 } : {}, t); sp.textContent = s; };
       if (k0 >= 0) { part(txt.slice(0, k0)); part(em, true); part(txt.slice(k0 + em.length)); } else part(txt);
       items.push(function (tm) { var k = eo((tm - c.t) / 0.45); g.setAttribute("opacity", k); g.setAttribute("transform", "translate(" + (1 - k) * 40 + " 0)"); });
     });
+    if (S.list) { var L = S.list, lc = L.cols || 2, lr = Math.ceil(L.items.length / lc), lw = (cw - (lc - 1) * 6) / lc, lh = Math.min(24, (152 - (L.top || 80)) / lr - 3);   // 内訳の一覧（12/16「五種類」の中身を見せる）
+      L.items.forEach(function (s, i) { var g = el("g", {}, svg), x = cx + (i % lc) * (lw + 6), y = (L.top || 80) + Math.floor(i / lc) * (lh + 3), f = Math.min(lh * 0.58, (lw - 12) / (s.length + 0.5));
+        el("rect", { x: x, y: y, width: lw, height: lh, rx: 5, fill: "#E8F1FA", stroke: "#9DB7D5", "stroke-width": 1 }, g); var t = el("text", { x: x + 8, y: y + lh / 2 + f * 0.36, "font-size": f, "font-weight": 800, fill: "#123" }, g); t.textContent = s;
+        items.push(function (tm) { var k = eo((tm - (L.t || 1.2) - i * (L.step || 0.15)) / 0.3); g.setAttribute("opacity", k); }); }); }
     if (S.big) { var bgt = el("text", { x: 0, y: 0, "font-size": S.big.size || 34, "font-weight": 900, fill: S.big.color || "#D00033", "text-anchor": "middle" }, svg); bgt.textContent = S.big.text;   // 冒頭の大きな問い（ショートの q 用）
       items.push(function (t) { var k = eo((t - (S.big.t || 0.2)) / 0.4), sc = k * (1 + 0.06 * Math.sin(t * 7)); bgt.setAttribute("opacity", k); bgt.setAttribute("transform", "translate(" + (S.big.x || 160) + " " + (S.big.y || 112) + ") scale(" + sc + ")"); }); }
     if (S.ref) { var rf = el("text", { x: 312, y: 162, "font-size": 9.5, fill: "#567", "text-anchor": "end" }, svg); rf.textContent = "根拠：" + S.ref; var rt = S.refT != null ? S.refT : dur - 2; items.push(function (t) { rf.setAttribute("opacity", eo((t - rt) / 0.4)); }); }

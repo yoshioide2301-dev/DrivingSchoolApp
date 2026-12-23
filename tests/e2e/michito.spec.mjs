@@ -426,15 +426,19 @@ test('21 本免の開発版：1問ずつ確認（本番の流れで解くと本�
   await expect(page.locator('[data-action="dev-honmen"]')).toHaveCount(0);
   await dev(page);
   await expect(page.locator('[data-action="dev-honmen"]')).toHaveCount(0);
-  await expect(page.locator('[data-rv-ok^="hq-"]')).toHaveCount(honmen.length);
+  // 12/23 本免のアニメを確かめる版：確認の一覧はアニメの入った本免の問題だけ
+  const ac = {}; vm.runInNewContext(fs.readFileSync('questions/anime.js', 'utf8') + ';this.s=ANIME_SCENES', ac);
+  const animeH = honmen.filter(q => ac.s[q.id]);
+  expect(animeH.length).toBeGreaterThan(0);
+  await expect(page.locator('[data-rv-ok^="hq-"]')).toHaveCount(animeH.length);
   // 12/13 あなたの指摘：本免の「見る」で『見つからない番号』になり解けなかった
-  await page.locator(`[data-rv-key="hq-${honmen[0].id}"]`).first().click();
+  await page.locator(`[data-rv-key="hq-${animeH[0].id}"]`).first().click();
   await expect(page.locator('.screen-lead').first()).not.toContainText('見つからない');
   await expect(page.locator('.screen-lead').first()).toContainText('1問');
   // 開発モードは入ったまま（5回押すと切れる）。設定を開き直すだけ
   await settings(page); await expect(page.locator('.dev-panel')).toBeVisible();
   await page.locator('[data-action="dev-real-flow"]').first().click();
-  const q0 = honmen[0];
+  const q0 = animeH[0];
   await expect(page.locator('.question-text').first()).toContainText(q0.question.slice(0, 12));
   await page.locator('.choice-btn:not([disabled]):visible').first().click();
   for (let i = 0; i < 4 && !(await page.locator('.legal-basis:visible').count()); i++) {
@@ -446,6 +450,8 @@ test('21 本免の開発版：1問ずつ確認（本番の流れで解くと本�
   await expect(page.locator('.legal-quote:visible')).toContainText(q0.quote.slice(0, 15));
   await expect(page.locator(`[data-rv-ok="hq-${q0.id}"]`)).toHaveCount(1);
   await expect(page.locator(`[data-rv-note="hq-${q0.id}"]`)).toHaveCount(1);
+  // 解説にアニメ動画が出て、絵が描かれている
+  await expect(page.locator('.explain-anime:visible svg').first()).toBeVisible({ timeout: 8000 });
 });
 
 test('22 評価のボタン：5問の終わり（正答率で選ばない・2日目から・7日あける・押したら出さない）と合格の画面（1.2.16）', async ({ page }) => {

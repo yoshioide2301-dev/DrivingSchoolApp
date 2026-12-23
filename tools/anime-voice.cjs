@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'audio', 'anime')
 const VV = 'http://127.0.0.1:50021', SPEAKER = 8, SPEED = 1.1;
 const load = (f, name) => new Function(fs.readFileSync(path.join(ROOT, f), 'utf8') + ';return ' + name + ';')();
 const src = fs.readFileSync(path.join(ROOT, 'questions', 'questions.js'), 'utf8');
-const qs = eval(src.slice(src.indexOf('['), src.lastIndexOf(']') + 1));
+const qs = eval(src.slice(src.indexOf('['), src.lastIndexOf(']') + 1)).concat(fs.existsSync(path.join(ROOT, 'questions', 'honmen-dev.js')) ? load('questions/honmen-dev.js', 'HONMEN_DEV') : []);   // 12/23 本免（開発版）の問題も読む
 const FURIGANA = load('questions/furigana.js', 'FURIGANA'), SCENES = load('questions/anime.js', 'ANIME_SCENES');
 const yomi = s => s.replace(/km\/h/g, 'キロ').replace(/(\d+(?:\.\d+)?)m/g, '$1メートル').replace(/○/g, 'マル').replace(/×/g, 'バツ');
 const kana = (q, field) => { const r = FURIGANA[q.id] && FURIGANA[q.id][field]; const s = r && r.replace(/《[^》]*》/g, '') === q[field] ? r.replace(/([一-鿿々〆ヶ]+)《([^》]*)》/g, '$2') : q[field]; return yomi(s); };

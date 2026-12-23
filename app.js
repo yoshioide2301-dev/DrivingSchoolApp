@@ -25,10 +25,13 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.9.1"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
+  var APP_VERSION = "1.9.2"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   // 1.9.x は本免の開発版だけ。2.0.0 にするときに外す
   var UPDATES = [
+    { v: "1.9.2", date: "2026年12月", point: "本免の開発版です。本免の問題に、解説のアニメ動画を入れ始めました。", items: [
+      ["その他", ["開発版の確認用です。止まっている車のそばを通る問題（HP-17）と、追い越しの問題（HP-09）の解説に、アニメ動画が出ます。"]]
+    ] },
     { v: "1.9.1", date: "2026年12月", point: "本免の開発版です。本免の文章問題180問（模試2回分）を入れました。", items: [
       ["その他", ["開発版の確認用です。新しい125問と、確認が済んでいる試しの26問を、設定の確認の一覧から解けます。残りの枠は、確認済みの仮免の問題を使います。"]]
     ] },
@@ -2958,9 +2961,14 @@
   if (typeof HONMEN_DEV !== "undefined") {
     DEV_REVIEW.items = DEV_REVIEW.items.filter(function (it) { return !(it[2] && it[2].indexOf('@honmen:') === 0); });
     // 12/21 あなたの依頼：指摘16件の直しの案を確かめる版は、確認の一覧をその問題だけにし、印も新しく付け直す
+    // 12/23 本免のアニメを確かめる版：確認の一覧をアニメの入った本免の問題だけにする
+    var animeOnly = HONMEN_DEV.filter(function (q) { return typeof ANIME_SCENES !== "undefined" && ANIME_SCENES[q.id]; }).map(function (q) { return q.id; });
+    if (animeOnly.length) { DEV_REVIEW.v = "1.9.2 アニメ" + animeOnly.length + "問"; DEV_REVIEW.items = []; HONMEN_DEV.forEach(function (q) { if (animeOnly.indexOf(q.id) >= 0) DEV_REVIEW.items.push(["hq-" + q.id, "【本免アニメ】" + q.id + "：問題を解いて、解説のアニメ動画が出るか・動きが自然か・🔊で声が出るか", q.id]); }); }
+    else {
     var fixOnly = typeof HONMEN_FIX_REVIEW !== "undefined" && HONMEN_FIX_REVIEW.length ? HONMEN_FIX_REVIEW : null;
     if (fixOnly) { DEV_REVIEW.v = "1.9.1 直し" + fixOnly.length + "件"; DEV_REVIEW.items = []; }
     HONMEN_DEV.forEach(function (q) { if (fixOnly && fixOnly.indexOf(q.id) < 0) return; DEV_REVIEW.items.push(["hq-" + q.id, "【本免】" + q.id + "（第" + q.chapter + "章）" + q.question.slice(0, 24) + "…", q.id]); });
+    }
   }
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }
