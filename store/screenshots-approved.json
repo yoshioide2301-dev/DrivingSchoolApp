@@ -1,0 +1,36 @@
+{
+ "note": "あなたが OK した画面写真の並びと中身（sha256）。asc-store の apply は、この一覧と store/screenshots-iphone69 が完全に一致しないと止まる（12/23 1.2.18 の取り違えの再発防止）。並びや絵を変えるときは、見本をあなたに見せて OK をもらってから、この一覧を書き直す。",
+ "approved": "2026-12-21 あなたの OK（見本 new234.png：動画→動く図（帯 広告なしで）→答えの理由→1日5問）＋12/23 あなたの OK（1.2.19 で並びを戻す）",
+ "files": [
+  {
+   "pos": 1,
+   "name": "1-v12.png",
+   "sha256": "3ce72f1513471b8239826b7a088e01d323be85dc1e4e1c829f19315c8da6806d"
+  },
+  {
+   "pos": 2,
+   "name": "2-v10.png",
+   "sha256": "cee48bace37efd5c0bd8107526dcb442349b808ec8fd21d74eaf2678b0e2054a"
+  },
+  {
+   "pos": 3,
+   "name": "3-v12.png",
+   "sha256": "7eebc7f6551fbf2d8a84c973bce1d5df5909494ff8c237ef0ebfd327987ee79f"
+  },
+  {
+   "pos": 4,
+   "name": "4-v10.png",
+   "sha256": "f8441ab9228212cf010bfacf910813c148abc442ceb70f2e0b5353ca97b7663a"
+  },
+  {
+   "pos": 5,
+   "name": "5-v10.png",
+   "sha256": "a0c0c76ca48ce8f54673062c9c4539e56e14a9d43e69c044b6e5cdb25a9d0eb3"
+  },
+  {
+   "pos": 6,
+   "name": "6-v11.png",
+   "sha256": "1997d95ffc0316344d76a2922af7c13b83653daaf8944712ad1d108cd230f7dd"
+  }
+ ]
+}
