@@ -117,12 +117,24 @@ jobs:
   emu:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
+      # 12/24 A12：本物のタップの自動テスト（native-android/emu-tap-test.mjs）を使うので、その1つだけ取り出す
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: native-android/emu-tap-test.mjs
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           name: michito-android-debug
           path: apk
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 自動テストの部品（Playwright の Android 用。ブラウザは入れない）
+        run: |
+          cp native-android/emu-tap-test.mjs .
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
       - name: KVM を使えるようにする
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -138,10 +150,14 @@ jobs:
           adb shell monkey -p jp.zglab.michito -c android.intent.category.LAUNCHER 1
           sleep 30
           adb exec-out screencap -p > out/start-30s.png
-          adb shell input tap 540 1400; sleep 5
-          adb exec-out screencap -p > out/after-tap.png
           adb logcat -d > out/logcat-all.txt
           grep -E "Capacitor|chromium|Console|AndroidRuntime|FATAL|Firebase|WebView|michito" out/logcat-all.txt | tail -400 > out/logcat-app.txt || true
+          # 12/24 A12：iPhone と同じ流れを本物のタップで（結果は out/android-tap-result.md）
+          set +e
+          node emu-tap-test.mjs; RC=$?
+          adb logcat -d > out/logcat-after-test.txt
+          adb logcat -d -b crash > out/logcat-crash.txt
+          exit $RC
           SH
           chmod +x emu-check.sh
       - uses: reactivecircus/android-emulator-runner@v2

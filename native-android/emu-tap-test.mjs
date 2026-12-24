@@ -1,0 +1,134 @@
+// Android の自動テスト（A12・12/24）：エミュレーター（Android 12）の本物のアプリを、本物のタップで操作する。
+// 画面の要素の位置はアプリの中（WebView）から読み、押すのは Android の入力（uiautomator のタップ）で行う。
+// 値を直接入れる操作（fill・click の代わりの evaluate）は使わない（ルールブック：本物のタップで通す）。
+// 結果は out/android-tap-result.md と out/*.png。1つでも ×があれば終了コード 1。
+import { _android } from 'playwright';
+import fs from 'node:fs';
+
+const PKG = 'jp.zglab.michito';
+const OUT = 'out';
+fs.mkdirSync(OUT, { recursive: true });
+const results = [];
+const errors = [];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let device, page, shotNo = 0;
+
+async function connect() {
+  const webview = await device.webView({ pkg: PKG }, { timeout: 90000 });
+  page = await webview.page();
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push('console: ' + m.text()); });
+}
+async function launch() {
+  await device.shell(`monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`);
+  await connect();
+}
+async function shot(name) { shotNo++; await device.screenshot({ path: `${OUT}/${String(shotNo).padStart(2, '0')}-${name}.png` }); }
+async function visible(sel) { return page.evaluate(s => [...document.querySelectorAll(s)].some(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }), sel); }
+async function waitVisible(sel, ms = 15000) { const t = Date.now(); while (Date.now() - t < ms) { if (await visible(sel)) return true; await sleep(300); } return false; }
+
+// 本物のタップ：要素を画面の中に出し、WebView の位置と倍率から画面の座標を出して、Android の入力で押す
+async function tap(sel) {
+  const r = await page.evaluate(s => {
+    const el = [...document.querySelectorAll(s)].find(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; });
+    if (!el) return null;
+    el.scrollIntoView({ block: 'center', inline: 'center' });
+    const b = el.getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2, iw: window.innerWidth };
+  }, sel);
+  if (!r) throw new Error('押す要素が見つからない：' + sel);
+  await sleep(250);
+  const r2 = await page.evaluate(s => { const el = [...document.querySelectorAll(s)].find(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }); const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, iw: window.innerWidth }; }, sel);
+  const wv = await device.info({ clazz: 'android.webkit.WebView' });
+  const k = wv.bounds.width / r2.iw;
+  await device.input.tap({ x: Math.round(wv.bounds.x + r2.x * k), y: Math.round(wv.bounds.y + r2.y * k) });
+  await sleep(600);
+}
+async function check(name, fn) {
+  try { const ok = await fn(); results.push([ok ? '○' : '×', name, ok === true ? '' : String(ok || '')]); }
+  catch (e) { results.push(['×', name, (e.message || String(e)).split('\n')[0].slice(0, 200)]); }
+}
+const STEP = ['.choice-btn:not([disabled])', '[data-action="next-question"]', '[data-action="skip-reflection"]', '[data-action="select-mood"]', '[data-action="next-after-reflection"]'];
+async function step() { for (const s of STEP) if (await visible(s)) { await tap(s); return s; } await sleep(500); return null; }
+async function noOverflow() { return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1); }
+
+(async () => {
+  [device] = await _android.devices();
+  if (!device) throw new Error('エミュレーターが見つからない');
+  await device.shell(`pm clear ${PKG}`);
+  await launch();
+
+  let sawAnime = false;
+  await check('1 初めて開くと、使い方を先に出さず1問目が出る', async () => {
+    const ok = await waitVisible('.choice-btn', 60000); await shot('first-question');
+    return ok && !(await visible('.guide-screen')) ? true : '1問目の選択肢が出ない、または使い方が先に出た';
+  });
+  await check('2 最初の5問を本物のタップで最後まで解ける（解説のアニメ動画も出る）', async () => {
+    for (let i = 0; i < 80 && !(await visible('.screen--result')); i++) {
+      if (!sawAnime && await visible('.explain-anime svg')) { sawAnime = true; await shot('anime'); }
+      await step();
+    }
+    await shot('result');
+    if (!(await visible('.screen--result'))) return '5問の結果の画面まで進めない';
+    return sawAnime ? true : '結果までは進めたが、解説のアニメ動画が一度も出なかった';
+  });
+  await check('3 結果の画面で横にはみ出さない', noOverflow);
+  await check('4 「ミチトの使い方を見る」→使い方→終わるとホーム', async () => {
+    if (!(await visible('[data-testid="first-guide-offer"]'))) return '使い方の案内が出ない';
+    await tap('[data-testid="first-guide-offer"]');
+    if (!(await waitVisible('.guide-screen'))) return '使い方の画面が出ない';
+    await shot('guide');
+    await tap('[data-action="guide-done"]');
+    return (await waitVisible('[data-action="open-settings"]')) ? true : 'ホームに戻らない';
+  });
+  await check('5 ホームで横にはみ出さない', async () => { await shot('home'); return noOverflow(); });
+  await check('6 設定を開いて端末の「戻る」でホームへ戻る（アプリは閉じない）', async () => {
+    await tap('[data-action="open-settings"]');
+    if (!(await waitVisible('[data-action="dev-tap"]'))) return '設定が開かない';
+    await shot('settings');
+    await device.input.press('Back'); await sleep(1500);
+    return (await waitVisible('[data-action="open-settings"]', 5000)) ? true : '戻る操作でホームに戻らない';
+  });
+  await check('7 設定の版数を5回押すと開発用の画面が出る', async () => {
+    await tap('[data-action="open-settings"]');
+    for (let i = 0; i < 5; i++) await tap('[data-action="dev-tap"]');
+    const ok = await waitVisible('.dev-panel'); await shot('dev-panel');
+    return ok ? true : '開発用の画面が出ない';
+  });
+  await check('8 閉じて開き直すと、2回目からはホーム（1問目から始まらない）', async () => {
+    await device.shell(`am force-stop ${PKG}`); await sleep(1500);
+    await launch();
+    const ok = await waitVisible('[data-action="open-settings"]', 60000); await shot('relaunch');
+    return ok && !(await visible('.choice-btn')) ? true : '開き直したときにホームが出ない';
+  });
+  await check('9 ホームから普段の5問を本物のタップで解ける', async () => {
+    await tap('[data-action="open-start"]');
+    if (!(await waitVisible('[data-action="start-chapter"]'))) return '始める画面が出ない';
+    await tap('[data-action="start-chapter"]');
+    for (let i = 0; i < 80 && !(await visible('.screen--result')); i++) await step();
+    await shot('result-2');
+    return (await visible('.screen--result')) ? true : '結果の画面まで進めない';
+  });
+  await check('10 ホームで端末の「戻る」を押すとアプリが閉じる（落ちない）', async () => {
+    if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
+    await waitVisible('[data-action="open-settings"]');
+    await device.input.press('Back'); await sleep(2500);
+    const focus = await device.shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"');
+    const crash = await device.shell('logcat -d -b crash');
+    if (/FATAL EXCEPTION/.test(crash.toString())) return 'アプリが落ちた（logcat の crash に記録あり）';
+    return !focus.toString().includes(PKG) ? true : 'アプリが閉じずに前に残っている';
+  });
+  await check('11 画面の中のエラーが 0 件', async () => errors.length === 0 ? true : errors.slice(0, 5).join(' / '));
+
+  const ng = results.filter(r => r[0] === '×').length;
+  const md = ['# Android 自動テスト（エミュレーター Android 12・本物のタップ）', '', `結果：${results.length - ng}／${results.length} 合格`, '', '| 判定 | 項目 | 理由 |', '|---|---|---|', ...results.map(r => `| ${r.join(' | ')} |`), ''].join('\n');
+  fs.writeFileSync(`${OUT}/android-tap-result.md`, md);
+  console.log(md);
+  await device.close();
+  process.exit(ng ? 1 : 0);
+})().catch(async e => {
+  fs.writeFileSync(`${OUT}/android-tap-result.md`, '# Android 自動テスト\n\n途中で止まりました：' + (e.stack || e) + '\n\n' + results.map(r => r.join('｜')).join('\n'));
+  console.error(e);
+  try { await device?.close(); } catch {}
+  process.exit(1);
+});
