@@ -284,7 +284,7 @@
       el("rect", { x: x - w * .42, y: y + h * .94, width: w * .2, height: h * .04, rx: .8, fill: "#C8102E" }, g); el("rect", { x: x + w * .22, y: y + h * .94, width: w * .2, height: h * .04, rx: .8, fill: "#C8102E" }, g);
     }
     function inset(cz, cx, t, objs) { // 真上の小窓（縦横同じ縮尺。自分の車・止まっている車・ドア・人・間隔）
-      var I = S.inset; if (!I || !inR(t, I.t, I.t2)) return; var X0 = 214, Y0 = 34, w = 96, h = 132, sc = I.sc || 6.0, z0 = cz - (I.back || 5.5);
+      var I = S.inset; if (!I || !inR(t, I.t, I.t2)) return; var X0 = 214, Y0 = 34, w = 96, h = I.h || 132, sc = I.sc || 6.0, z0 = cz - (I.back || 5.5);
       function mp(x, z) { return [I.xc != null ? X0 + w / 2 + (x - I.xc) * sc : X0 + (x + 4.6) * sc, Y0 + h - (z - z0) * sc]; }
       var g = el("g", {}, ui); el("rect", { x: X0 - 3, y: Y0 - 16, width: w + 6, height: h + 19, rx: 8, fill: "#fff", stroke: "#1F6FB2", "stroke-width": 2 }, g);
       var tt = el("text", { x: X0 + w / 2, y: Y0 - 4, "font-size": 10, "font-weight": 800, fill: "#1F6FB2", "text-anchor": "middle" }, g); tt.textContent = "真上から";
