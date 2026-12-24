@@ -45,6 +45,11 @@ jobs:
           npx cap sync android
           # A11（12/22）：Firebase の設定のファイル（秘密の置き場から。無ければ Firebase なしで組み立てる）
           if [ -n "$FIREBASE_ANDROID_JSON_B64" ]; then printf '%s' "$FIREBASE_ANDROID_JSON_B64" | base64 --decode > android/app/google-services.json && echo "Firebase の設定あり"; else echo "Firebase の設定なし"; fi
+          # 12/24 Galaxy の真っ黒＝起動直後に落ちていた（logcat：The Crashlytics build ID is missing）。Crashlytics の組み立ての部品を入れる
+          sed -i "s#classpath 'com.google.gms:google-services:\([^']*\)'#&\n        classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.2'#" android/build.gradle
+          grep -q "firebase-crashlytics-gradle" android/build.gradle || { echo "Crashlytics の部品を root の build.gradle に入れられませんでした"; exit 1; }
+          echo "apply plugin: 'com.google.firebase.crashlytics'" >> android/app/build.gradle
+          grep -n "google-services\|crashlytics" android/build.gradle android/app/build.gradle
           # 通知の白い小さいアイコン（A9）
           mkdir -p android/app/src/main/res/drawable && cp res/drawable/*.xml android/app/src/main/res/drawable/
           # 12/24 ミチトのアイコン（Capacitor の初期のアイコンを置き換える）
