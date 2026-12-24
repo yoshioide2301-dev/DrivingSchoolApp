@@ -36,7 +36,7 @@ jobs:
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       BUILD_NUMBER: ${{ github.run_number }}
-      MARKETING_VERSION: "1.9.2"  # 12/17 あなたの提案：本免の開発版は 1.9.x。公開前の最後の確認は 2.0.0 で出す
+      MARKETING_VERSION: "1.9.3"  # 12/17 あなたの提案：本免の開発版は 1.9.x。公開前の最後の確認は 2.0.0 で出す
       FIREBASE_IOS_PLIST_B64: ${{ secrets.FIREBASE_IOS_PLIST_B64 }}
       MICHITO_DEV: "1"
     steps:
