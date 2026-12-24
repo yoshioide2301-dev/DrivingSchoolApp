@@ -4,9 +4,20 @@ name: Michito Android build (test)
 
 on:
   workflow_dispatch:
+    inputs:
+      dev:
+        description: "開発用の別アプリ「ミチト開発」（jp.zglab.michito.dev）として組み立てる"
+        type: boolean
+        default: false
   push:
     tags:
       - "michito-android-test-*"
+      - "michito-android-dev-*"
+
+# A13（12/25）：開発用の別アプリ「ミチト開発」。iPhone の開発版と同じく、本番の Firebase の設定を使い、何も送らない（MICHITO_DEV=1・収集を最初から止める）
+env:
+  DEV: ${{ (inputs.dev || startsWith(github.ref_name, 'michito-android-dev-')) && '1' || '0' }}
+  PKG: ${{ (inputs.dev || startsWith(github.ref_name, 'michito-android-dev-')) && 'jp.zglab.michito.dev' || 'jp.zglab.michito' }}
 
 permissions:
   contents: read
@@ -36,7 +47,11 @@ jobs:
           cp ../native-ios/native-bootstrap.js ../native-ios/prepare-web.mjs .
           # Android だけの橋渡し（戻る操作など）を先に読み込む
           printf "import './android-extra.js';\n" | cat - native-bootstrap.js > nb.tmp && mv nb.tmp native-bootstrap.js
-          node prepare-web.mjs
+          MICHITO_DEV=$DEV node prepare-web.mjs
+          if [ "$DEV" = 1 ]; then
+            node -e "const f='capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));c.appId=process.env.PKG;c.appName='ミチト開発';require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+          fi
+          grep -n '"appId"\|"appName"' capacitor.config.json
       - name: Android の枠を作る
         env:
           FIREBASE_ANDROID_JSON_B64: ${{ secrets.FIREBASE_ANDROID_JSON_B64 }}
@@ -45,6 +60,16 @@ jobs:
           npx cap sync android
           # A11（12/22）：Firebase の設定のファイル（秘密の置き場から。無ければ Firebase なしで組み立てる）
           if [ -n "$FIREBASE_ANDROID_JSON_B64" ]; then printf '%s' "$FIREBASE_ANDROID_JSON_B64" | base64 --decode > android/app/google-services.json && echo "Firebase の設定あり"; else echo "Firebase の設定なし"; fi
+          if [ "$DEV" = 1 ] && [ -f android/app/google-services.json ]; then
+            # 開発用：設定のファイルの中の ID を組み立ての中だけ .dev に書き換える（中身は表示しない）。収集は下の印で最初から止める
+            python3 -c "import json,os;f='android/app/google-services.json';d=json.load(open(f));[c['client_info']['android_client_info'].__setitem__('package_name',os.environ['PKG']) for c in d['client']];json.dump(d,open(f,'w'))"
+            sed -i 's#</application>#    <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />\n        <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />\n        <meta-data android:name="firebase_performance_collection_enabled" android:value="false" />\n    </application>#' android/app/src/main/AndroidManifest.xml
+            grep -c "collection_enabled\" android:value=\"false\"" android/app/src/main/AndroidManifest.xml | grep -qx 3 || { echo "収集を止める印を入れられませんでした"; exit 1; }
+          fi
+          # 版の番号：名前は app.js の版、番号は組み立ての回数（上げていく決まり。開発用は回数そのまま）
+          VN=$(grep -oP 'APP_VERSION = "\K[^"]+' ../app.js); [ "$DEV" = 1 ] && VN="$VN-dev"
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"$VN\"/" android/app/build.gradle
+          grep -n "applicationId\|versionCode\|versionName" android/app/build.gradle
           # 12/24 Galaxy の真っ黒＝起動直後に落ちていた（logcat：The Crashlytics build ID is missing）。Crashlytics の組み立ての部品を入れる
           sed -i "s#classpath 'com.google.gms:google-services:\([^']*\)'#&\n        classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.2'#" android/build.gradle
           grep -q "firebase-crashlytics-gradle" android/build.gradle || { echo "Crashlytics の部品を root の build.gradle に入れられませんでした"; exit 1; }
@@ -147,7 +172,7 @@ jobs:
           adb install -r apk/*.apk
           adb shell dumpsys package com.google.android.webview | grep -m2 versionName > out/webview.txt || true
           adb logcat -c
-          adb shell monkey -p jp.zglab.michito -c android.intent.category.LAUNCHER 1
+          adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
           sleep 30
           adb exec-out screencap -p > out/start-30s.png
           adb logcat -d > out/logcat-all.txt

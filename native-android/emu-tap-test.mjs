@@ -5,7 +5,7 @@
 import { _android } from 'playwright';
 import fs from 'node:fs';
 
-const PKG = 'jp.zglab.michito';
+const PKG = process.env.PKG || 'jp.zglab.michito';
 const OUT = 'out';
 fs.mkdirSync(OUT, { recursive: true });
 const results = [];
