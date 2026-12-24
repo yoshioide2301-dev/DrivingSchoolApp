@@ -25,10 +25,13 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.9.3"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
+  var APP_VERSION = "1.9.4"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   // 1.9.x は本免の開発版だけ。2.0.0 にするときに外す
   var UPDATES = [
+    { v: "1.9.4", date: "2026年12月", point: "本免の開発版です。解説のアニメ動画の声を、最後まで続くようにしました。", items: [
+      ["その他", ["開発版の確認用です。HP-09（追い越し）、HP-12（本線へ合流）、HP-25（工事で左側がふさがった所）のアニメ動画で、🔊 を押すと、画面のテロップが出るたびに声でも読みます。声の長い場面は少しゆっくり再生します。顔を向けて直接見る場面は、黄色い丸から向きを示す矢印にしました。「幅」の読みも直しました。"]]
+    ] },
     { v: "1.9.3", date: "2026年12月", point: "本免の開発版です。解説のアニメ動画を2問ふやし、1問を直しました。", items: [
       ["その他", ["開発版の確認用です。工事で左側がふさがった所を通る問題（HP-25）と、本線へ合流する問題（HP-12）に、アニメ動画を入れました。追い越しの問題（HP-09）は、左へ戻る前に左のミラーで追い越した車を確かめる場面が見えるように直しました。"]]
     ] },
@@ -2966,7 +2969,7 @@
     // 12/21 あなたの依頼：指摘16件の直しの案を確かめる版は、確認の一覧をその問題だけにし、印も新しく付け直す
     // 12/23 本免のアニメを確かめる版：確認の一覧をアニメの入った本免の問題だけにする
     var animeOkDone = ["HP-17"]; /* 12/24 1.9.2 であなたが OK */ var animeOnly = HONMEN_DEV.filter(function (q) { return typeof ANIME_SCENES !== "undefined" && ANIME_SCENES[q.id] && animeOkDone.indexOf(q.id) < 0; }).map(function (q) { return q.id; });
-    if (animeOnly.length) { DEV_REVIEW.v = "1.9.3 アニメ" + animeOnly.length + "問"; DEV_REVIEW.items = []; HONMEN_DEV.forEach(function (q) { if (animeOnly.indexOf(q.id) >= 0) DEV_REVIEW.items.push(["hq-" + q.id, "【本免アニメ】" + q.id + "：問題を解いて、解説のアニメ動画が出るか・動きが自然か・🔊で声が出るか", q.id]); }); }
+    if (animeOnly.length) { DEV_REVIEW.v = "1.9.4 アニメ" + animeOnly.length + "問"; DEV_REVIEW.items = []; HONMEN_DEV.forEach(function (q) { if (animeOnly.indexOf(q.id) >= 0) DEV_REVIEW.items.push(["hq-" + q.id, "【本免アニメ】" + q.id + "：問題を解いて、解説のアニメ動画が出るか・動きが自然か・🔊で声が出るか", q.id]); }); }
     else {
     var fixOnly = typeof HONMEN_FIX_REVIEW !== "undefined" && HONMEN_FIX_REVIEW.length ? HONMEN_FIX_REVIEW : null;
     if (fixOnly) { DEV_REVIEW.v = "1.9.1 直し" + fixOnly.length + "件"; DEV_REVIEW.items = []; }

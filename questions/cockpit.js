@@ -263,7 +263,9 @@
     function drawGaze(cz, cx, t) {
       (S.gaze || []).forEach(function (gz) { if (!inR(t, gz.t, gz.t2)) return; var p = gazePt(gz, cz, cx), k = t - gz.t, r = gz.r || 13 + 4 * Math.sin(k * 7), bx = p[0] + (gz.bx == null ? -r * .8 : gz.bx), by = p[1] + (gz.by == null ? -r * .8 : gz.by), col = gz.kind === "ng" ? "#E5243B" : "#FFD34D";
         var mk = gz.sx != null ? marksTop : marks;
-        el("circle", { cx: p[0], cy: p[1], r: r, fill: "none", stroke: col, "stroke-width": 2.6 }, mk);
+        // 12/24 あなたの指摘（1.9.3 HP-09 ④）：直接目で確かめる場面は丸の中に何もない→顔を向ける向きの矢印（dir:"R"/"L"）にする
+        if (gz.dir) { var sg = gz.dir === "L" ? -1 : 1, ax = p[0], ay = p[1], wv = 4 + 2 * Math.sin(k * 7); el("path", { d: "M" + (ax - sg * 22) + "," + (ay - 5) + "L" + (ax + sg * (2 + wv)) + "," + (ay - 5) + "L" + (ax + sg * (2 + wv)) + "," + (ay - 12) + "L" + (ax + sg * (16 + wv)) + "," + ay + "L" + (ax + sg * (2 + wv)) + "," + (ay + 12) + "L" + (ax + sg * (2 + wv)) + "," + (ay + 5) + "L" + (ax - sg * 22) + "," + (ay + 5) + "Z", fill: col, stroke: "#1b2029", "stroke-width": 1.4 }, mk); }
+        else el("circle", { cx: p[0], cy: p[1], r: r, fill: "none", stroke: col, "stroke-width": 2.6 }, mk);
         if (gz.n) { if (gz.bx != null) el("line", { x1: p[0] + gz.bx * Math.min(1, r / Math.hypot(gz.bx, gz.by)), y1: p[1] + gz.by * Math.min(1, r / Math.hypot(gz.bx, gz.by)), x2: bx, y2: by, stroke: col, "stroke-width": 1.6 }, mk); el("circle", { cx: bx, cy: by, r: 7, fill: col, stroke: "#1b2029", "stroke-width": 1 }, mk); var tx = el("text", { x: bx, y: by + 4, "font-size": 10, "font-weight": 900, fill: "#1b2029", "text-anchor": "middle" }, mk); tx.textContent = gz.n; } });
     }
     function camAt(t, cz, cx) { // 視線の寄り引き：gaze の番号の場所へ寄る（-1 は全体）
@@ -311,7 +313,9 @@
       var col = b.kind === "ng" ? "#C8102E" : b.kind === "check" ? "#1b2029" : "#1F6FB2", bg = b.kind === "check" ? "#FFD34D" : "#fff", x = b.x == null ? (W - w) / 2 : b.x;
       var g = el("g", {}, ui); el("rect", { x: x, y: b.y, width: w, height: h, rx: 8, fill: bg, stroke: col, "stroke-width": 2 }, g);
       lines.forEach(function (s, i) { var tx = el("text", { x: x + w / 2, y: b.y + 5 + fs * (1.02 + i * 1.3), "font-size": fs, "font-weight": 800, fill: col, "text-anchor": "middle" }, g); tx.textContent = s; }); }
-    function seek(t) {
+    // 12/24 案1（あなたの OK）：テロップを声で読む。声が長い場面だけゆっくり再生する。tmap [[再生の時刻, 場面の時刻]…]
+    function tmapF(T) { var m = S.tmap; if (!m) return T; if (T <= m[0][0]) return m[0][1]; for (var i = 1; i < m.length; i++) if (T <= m[i][0]) return m[i-1][1] + (m[i][1] - m[i-1][1]) * (T - m[i-1][0]) / (m[i][0] - m[i-1][0]); return m[m.length-1][1]; }
+    function seek(T) { var t = tmapF(T); S._T = T;
       [world, marks, ui, mirC, marksTop].forEach(function (g) { while (g.firstChild) g.removeChild(g.firstChild); });
       var cz = camZ(t), cx = (S.soft ? lx : lk)(keys, t, 2), objs = (S.objs || scene.objs || []).map(function (o) { if (!o.zk && !o.xk) return o; var c = Object.assign({}, o); if (o.zk) c.z = (o.zk.length > 4 ? ln : lk)(o.zk, t, 1); if (o.xk) c.x = lk(o.xk, t, 1); return c; }).sort(function (a, b) { return b.z - a.z; });
       YAW = S.soft ? Math.atan2((lx(keys, t + .05, 2) - lx(keys, t - .05, 2)) / .1, Math.max(3, lk(keys, t, 1) / 3.6)) : 0;
@@ -328,14 +332,15 @@
       spd.textContent = Math.round(lk(keys, t, 1)) + " km/h";
       // 12/24 依頼325：最後の帯（y=204〜）と速度計（186〜210）が重ならないよう、帯の間は速度計を8上げる
       var up = S.band && t >= S.band.t ? 8 : 0; meterBg.setAttribute("y", 186 - up); spd.setAttribute("y", 203 - up);
-      var bl = (S.blink || []).filter(function (b) { return inR(t, b.t, b.t2); })[0]; S._blinkOn = !!(bl && Math.floor((t - bl.t) * 3) % 2 === 0); S._blinkDir = bl && bl.dir;
+      var bl = (S.blink || []).filter(function (b) { return inR(t, b.t, b.t2); })[0]; S._blinkOn = !!(bl && Math.floor((S._T - tmapF0(bl.t)) * 3) % 2 === 0); S._blinkDir = bl && bl.dir;
       if (bl) { var ax = bl.dir === "L" ? 184 : 301, sg = bl.dir === "L" ? -1 : 1; el("path", { d: "M" + (ax - 8 * sg) + " 203L" + (ax + 8 * sg) + " 213L" + (ax - 8 * sg) + " 223Z", fill: S._blinkOn ? "#3BD16F" : "#24402e" }, ui); }   // 12/15 方向指示器（メーターの横で点滅）
       inset(cz, cx, t, objs); (S.labels || []).forEach(function (b) { tag(b, t); });
       (S.flash || []).forEach(function (f) { var k = t - f; if (k >= 0 && k < .5) el("rect", { x: 0, y: 0, width: W, height: H, fill: "#fff", opacity: 1 - k / .5 }, ui); });
       if (S.band && t >= S.band.t) { var col = S.band.kind === "ng" ? "#C8102E" : "#1F6FB2"; el("rect", { x: 0, y: 204, width: W, height: 36, fill: col, opacity: .94 }, ui); var bt = el("text", { x: W / 2, y: 228, "font-size": 16, "font-weight": 900, fill: "#fff", "text-anchor": "middle" }, ui); bt.textContent = S.band.text; }
       return { tags: [], label: null };
     }
-    seek(0); return { dur: dur, log: ["cockpit v2"], seek: seek };
+    function tmapF0(t) { var m = S.tmap; if (!m) return t; for (var i = 1; i < m.length; i++) if (t <= m[i][1]) return m[i-1][0] + (m[i][0] - m[i-1][0]) * (t - m[i-1][1]) / ((m[i][1] - m[i-1][1]) || 1); return m[m.length-1][0]; }
+    seek(0); return { dur: S.tmap ? S.tmap[S.tmap.length-1][0] : dur, log: ["cockpit v2"], seek: seek };
   }
   var core = window.AnimeCore, base = core.mount;
   core.mount = function (host, svgText, scene, mode) { return scene.kind === "cockpit" ? mountCockpit(host, scene, mode) : base(host, svgText, scene, mode); };
