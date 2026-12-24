@@ -1,0 +1,42 @@
+// 12/24 案1（あなたの OK「テロップを、出るたびに声でも読む」）：運転席のアニメ（本免）の声。
+// 画面のテロップ（labels と最後の帯）を、出る時刻に読む。新しい文は足さない（「＝」は「つまり」、かっこは区切りとして読む）。
+// 声が出ている時間よりテロップの時間が短い場面は、その場面だけゆっくり再生する（scene.a.tmap に書く。cockpit.js が読む）。
+// 使い方: node tools/anime-telop-voice.cjs <場面の JSON> … → audio/anime/<ID>.m4a と JSON の a.tmap
+const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
+const OUT = path.join(__dirname, '..', 'audio', 'anime'), VV = 'http://127.0.0.1:50021', SPEAKER = 8, SPEED = 1.15, GAP = 0.25;
+const say = s => s.replace(/^[❶-❿]\s*/, '').replace(/\n/g, '、').replace(/（/g, '、').replace(/）/g, '').replace(/^×\s*/, 'バツ、')
+  .replace(/(\d+(?:\.\d+)?)m/g, '$1メートル').replace(/km\/h/g, 'キロ').replace(/＝/g, '、つまり').replace(/幅/g, 'ハバ').replace(/。$/, '');
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true }); const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tv-'));
+  for (const f of process.argv.slice(2)) {
+    const sc = JSON.parse(fs.readFileSync(f, 'utf8')), A = sc.a, dur = A.dur;
+    const items = (A.labels || []).map(l => ({ t: l.t, text: l.text }));
+    if (A.band) items.push({ t: A.band.t, text: A.band.text });
+    items.sort((a, b) => a.t - b.t);
+    const segs = [];
+    for (const [i, it] of items.entries()) {
+      const text = say(it.text);
+      const aq = await (await fetch(VV + '/audio_query?speaker=' + SPEAKER + '&text=' + encodeURIComponent(text), { method: 'POST' })).json();
+      aq.speedScale = SPEED; aq.outputSamplingRate = 44100; aq.prePhonemeLength = 0.05; aq.postPhonemeLength = 0.1;
+      const r = await fetch(VV + '/synthesis?speaker=' + SPEAKER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(aq) });
+      const wav = path.join(tmp, i + '.wav'); const buf = Buffer.from(await r.arrayBuffer()); fs.writeFileSync(wav, buf);
+      const len = (buf.length - 44) / (44100 * 2);
+      segs.push({ t: it.t, text, wav, len, kana: aq.accent_phrases.map(a => a.moras.map(m => m.text).join('')).join('/') });
+    }
+    // 対応表：テロップの区切りごとに、場面の長さと声の長さの大きい方を再生の長さにする
+    const tmap = [[0, 0]]; let T = 0, prev = 0;
+    segs.forEach((s, i) => {
+      T += s.t - prev; prev = s.t; s.T = T; tmap.push([+T.toFixed(3), s.t]);
+      const next = i + 1 < segs.length ? segs[i + 1].t : dur, sceneLen = next - s.t, playLen = Math.max(sceneLen, s.len + GAP);
+      T += playLen; prev = next; tmap.push([+T.toFixed(3), next]);
+    });
+    const tm = tmap.filter((p, i) => i === 0 || p[0] !== tmap[i - 1][0]);
+    A.tmap = tm; fs.writeFileSync(f, JSON.stringify(sc));
+    const inputs = [], filt = [];
+    segs.forEach((s, i) => { inputs.push('-i', s.wav); filt.push('[' + i + ']adelay=' + Math.round(s.T * 1000) + ':all=1[a' + i + ']'); });
+    const mix = filt.join(';') + ';' + segs.map((s, i) => '[a' + i + ']').join('') + 'amix=inputs=' + segs.length + ':normalize=0,apad=whole_dur=' + T.toFixed(2) + '[o]';
+    execFileSync('ffmpeg', ['-v', 'error', '-y', ...inputs, '-filter_complex', mix, '-map', '[o]', '-ac', '1', '-c:a', 'aac', '-b:a', '64k', path.join(OUT, sc.id + '.m4a')]);
+    console.log(sc.id, '再生', T.toFixed(1), '秒（場面', dur, '秒）');
+    segs.forEach(s => console.log('  ', s.T.toFixed(1), '+' + s.len.toFixed(1), s.text, '|', s.kana));
+  }
+})();
