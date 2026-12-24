@@ -21,13 +21,14 @@
     el("path", { d: "M0 0L22 0L6 188L0 190Z", fill: "#232a36" }, over); el("path", { d: "M320 0L292 0L312 188L320 190Z", fill: "#232a36" }, over);
     el("path", { d: "M0 192C90 180 230 180 320 192V240H0Z", fill: "#2f3846" }, over);
     el("path", { d: "M0 192C90 180 230 180 320 192", fill: "none", stroke: "#4b5566", "stroke-width": 2 }, over);
-    el("rect", { x: 204, y: 186, width: 76, height: 24, rx: 8, fill: "#1b2029", stroke: "#4b5566" }, over);   // メーター（右の運転席の前）
+    var meterBg = el("rect", { x: 204, y: 186, width: 76, height: 24, rx: 8, fill: "#1b2029", stroke: "#4b5566" }, over);   // メーター（右の運転席の前）
     // 12/23 右ハンドル（運転席は右）と両手：運転している目線だと一目で分かるように
     el("path", { d: "M188 258A56 56 0 0 1 296 258", fill: "none", stroke: "#15191f", "stroke-width": 10, "stroke-linecap": "round" }, over);   // 12/23 速度表示と重ならないよう下げた
     el("path", { d: "M190 255A54 54 0 0 1 294 255", fill: "none", stroke: "#3a4250", "stroke-width": 2 }, over);
     [[199, 234, -38], [285, 234, 38]].forEach(function (h) { var hg = el("g", { transform: "translate(" + h[0] + " " + h[1] + ") rotate(" + h[2] + ")" }, over);
       el("rect", { x: -9, y: -7, width: 18, height: 15, rx: 7, fill: "#D9A27E", stroke: "#9c6b4f", "stroke-width": 1 }, hg); el("path", { d: "M-7 -2H7M-7 2H7", stroke: "#b8805f", "stroke-width": .8 }, hg);
-      el("rect", { x: -8, y: 7, width: 16, height: 12, rx: 3, fill: "#3b4a63" }, hg); });   // 手と袖
+      el("ellipse", { cx: h[2] < 0 ? 8 : -8, cy: -3, rx: 3.2, ry: 5.2, transform: "rotate(" + (h[2] < 0 ? 28 : -28) + (h[2] < 0 ? " 8 -3)" : " -8 -3)"), fill: "#D9A27E", stroke: "#9c6b4f", "stroke-width": .8 }, hg);   // 12/24 親指（ハンドルの内側）
+      el("rect", { x: -8, y: 7, width: 16, height: 12, rx: 3, fill: "#3b4a63" }, hg); el("rect", { x: -8.5, y: 6.5, width: 17, height: 3, rx: 1.5, fill: "#55688a" }, hg); });   // 手と袖（12/24 袖口）
     var spd = el("text", { x: 242, y: 203, "font-size": 14, "font-weight": 800, fill: "#FFD66B", "text-anchor": "middle" }, over);
     var mg = el("linearGradient", { id: "ck-mir", x1: 0, y1: 0, x2: 0, y2: 1 }, defs); [[0, "#cfe6f5"], [.48, "#b9d3e6"], [.5, "#8a929c"], [1, "#6c737c"]].forEach(function (q) { el("stop", { offset: q[0], "stop-color": q[1] }, mg); });   // 12/23 ミラーに空と道の映り込み
     el("rect", { x: 134, y: 13, width: 52, height: 15, rx: 5, fill: "url(#ck-mir)", stroke: "#1b2029", "stroke-width": 2.5 }, over);   // ルームミラー
@@ -91,12 +92,12 @@
           var p1 = [B[0] + (A[0] - B[0]) * r1 / l1, B[1] + (A[1] - B[1]) * r1 / l1], p2 = [B[0] + (C[0] - B[0]) * r2 / l2, B[1] + (C[1] - B[1]) * r2 / l2];
           d += (i ? "L" : "M") + p1[0].toFixed(1) + " " + p1[1].toFixed(1) + "Q" + B[0].toFixed(1) + " " + B[1].toFixed(1) + " " + p2[0].toFixed(1) + " " + p2[1].toFixed(1); }
         return el("path", Object.assign({ d: d + "Z" }, a2), g); };
-      K.tire = function (sx, wz, r) { var a = P(sx, z + wz - r, r), b = P(sx, z + wz + r, r), c = P(sx, z + wz, r), ry = F * r / (z + wz), rx = Math.max(Math.abs(a[0] - b[0]) / 2, ry * .42);   // 12/23 近い側のタイヤにも厚み
+      K.tire = function (sx, wz, r, inn) { var a = P(sx, z + wz - r, r), b = P(sx, z + wz + r, r), c = P(sx, z + wz, r), ry = F * r / (z + wz), rx = Math.max(Math.abs(a[0] - b[0]) / 2, ry * .42); if (inn) c = [c[0] + inn * rx * .4, c[1]];   // 12/23 近い側のタイヤにも厚み／12/24 横の面から外へはみ出さないよう、幅の分だけ内へ
         el("ellipse", { cx: c[0], cy: c[1], rx: rx, ry: ry, fill: "#16191d" }, g); el("ellipse", { cx: c[0], cy: c[1], rx: rx * .58, ry: ry * .58, fill: "#8d949c" }, g);
         el("ellipse", { cx: c[0], cy: c[1], rx: rx * .42, ry: ry * .42, fill: "#b9c0c7" }, g); el("ellipse", { cx: c[0], cy: c[1], rx: rx * .14, ry: ry * .14, fill: "#5b6168" }, g); };
       K.clip = function (list) { var id = "cc" + Math.round(Math.random() * 1e9), cp = el("clipPath", { id: id }, g); list.forEach(function (arr) { el("polygon", { points: pts(arr.map(function (a) { return P(a[0], z + a[1], a[2]); })) }, cp); }); return el("g", { "clip-path": "url(#" + id + ")" }, g); };
       K.person = function (x, zz, y, toward, pg) { var g0 = g; if (pg) g = pg; var hp = P(x, z + zz, y), r = F * .14 / (z + zz);
-        el("ellipse", { cx: hp[0], cy: hp[1] + r * 2.3, rx: r * 2.0, ry: r * 1.25, fill: "#6684bd" }, g); el("path", { d: "M" + (hp[0] - r * .7) + " " + (hp[1] + r * 1.25) + "L" + hp[0] + " " + (hp[1] + r * 1.9) + "L" + (hp[0] + r * .7) + " " + (hp[1] + r * 1.25), fill: "#f2f4f7" }, g);   // 肩と白い襟
+        el("ellipse", { cx: hp[0], cy: hp[1] + r * 2.3, rx: r * 2.0, ry: r * 1.25, fill: toward ? "#7d9bd6" : "#6684bd", stroke: toward ? "#dfe8f7" : "none", "stroke-width": toward ? r * .16 : 0 }, g);   // 12/24 前から見た人は肩を明るく・縁取り（暗い前窓から浮かせる） el("path", { d: "M" + (hp[0] - r * .7) + " " + (hp[1] + r * 1.25) + "L" + hp[0] + " " + (hp[1] + r * 1.9) + "L" + (hp[0] + r * .7) + " " + (hp[1] + r * 1.25), fill: "#f2f4f7" }, g);   // 肩と白い襟
         el("rect", { x: hp[0] - r * .45, y: hp[1] + r * .7, width: r * .9, height: r * .9, fill: "#d9a98a" }, g);   // 首
         el("circle", { cx: hp[0], cy: hp[1], r: r, fill: toward ? "#e2b394" : "#3a2a20", stroke: toward ? "none" : "#d9a98a", "stroke-width": toward ? 0 : r * .18 }, g);   // 顔（前から）／後頭部（耳と首の肌色の縁で窓から浮かせる）
         if (toward) el("path", { d: "M" + (hp[0] - r) + " " + hp[1] + "A" + r + " " + r + " 0 0 1 " + (hp[0] + r) + " " + hp[1] + "Z", fill: "#2b2622" }, g); g = g0; };
@@ -109,11 +110,15 @@
       K.f([[x0 + .15, .2, 0], [x1 - .15, .2, 0], [x1 - .15, Ln - .2, 0], [x0 + .15, Ln - .2, 0]], { fill: "#000", opacity: .25 });
       var sx = x1 < 0 ? x1 : (x0 > 0 ? x0 : null), si = x1 < 0 ? -1 : 1;
       if (sx != null) {   // 見える側の横の面
-        K.tire(sx - si * .02, .85, .31); K.tire(sx - si * .02, Ln - .85, .31);
+        [.85, Ln - .85].forEach(function (wz) { K.f([[sx - si * .03, wz - .44, 0], [sx - si * .03, wz - .44, .22], [sx - si * .03, wz - .36, .5], [sx - si * .03, wz - .18, .64], [sx - si * .03, wz + .18, .64], [sx - si * .03, wz + .36, .5], [sx - si * .03, wz + .44, .22], [sx - si * .03, wz + .44, 0]], { fill: "#0c0e11", rd: .02 }); });   // 12/24 タイヤの奥の暗い囲い（車輪をフェンダーの中に）
+        K.tire(sx, .85, .3, si); K.tire(sx, Ln - .85, .3, si);
         K.f([[sx, .05, .22], [sx, .85 - .44, .22], [sx, .85 - .36, .5], [sx, .85 - .18, .64], [sx, .85 + .18, .64], [sx, .85 + .36, .5], [sx, .85 + .44, .22], [sx, (Ln - .85) - .44, .22], [sx, (Ln - .85) - .36, .5], [sx, (Ln - .85) - .18, .64], [sx, (Ln - .85) + .18, .64], [sx, (Ln - .85) + .36, .5], [sx, (Ln - .85) + .44, .22], [sx, Ln - .1, .22], [sx, Ln - .12, .82], [sx, Ln - .9, .93], [sx, .25, .95], [sx, .06, .9]], { fill: dk, stroke: ED, "stroke-width": .4, rd: .03 });
         K.f([[sx, .3, .9], [sx, Ln - .9, .9], [sx, Ln - .9, .93], [sx, .3, .95]], { fill: lt, opacity: .7 });   // 肩の光
+        K.f([[sx, 1.31, .22], [sx, Ln - 1.31, .22], [sx, Ln - 1.31, .36], [sx, 1.31, .36]], { fill: dk2, opacity: .85, rd: .01 });   // 12/24 下の陰（敷居）
+        K.f([[sx, .5, .62], [sx, Ln - .7, .62], [sx, Ln - .7, .66], [sx, .5, .66]], { fill: lt, opacity: .35, rd: 0 });   // 12/24 腰の折れ目の光
         var gx = sx + si * .1;
-        var gt = sx + si * .2; K.f([[gx, .06, .95], [gx, 3.25, .95], [gt, 2.5, 1.42], [gt, .48, 1.42]], { fill: c, stroke: ED, "stroke-width": .4 });
+        var gt = sx + si * .2; K.f([[gx, .06, .95], [gx, 3.25, .95], [gt, 2.5, 1.42], [gt, .48, 1.42]], { fill: shd(c, -.08), stroke: ED, "stroke-width": .4 });   // 12/24 柱は横の面より一段暗く
+        K.f([[gt, .5, 1.42], [gt, 2.48, 1.42], [gt + si * .25, 2.4, 1.43], [gt + si * .25, .58, 1.43]], { fill: lt, opacity: .55 });   // 12/24 屋根の光
         K.f([[gx, .5, .99], [gx, 1.0, .99], [gt, 1.0, 1.37], [gt, .72, 1.37]], { fill: GL });
         K.f([[gx, 1.08, .99], [gx, 2.04, .99], [gt, 2.04, 1.37], [gt, 1.12, 1.37]], { fill: GL });
         K.f([[gx, 2.14, .99], [gx, 3.08, .99], [gt, 2.5, 1.37], [gt, 2.14, 1.37]], { fill: GL });
@@ -175,7 +180,7 @@
       K.f([[x0 + .03, 0, .82], [x1 - .03, 0, .82], [x1 - .12, 1.15, .95], [x0 + .12, 1.15, .95]], { fill: lt, stroke: ED, "stroke-width": .4 });   // ボンネットの上面
       K.f([[px - .05, 0, .82], [px + .05, 0, .82], [px + .03, 1.15, .95], [px - .03, 1.15, .95]], { fill: c, opacity: .5 });
       K.f([[x0 + .12, 1.15, .95], [x1 - .12, 1.15, .95], [x1 - .24, 1.95, 1.43], [x0 + .24, 1.95, 1.43]], { fill: dk2 });   // 前窓の枠
-      K.f([[x0 + .18, 1.17, .98], [x1 - .18, 1.17, .98], [x1 - .28, 1.92, 1.39], [x0 + .28, 1.92, 1.39]], { fill: GL });   // 前窓
+      K.f([[x0 + .18, 1.17, .98], [x1 - .18, 1.17, .98], [x1 - .28, 1.92, 1.39], [x0 + .28, 1.92, 1.39]], { fill: "#34465e" });   // 前窓（12/24 少し明るく：中の人の肌と肩との差を出す）
       K.person(x0 + .5, 2.25, 1.15, true, K.clip([[[x0 + .18, 1.17, .98], [x1 - .18, 1.17, .98], [x1 - .28, 1.92, 1.39], [x0 + .28, 1.92, 1.39]]]));   // 運転する人（右の席＝こちらから見て左）
       K.f([[x1 - .7, 1.5, 1.2], [x1 - .3, 1.5, 1.2], [x1 - .36, 1.8, 1.34], [x1 - .76, 1.8, 1.34]], { fill: GL2, opacity: .55 });   // 映り込み
       K.f([[x0 + .24, 1.95, 1.43], [x1 - .24, 1.95, 1.43], [x1 - .26, 2.1, 1.46], [x0 + .26, 2.1, 1.46]], { fill: c });   // 屋根の前の縁
@@ -321,6 +326,8 @@
       if (S.mirrorCar && (S.mirrorCar === true || inR(t, S.mirrorCar[0], S.mirrorCar[1]))) { el("rect", { x: 152, y: 17, width: 16, height: 8, rx: 2, fill: "#E8EAED" }, mirC); }
       var c = camAt(t, cz, cx).slice(); c[0] = Math.max(W / 2 / c[2], Math.min(W - W / 2 / c[2], c[0])); c[1] = Math.max(H / 2 / c[2], Math.min(H - H / 2 / c[2], c[1])); camG.setAttribute("transform", "translate(" + (W / 2) + " " + (H / 2) + ") scale(" + c[2] + ") translate(" + (-c[0]) + " " + (-c[1]) + ")");
       spd.textContent = Math.round(lk(keys, t, 1)) + " km/h";
+      // 12/24 依頼325：最後の帯（y=204〜）と速度計（186〜210）が重ならないよう、帯の間は速度計を8上げる
+      var up = S.band && t >= S.band.t ? 8 : 0; meterBg.setAttribute("y", 186 - up); spd.setAttribute("y", 203 - up);
       var bl = (S.blink || []).filter(function (b) { return inR(t, b.t, b.t2); })[0]; S._blinkOn = !!(bl && Math.floor((t - bl.t) * 3) % 2 === 0); S._blinkDir = bl && bl.dir;
       if (bl) { var ax = bl.dir === "L" ? 184 : 301, sg = bl.dir === "L" ? -1 : 1; el("path", { d: "M" + (ax - 8 * sg) + " 203L" + (ax + 8 * sg) + " 213L" + (ax - 8 * sg) + " 223Z", fill: S._blinkOn ? "#3BD16F" : "#24402e" }, ui); }   // 12/15 方向指示器（メーターの横で点滅）
       inset(cz, cx, t, objs); (S.labels || []).forEach(function (b) { tag(b, t); });
