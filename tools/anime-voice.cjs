@@ -20,7 +20,8 @@ const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(S
   fs.mkdirSync(OUT, { recursive: true }); const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'av-')); const list = [];
   for (const id of ids) {
     const q = qs.find(x => x.id === id); if (!q) { console.log('見つからない', id); continue; }
-    const text = first(kana(q, 'explanation'), id);
+    // 12/24 あなたの指摘（1.9.3 HP-25）：「十分なはばが」を音声の道具が「十分なわ／ばが」と区切り「ばば」に聞こえた→幅の読みはカタカナで渡す
+    const text = first(kana(q, 'explanation'), id).replace(/はば(?=[がのをはもに])/g, 'ハバ');
     const aq = await (await fetch(VV + '/audio_query?speaker=' + SPEAKER + '&text=' + encodeURIComponent(text), { method: 'POST' })).json();
     aq.speedScale = SPEED; aq.outputSamplingRate = 44100; aq.prePhonemeLength = 0.1; aq.postPhonemeLength = 0.2;
     const r = await fetch(VV + '/synthesis?speaker=' + SPEAKER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(aq) });
