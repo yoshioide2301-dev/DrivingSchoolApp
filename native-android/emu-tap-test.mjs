@@ -20,6 +20,7 @@ async function connect() {
   page.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push('console: ' + m.text()); });
 }
 async function launch() {
+  wvCache = null;
   await device.shell(`monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`);
   await connect();
 }
@@ -27,6 +28,19 @@ async function shot(name) { shotNo++; await device.screenshot({ path: `${OUT}/${
 async function visible(sel) { return page.evaluate(s => [...document.querySelectorAll(s)].some(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }), sel); }
 async function waitVisible(sel, ms = 15000) { const t = Date.now(); while (Date.now() - t < ms) { if (await visible(sel)) return true; await sleep(300); } return false; }
 
+// WebView の画面の上の位置（uiautomator の画面の一覧から読む。起動ごとに1回）
+let wvCache = null;
+async function webviewBounds() {
+  if (wvCache) return wvCache;
+  for (let i = 0; i < 5; i++) {
+    await device.shell('uiautomator dump /sdcard/ui.xml');
+    const xml = (await device.shell('cat /sdcard/ui.xml')).toString();
+    const m = xml.match(/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+    if (m) { wvCache = { x: +m[1], y: +m[2], w: +m[3] - +m[1], h: +m[4] - +m[2] }; return wvCache; }
+    await sleep(1000);
+  }
+  throw new Error('WebView の位置が読めない');
+}
 // 本物のタップ：要素を画面の中に出し、WebView の位置と倍率から画面の座標を出して、Android の入力で押す
 async function tap(sel) {
   const r = await page.evaluate(s => {
@@ -39,13 +53,14 @@ async function tap(sel) {
   if (!r) throw new Error('押す要素が見つからない：' + sel);
   await sleep(250);
   const r2 = await page.evaluate(s => { const el = [...document.querySelectorAll(s)].find(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }); const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, iw: window.innerWidth }; }, sel);
-  const wv = await device.info({ clazz: 'android.webkit.WebView' });
-  const k = wv.bounds.width / r2.iw;
-  await device.input.tap({ x: Math.round(wv.bounds.x + r2.x * k), y: Math.round(wv.bounds.y + r2.y * k) });
+  const wv = await webviewBounds();
+  const k = wv.w / r2.iw;
+  // Android 標準の入力の命令で押す（OS の本物のタッチ。補助アプリは要らない）
+  await device.shell(`input tap ${Math.round(wv.x + r2.x * k)} ${Math.round(wv.y + r2.y * k)}`);
   await sleep(600);
 }
 async function check(name, fn) {
-  try { const ok = await fn(); results.push([ok ? '○' : '×', name, ok === true ? '' : String(ok || '')]); }
+  try { const ok = await fn(); results.push([ok === true ? '○' : '×', name, ok === true ? '' : String(ok || '')]); }
   catch (e) { results.push(['×', name, (e.message || String(e)).split('\n')[0].slice(0, 200)]); }
 }
 const STEP = ['.choice-btn:not([disabled])', '[data-action="next-question"]', '[data-action="skip-reflection"]', '[data-action="select-mood"]', '[data-action="next-after-reflection"]'];
@@ -86,7 +101,7 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     await tap('[data-action="open-settings"]');
     if (!(await waitVisible('[data-action="dev-tap"]'))) return '設定が開かない';
     await shot('settings');
-    await device.input.press('Back'); await sleep(1500);
+    await device.shell('input keyevent 4'); await sleep(1500);
     return (await waitVisible('[data-action="open-settings"]', 5000)) ? true : '戻る操作でホームに戻らない';
   });
   await check('7 設定の版数を5回押すと開発用の画面が出る', async () => {
@@ -112,7 +127,7 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
   await check('10 ホームで端末の「戻る」を押すとアプリが閉じる（落ちない）', async () => {
     if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
     await waitVisible('[data-action="open-settings"]');
-    await device.input.press('Back'); await sleep(2500);
+    await device.shell('input keyevent 4'); await sleep(2500);
     const focus = await device.shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"');
     const crash = await device.shell('logcat -d -b crash');
     if (/FATAL EXCEPTION/.test(crash.toString())) return 'アプリが落ちた（logcat の crash に記録あり）';
