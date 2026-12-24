@@ -106,7 +106,11 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
   });
   await check('7 設定の版数を5回押すと開発用の画面が出る', async () => {
     await tap('[data-action="open-settings"]');
-    for (let i = 0; i < 5; i++) await tap('[data-action="dev-tap"]');
+    // 版数は3秒以内に5回押す作り。座標を1回だけ読み、Android の入力で続けて5回押す
+    await page.evaluate(() => document.querySelector('[data-action="dev-tap"]').scrollIntoView({ block: 'center' })); await sleep(400);
+    const b = await page.evaluate(() => { const r = document.querySelector('[data-action="dev-tap"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, iw: window.innerWidth }; });
+    const wv = await webviewBounds(), k = wv.w / b.iw, X = Math.round(wv.x + b.x * k), Y = Math.round(wv.y + b.y * k);
+    await device.shell(`for i in 1 2 3 4 5; do input tap ${X} ${Y}; done`);
     const ok = await waitVisible('.dev-panel'); await shot('dev-panel');
     return ok ? true : '開発用の画面が出ない';
   });
