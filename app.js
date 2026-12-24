@@ -25,10 +25,13 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.9.4"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
+  var APP_VERSION = "1.9.5"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   // 1.9.x は本免の開発版だけ。2.0.0 にするときに外す
   var UPDATES = [
+    { v: "1.9.5", date: "2026年12月", point: "本免の開発版です。解説のアニメ動画の🔊 ボタンと、2問の見せ方を直しました。", items: [
+      ["その他", ["開発版の確認用です。🔊 を押すと、声が出ている間はボタンが青くなり「声を再生中」と出ます。HP-09（追い越し）は、ルームミラーに映る追い越した車が、やや左に見えて遠ざかるように直しました。HP-25（工事で左側がふさがった所）は、最初の声が出るまでの間を短くしました。"]]
+    ] },
     { v: "1.9.4", date: "2026年12月", point: "本免の開発版です。解説のアニメ動画の声を、最後まで続くようにしました。", items: [
       ["その他", ["開発版の確認用です。HP-09（追い越し）、HP-12（本線へ合流）、HP-25（工事で左側がふさがった所）のアニメ動画で、🔊 を押すと、画面のテロップが出るたびに声でも読みます。声の長い場面は少しゆっくり再生します。顔を向けて直接見る場面は、黄色い丸から向きを示す矢印にしました。「幅」の読みも直しました。"]]
     ] },
@@ -2968,8 +2971,8 @@
     DEV_REVIEW.items = DEV_REVIEW.items.filter(function (it) { return !(it[2] && it[2].indexOf('@honmen:') === 0); });
     // 12/21 あなたの依頼：指摘16件の直しの案を確かめる版は、確認の一覧をその問題だけにし、印も新しく付け直す
     // 12/23 本免のアニメを確かめる版：確認の一覧をアニメの入った本免の問題だけにする
-    var animeOkDone = ["HP-17"]; /* 12/24 1.9.2 であなたが OK */ var animeOnly = HONMEN_DEV.filter(function (q) { return typeof ANIME_SCENES !== "undefined" && ANIME_SCENES[q.id] && animeOkDone.indexOf(q.id) < 0; }).map(function (q) { return q.id; });
-    if (animeOnly.length) { DEV_REVIEW.v = "1.9.4 アニメ" + animeOnly.length + "問"; DEV_REVIEW.items = []; HONMEN_DEV.forEach(function (q) { if (animeOnly.indexOf(q.id) >= 0) DEV_REVIEW.items.push(["hq-" + q.id, "【本免アニメ】" + q.id + "：問題を解いて、解説のアニメ動画が出るか・動きが自然か・🔊で声が出るか", q.id]); }); }
+    var animeOkDone = ["HP-17", "HP-12"]; /* 12/24 1.9.2 で HP-17、1.9.4 で HP-12 をあなたが OK */ var animeOnly = HONMEN_DEV.filter(function (q) { return typeof ANIME_SCENES !== "undefined" && ANIME_SCENES[q.id] && animeOkDone.indexOf(q.id) < 0; }).map(function (q) { return q.id; });
+    if (animeOnly.length) { DEV_REVIEW.v = "1.9.5 アニメ" + animeOnly.length + "問"; DEV_REVIEW.items = []; HONMEN_DEV.forEach(function (q) { if (animeOnly.indexOf(q.id) >= 0) DEV_REVIEW.items.push(["hq-" + q.id, "【本免アニメ】" + q.id + "：問題を解いて、解説のアニメ動画が出るか・動きが自然か・🔊で声が出るか", q.id]); }); }
     else {
     var fixOnly = typeof HONMEN_FIX_REVIEW !== "undefined" && HONMEN_FIX_REVIEW.length ? HONMEN_FIX_REVIEW : null;
     if (fixOnly) { DEV_REVIEW.v = "1.9.1 直し" + fixOnly.length + "件"; DEV_REVIEW.items = []; }
@@ -3149,7 +3152,9 @@
     // 1.2.5：🔊 を押したときだけ声（解説の最初の1文、VOICEVOX:春日部つむぎ）。勝手には鳴らさない（11/22 あなたの決定 A）
     if (action === 'anime-voice') {
       var vid = target.getAttribute("data-anime-id") || "";
-      try { if (state.animeAudio) state.animeAudio.pause(); state.animeAudio = new Audio("audio/anime/" + vid + ".m4a"); state.animeAudio.play().catch(function () {}); } catch (e) {}
+      // 12/24 あなたの指摘（1.9.4）：押したら、声が出ている間はボタンの色と文が変わり、オンだと目で分かるように。終わったら元に戻す
+      var voiceBtns = function (id, on) { Array.prototype.forEach.call(document.querySelectorAll(".anime-voice[data-anime-id=" + JSON.stringify(id) + "]"), function (b) { b.classList.toggle("is-playing", on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "🔊 声を再生中" : "🔊 声つきで見る"; }); };
+      try { if (state.animeAudio) { state.animeAudio.pause(); if (state.animeAudioId) voiceBtns(state.animeAudioId, false); } state.animeAudio = new Audio("audio/anime/" + vid + ".m4a"); state.animeAudioId = vid; var au = state.animeAudio; au.addEventListener("ended", function () { if (state.animeAudio === au) voiceBtns(vid, false); }); au.addEventListener("error", function () { voiceBtns(vid, false); }); voiceBtns(vid, true); au.play().catch(function () { voiceBtns(vid, false); }); } catch (e) {}
       mountAnimes(); track("anime_voice", { id: vid }); return;
     }
     if(action.indexOf("mock-")===0){mockAction(action,target);return;}

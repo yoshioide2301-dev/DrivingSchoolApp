@@ -456,6 +456,10 @@ test('21 本免の開発版：1問ずつ確認（本番の流れで解くと本�
   await expect(page.locator(`[data-rv-note="hq-${q0.id}"]`)).toHaveCount(1);
   // 解説にアニメ動画が出て、絵が描かれている
   await expect(page.locator('.explain-anime:visible svg').first()).toBeVisible({ timeout: 8000 });
+  // 12/24 1.9.5 あなたの指摘：🔊 を押したら、声が出ている間はボタンの色と文が変わる（本物のタップで。声の再生が止められても一度はオンになるかを見る）
+  await page.evaluate(() => { window.__voiceOn = false; new MutationObserver(() => { if (document.querySelector('.anime-voice.is-playing')) window.__voiceOn = true; }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); });
+  await page.locator('.explain-anime:visible .anime-voice').first().tap().catch(() => page.locator('.explain-anime:visible .anime-voice').first().click());
+  await expect.poll(() => page.evaluate(() => window.__voiceOn)).toBe(true);
 });
 
 test('22 評価のボタン：5問の終わり（正答率で選ばない・2日目から・7日あける・押したら出さない）と合格の画面（1.2.16）', async ({ page }) => {

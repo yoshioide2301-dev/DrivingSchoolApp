@@ -24,7 +24,9 @@ const say = s => s.replace(/^[❶-❿]\s*/, '').replace(/\n/g, '、').replace(/�
       segs.push({ t: it.t, text, wav, len, kana: aq.accent_phrases.map(a => a.moras.map(m => m.text).join('')).join('/') });
     }
     // 対応表：テロップの区切りごとに、場面の長さと声の長さの大きい方を再生の長さにする
-    const tmap = [[0, 0]]; let T = 0, prev = 0;
+    // 12/24 あなたの指摘（1.9.4 HP-25）：最初の約5秒は声がなく、もう一度押して無音になった→最初のテロップが2秒より後なら、その1秒前から始める
+    const start = segs.length && segs[0].t > 2 ? +(segs[0].t - 1).toFixed(2) : 0;
+    const tmap = [[0, start]]; let T = 0, prev = start;
     segs.forEach((s, i) => {
       T += s.t - prev; prev = s.t; s.T = T; tmap.push([+T.toFixed(3), s.t]);
       const next = i + 1 < segs.length ? segs[i + 1].t : dur, sceneLen = next - s.t, playLen = Math.max(sceneLen, s.len + GAP);

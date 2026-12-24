@@ -327,7 +327,11 @@
         el("rect", { x: mx - w / 2, y: y - h / 2, width: w, height: h, rx: w * .18, fill: o.color || "#F2F3F5", stroke: "#1b2029", "stroke-width": .6 }, mirC);
         el("rect", { x: mx - w * .36, y: y - h * .42, width: w * .72, height: h * .38, rx: 1, fill: "#3d4d63" }, mirC);
         [[-.4, .25], [.22, .25]].forEach(function (q) { el("rect", { x: mx + w * q[0], y: y + h * q[1], width: w * .18, height: h * .14, fill: "#FFF4C2" }, mirC); }); });
-      if (S.mirrorCar && (S.mirrorCar === true || inR(t, S.mirrorCar[0], S.mirrorCar[1]))) { var mcc = S.mirrorCarColor || "#E6D6B0"; el("rect", { x: 151, y: 16.5, width: 18, height: 9, rx: 2.5, fill: mcc, stroke: "#5b5346", "stroke-width": 0.6 }, mirC); el("rect", { x: 153.5, y: 17.5, width: 13, height: 3.6, rx: 1, fill: "#3b4656" }, mirC); el("circle", { cx: 153.6, cy: 23.3, r: 1.1, fill: "#FFF6C8" }, mirC); el("circle", { cx: 166.4, cy: 23.3, r: 1.1, fill: "#FFF6C8" }, mirC); }
+      if (S.mirrorCar && (S.mirrorCar === true || inR(t, S.mirrorCar[0], S.mirrorCar[1]))) { var mcc = S.mirrorCarColor || "#E6D6B0";
+        // 12/24 あなたの指摘（1.9.4 HP-09）：追い越した車は左の車線→ルームミラーではやや左に映り、離れるほど小さく。後ろの車の位置から計算（後ろに車がなければ真ん中）
+        var bk = objs.filter(function (o) { return o.type === "car" && o.z < cz; }).sort(function (a, b) { return b.z - a.z; })[0], mpx = 160, mpy = 21, msc = 1;
+        if (bk) { var bd = Math.max(1, cz - bk.z); mpx = 160 + Math.max(-15, Math.min(15, (bk.x - cx) / (bd + 3) * 55)); msc = Math.max(.38, Math.min(1, 9 / (bd + 6))); mpy = 21 - (1 - msc) * 2.5; }
+        var mg = el("g", { transform: "translate(" + mpx + " " + mpy + ") scale(" + msc + ") translate(-160 -21)" }, mirC); el("rect", { x: 151, y: 16.5, width: 18, height: 9, rx: 2.5, fill: mcc, stroke: "#5b5346", "stroke-width": 0.6 }, mg); el("rect", { x: 153.5, y: 17.5, width: 13, height: 3.6, rx: 1, fill: "#3b4656" }, mg); el("circle", { cx: 153.6, cy: 23.3, r: 1.1, fill: "#FFF6C8" }, mg); el("circle", { cx: 166.4, cy: 23.3, r: 1.1, fill: "#FFF6C8" }, mg); }
       var c = camAt(t, cz, cx).slice(); c[0] = Math.max(W / 2 / c[2], Math.min(W - W / 2 / c[2], c[0])); c[1] = Math.max(H / 2 / c[2], Math.min(H - H / 2 / c[2], c[1])); camG.setAttribute("transform", "translate(" + (W / 2) + " " + (H / 2) + ") scale(" + c[2] + ") translate(" + (-c[0]) + " " + (-c[1]) + ")");
       spd.textContent = Math.round(lk(keys, t, 1)) + " km/h";
       // 12/24 依頼325：最後の帯（y=204〜）と速度計（186〜210）が重ならないよう、帯の間は速度計を8上げる

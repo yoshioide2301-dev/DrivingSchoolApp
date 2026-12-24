@@ -2626,3 +2626,7 @@ ruby rt { font-size: 0.5em; font-weight: 400; color: var(--text-sub); letter-spa
 /* 1.2.16：評価のボタンを他のボタンと同じ見た目に（リンクの下線を消す）。合格の画面は文とボタンの間をあける */
 a.btn-pill { text-decoration: none; }
 .exam-pass .btn-pill { margin-top: 20px; }
+/* 12/24 あなたの指摘（1.9.4）：🔊 を押したら、声が出ている間は色と文が変わる */
+.explain-anime .anime-voice.is-playing{background:#1F6FB2;color:#fff;border-radius:999px;padding:4px 12px;text-decoration:none;font-weight:800;animation:voicePulse 1.2s ease-in-out infinite}
+@keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 rgba(31,111,178,.45)}50%{box-shadow:0 0 0 6px rgba(31,111,178,0)}}
+@media (prefers-reduced-motion:reduce){.explain-anime .anime-voice.is-playing{animation:none}}
