@@ -2972,10 +2972,20 @@
     ["v1218-space", "【1.2.18 余白】設定の一番下の開発用にある「ホームの「前回の模試結果」と「続きから再開」を表示する」を押してからホームに戻り、最初の画面で「仮免模試」の「前回の模試結果」が下のタブに隠れずに見えるか。「途中の5問の続きから再開」は今までと同じ場所にあり、押しやすいか（確かめたら同じボタンで元に戻す）", ""],
     ["v1218-updates", "【1.2.18 お知らせ】設定の「アップデートの履歴」の一番上が 1.2.18 で、文が上の3つの変更と合っているか", ""],
   ] };
-  var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
+  // 12/25 Galaxy の確認（あなたの指摘）：Android では iPhone 用の項目（App Store・1.2.18 のお知らせ）を出さず、Android で確かめることだけにする
+  if (IS_ANDROID) DEV_REVIEW = { v: DEV_REVIEW.v, items: [
+    ["a-ver", "【版】設定のいちばん下の版数が " + DEV_REVIEW.v + " で、ホームの上に「開発版」の札が出ているか（Android は今の仮免版の中身から始めるため、本免の 1.9.x ではなく 1.2.x の番号です）", ""],
+    ["a-inset", "【余白】ホームの上下に余分な余白がなく、下のタブ（ホーム・問題・履歴・メモ）が Android の戻る・ホームのボタンのすぐ上にあるか", ""],
+    ["a-mock", "【前回の模試結果】設定の一番下の開発用「ホームの「前回の模試結果」と「続きから再開」を表示する」を押してからホームに戻り、最初の画面で「前回の模試結果」が下のタブに隠れずに見えるか（文字の大きさを変えても。確かめたら同じボタンで元に戻す）", ""],
+    ["a-share", "【仲間に教える】ホームの一番下の「ミチトを仲間に教える」を押すと「紹介の文とリンクを写しました」と出て、LINE などの入力欄に貼り付けると、紹介の文と入手ページのリンクが入るか（送らずに消してよい）", ""],
+    ["a-review", "【応援する】ホームの一番下の「ミチトを応援する」で、Google Play の「ミチト開発」のページが開くか（エラーの画面にならないか。書かずに戻ってよい）", ""],
+    ["a-back", "【戻る】端末の戻る操作で、ホーム以外の画面は一つ前の画面に戻り、ホームではアプリが閉じるか", ""]
+  ] };
+  var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + (IS_ANDROID ? "and" : "a");
+  var DEV_REVIEW_TAG = IS_ANDROID ? "【Android】" : "【iOS】"; // 12/25 あなたの依頼：確認のメールの題の最後に、iOS か Android かを付ける
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }
   function devReviewText() {
-    var g = devReviewGet(), lines = ["【ミチト開発の確認】" + DEV_REVIEW.v];
+    var g = devReviewGet(), lines = ["【ミチト開発の確認】" + DEV_REVIEW.v + DEV_REVIEW_TAG];
     DEV_REVIEW.items.forEach(function (it, i) { var r = g[it[0]] || {}; lines.push((i + 1) + ". " + (r.ok ? "OK" : (r.note ? "指摘" : "未")) + "｜" + it[1] + (r.note ? "\n   → " + r.note : "")); });
     return lines.join("\n");
   }
@@ -3108,7 +3118,7 @@
       else window.michitoNotifyPending().then(function (r) { if (r && r.error) { say('読めませんでした：' + r.error); return; } var list = (r || []).slice().sort(function (a, b) { return new Date(a.at) - new Date(b.at); }); say('予約中：' + list.length + '件' + (list.length ? '。次は ' + new Date(list[0].at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '「' + list[0].title + '」' : '') + (window.michitoNotifyLastError ? '（前回のエラー：' + window.michitoNotifyLastError + '）' : '')); });
       return;
     }
-    if (action === 'dev-review-mail') { location.href = 'mailto:zg.dev2301@gmail.com?subject=' + encodeURIComponent('【ミチト開発の確認】' + DEV_REVIEW.v) + '&body=' + encodeURIComponent(devReviewText()); return; }
+    if (action === 'dev-review-mail') { location.href = 'mailto:zg.dev2301@gmail.com?subject=' + encodeURIComponent('【ミチト開発の確認】' + DEV_REVIEW.v + DEV_REVIEW_TAG) + '&body=' + encodeURIComponent(devReviewText()); return; }
     if (action === 'dev-review-copy') { var tx = devReviewText(); try { navigator.clipboard.writeText(tx).then(function () { target.textContent = 'コピーしました'; }, function () { window.prompt('コピーしてください', tx); }); } catch (e) { window.prompt('コピーしてください', tx); } return; }
     if (action === 'dev-show') {
       var preset = target.getAttribute('data-preset');
