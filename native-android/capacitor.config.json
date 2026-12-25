@@ -5,7 +5,7 @@
   "zoomEnabled": false,
   "plugins": {
     "SystemBars": {
-      "insetsHandling": "css"
+      "insetsHandling": "native"
     },
     "LocalNotifications": {
       "smallIcon": "ic_stat_michito",
