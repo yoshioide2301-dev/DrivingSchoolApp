@@ -51,7 +51,10 @@ test('1 版の表示とアップデートの履歴が app.js の版と同じ', a
   await settings(page);
   await expect(page.locator('[data-action="dev-tap"]')).toHaveText('ミチト v' + version);
   await act(page, 'open-updates');
-  await expect(page.locator('.update-entry').first()).toContainText('v' + version);
+  // 12/25：ストアの掲載だけの変更（1.2.19 の画面写真など）はアプリの中に出さない。出す項目の無い版は版ごと出さない
+  await expect(page.locator('.update-entry').first()).toContainText('v1.2.18');
+  await expect(page.locator('.update-entry', { hasText: '画面写真を見直しました' })).toHaveCount(0);
+  await expect(page.locator('.update-entry', { hasText: '言語が「英語」' })).toHaveCount(0);
 });
 test('2 出題は500問ちょうどで、画面にも500問と出る', async ({ page }) => {
   expect(eligible).toHaveLength(500);

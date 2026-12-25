@@ -104,6 +104,19 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     await device.shell('input keyevent 4'); await sleep(1500);
     return (await waitVisible('[data-action="open-settings"]', 5000)) ? true : '戻る操作でホームに戻らない';
   });
+  // 12/25 あなたの OK：Android の「アップデートの履歴」には iPhone だけの話（App Store・iPhone・Apple）を出さない
+  await check('6b アップデートの履歴に App Store・iPhone の言葉が無く、いちばん上が v1.2.18', async () => {
+    await tap('[data-action="open-settings"]');
+    await page.evaluate(() => document.querySelector('[data-action="open-updates"]').scrollIntoView({ block: 'center' })); await sleep(400);
+    await tap('[data-action="open-updates"]');
+    if (!(await waitVisible('.update-entry'))) return '履歴が開かない';
+    await shot('updates');
+    const r = await page.evaluate(() => ({ t: [...document.querySelectorAll('.update-entry')].map(e => e.textContent).join('\n'), first: document.querySelector('.update-entry h2').textContent }));
+    await device.shell('input keyevent 4'); await sleep(1200); if (!(await visible('[data-action="open-settings"]'))) { await device.shell('input keyevent 4'); await sleep(1200); }
+    const bad = (r.t.match(/App Store|iPhone|Apple/g) || []);
+    if (bad.length) return 'iPhone の言葉が残る：' + bad.join('・');
+    return r.first.startsWith('v1.2.18') ? true : 'いちばん上が ' + r.first;
+  });
   await check('7 設定の版数を5回押すと開発用の画面が出る', async () => {
     await tap('[data-action="open-settings"]');
     // 版数は3秒以内に5回押す作り。座標を1回だけ読み、Android の入力で続けて5回押す
