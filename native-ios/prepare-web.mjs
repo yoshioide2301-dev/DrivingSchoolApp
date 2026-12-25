@@ -1,11 +1,12 @@
 import {readFileSync,writeFileSync,mkdirSync,copyFileSync,readdirSync} from 'node:fs';
 import {build} from 'esbuild';
-const files=['app.js','support.js','style.css','manifest.json','privacy.html','questions/questions.js','questions/furigana.js','questions/figures.js','questions/anime-core.js','questions/cockpit.js','questions/scene3d.js','questions/anime.js','signs/signs.js','signs/tips.js','questions/honmen-dev.js'];
+const files=['app.js','support.js','style.css','manifest.json','privacy.html','questions/questions.js','questions/furigana.js','questions/figures.js','questions/anime-core.js','questions/cockpit.js','questions/scene3d.js','questions/anime.js','signs/signs.js','signs/tips.js','questions/honmen-dev.js','questions/honmen-hazard.js'];
 mkdirSync('www/questions',{recursive:true});mkdirSync('www/signs/img',{recursive:true});mkdirSync('www/signs/color',{recursive:true});
 for(const f of readdirSync('../signs/img'))copyFileSync('../signs/img/'+f,'www/signs/img/'+f);
 for(const f of readdirSync('../signs/color'))copyFileSync('../signs/color/'+f,'www/signs/color/'+f);
 mkdirSync('www/guide',{recursive:true});for(const f of readdirSync('../guide'))copyFileSync('../guide/'+f,'www/guide/'+f);
 mkdirSync('www/audio/anime',{recursive:true});for(const f of readdirSync('../audio/anime'))if(f.endsWith('.m4a'))copyFileSync('../audio/anime/'+f,'www/audio/anime/'+f);  // 1.2.5 🔊 の声
+mkdirSync('www/images/hazard',{recursive:true});for(const f of readdirSync('../images/hazard'))copyFileSync('../images/hazard/'+f,'www/images/hazard/'+f);  // 12/25 本免の危険予測の絵
 for(const file of files)copyFileSync('../'+file,'www/'+file);
 // 12/11 index.html が読むファイルが写す一覧から漏れたら止める（本免の問題が iPhone で0問になった反省）
 for(const m of readFileSync('../index.html','utf8').matchAll(/<script src="([^"]+)"/g))if(m[1]!=='app.js'&&!files.includes(m[1])&&!m[1].startsWith('http'))throw new Error('写す一覧に無い：'+m[1]);

@@ -25,10 +25,13 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.9.5"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
+  var APP_VERSION = "1.9.6"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   // 1.9.x は本免の開発版だけ。2.0.0 にするときに外す
   var UPDATES = [
+    { v: "1.9.6", date: "2026年12月", point: "本免の開発版です。危険予測（絵1枚に3つの問い）の6場面を、開発版の確認の一覧から解けるようにしました。", items: [
+      ["その他", ["開発版の確認用です。設定の一番下の「この版の確認」から、危険予測の6場面（HZ-002・006・007・008・009・010）を解けます。本番の流れにはまだ出しません。"]]
+    ] },
     { v: "1.9.5", date: "2026年12月", point: "本免の開発版です。解説のアニメ動画の🔊 ボタンと、2問の見せ方を直しました。", items: [
       ["その他", ["開発版の確認用です。🔊 を押すと、声が出ている間はボタンが青くなり「声を再生中」と出ます。HP-09（追い越し）は、ルームミラーに映る追い越した車が、やや左に見えて遠ざかるように直しました。HP-25（工事で左側がふさがった所）は、最初の声が出るまでの間を短くしました。"]]
     ] },
@@ -644,6 +647,38 @@
     );
   }
 
+  // 12/25 本免の危険予測（開発版だけ。あなたの OK）：合格した確認ページと同じ並び。文は questions/honmen-hazard.js（一字も変えない）
+  function hazardScene(id) { return (typeof HONMEN_HAZARD === "undefined" ? [] : HONMEN_HAZARD).filter(function (h) { return h.id === id; })[0] || null; }
+  function viewHazard() {
+    var hz = state.hz, h = hazardScene(hz && hz.id); if (!h) return '<div class="screen">' + topBackHtml("open-settings") + '<p>場面が見つかりません</p></div>';
+    var html = '<div class="screen screen--hazard">' + topBackHtml("open-settings") + '<div class="hz">';
+    if (!hz.done) {
+      html += '<div class="hz-h"><span>危険予測</span><span>1場面・3問・2点</span></div>';
+      html += '<div class="hz-im"><div class="hz-im-in"><img src="' + h.qImg + '" alt="" style="width:400px"></div></div><div class="hz-p">';
+      html += '<p class="hz-st">' + escapeHtml(h.st) + '</p>';
+      h.q.forEach(function (q, k) {
+        html += '<div class="hz-q"><b>(' + (k + 1) + ')</b> ' + escapeHtml(q) + '<div class="hz-c">';
+        [["○", true], ["✕", false]].forEach(function (c) { var on = hz.ans[k] === c[1]; html += '<button class="hz-pick' + (on ? ' is-on' : '') + '" data-action="hz-pick" data-k="' + k + '" data-v="' + (c[1] ? 1 : 0) + '" aria-pressed="' + on + '">' + c[0] + '</button>'; });
+        html += '</div></div>';
+      });
+      var all = hz.ans.every(function (a) { return a !== null; });
+      html += '<button class="hz-bt" data-action="hz-check"' + (all ? '' : ' disabled') + '>' + (all ? '答え合わせ' : '3つ答えて 答え合わせ') + '</button></div>';
+    } else {
+      var right = h.a.map(function (a, k) { return hz.ans[k] === a.ok; }), allOk = right.every(Boolean);
+      html += '<div class="hz-h"><span>答え合わせ</span><span>3問とも正解で2点</span></div>';
+      html += '<div class="hz-score' + (allOk ? ' is-ok' : '') + '">' + (allOk ? '3問とも正解：2点' : '正解 ' + right.filter(Boolean).length + '／3問：0点') + '<small>本番の決まり：3つ全部正しくて2点（1つでもまちがうと0点）</small></div>';
+      html += '<div class="hz-ex">' + escapeHtml(h.ex) + '</div>';
+      html += '<div class="hz-im"><div class="hz-im-in">' + h.aIm + '</div></div><div class="hz-p">';
+      h.a.forEach(function (a, k) {
+        html += '<div class="hz-q">' + (a.n ? '<span class="hz-n">' + escapeHtml(a.n) + '</span>' : '') + '<span class="hz-a' + (a.ok ? '' : ' x') + '">' + (a.ok ? '○' : '✕') + '</span>' + escapeHtml(a.t) +
+          '<div class="hz-you' + (right[k] ? ' is-ok' : '') + '">(' + (k + 1) + ') あなた：' + (hz.ans[k] ? '○' : '✕') + '　' + (right[k] ? '正解' : '不正解') + '</div>' + (a.r ? '<div class="hz-r">' + escapeHtml(a.r) + '</div>' : '') + '</div>';
+      });
+      html += '<div class="hz-t">' + escapeHtml(h.topTitle) + '</div><div class="hz-top">' + h.topSvg + '</div>';
+      html += '<button class="btn-pill btn-pill--wide" data-action="hz-retry">もう一度解く</button><button class="btn-pill btn-pill--wide" data-action="dev-review-back">確認の一覧へ戻る</button></div>';
+    }
+    return html + '</div></div>';
+  }
+  function hazardFit() { [].forEach.call(appEl.querySelectorAll(".hz-im"), function (b) { var k = b.clientWidth / 400, i = b.firstChild; if (i && k) i.style.transform = "scale(" + k + ")"; b.style.height = (300 * k) + "px"; }); }
   function topBackHtml(action) {
     return (
       '<button class="top-back" data-action="' +
@@ -2747,6 +2782,7 @@
       case "mockResult": html=viewMockResult();break;
       case "examDate": html = viewExamDate(); break;
       case "examPass": html = viewExamPass(); break;
+      case "hazard": html = viewHazard(); break;
       case "examNotYet": html = viewExamNotYet(); break;
       case "examResult": html = viewExamResult(); break;
       case "home":
@@ -2816,6 +2852,7 @@
     if (state.storageWarning) html = '<p class="panel" role="alert">学習の保存ができません。この画面を閉じると続きから再開できない可能性があります。</p>' + html;
     appEl.innerHTML = html;
     mountAnimes();
+    if (state.view === "hazard") hazardFit();
     if (!(options && options.keepScroll)) {
       window.scrollTo(0, 0);
     }
@@ -2979,6 +3016,11 @@
     HONMEN_DEV.forEach(function (q) { if (fixOnly && fixOnly.indexOf(q.id) < 0) return; DEV_REVIEW.items.push(["hq-" + q.id, "【本免】" + q.id + "（第" + q.chapter + "章）" + q.question.slice(0, 24) + "…", q.id]); });
     }
   }
+  // 12/25 1.9.6：本免の危険予測6場面を確かめる版。確認の一覧をこの6場面だけにする（1.9.5 のアニメは 12/24 21:38 にあなたが OK）
+  if (typeof HONMEN_HAZARD !== "undefined" && HONMEN_HAZARD.length) {
+    DEV_REVIEW.v = "1.9.6 危険予測" + HONMEN_HAZARD.length + "場面"; DEV_REVIEW.items = [];
+    HONMEN_HAZARD.forEach(function (h) { DEV_REVIEW.items.push(["hz-" + h.id, "【本免・危険予測】" + h.id + "：「解く」で3つに○✕を付けて答え合わせ。文・絵・答えの絵・根拠・真上の図が見本どおりか、文字の切れや絵の大きさはどうか（" + h.st.slice(0, 18) + "…）", "@hz:" + h.id]); });
+  }
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }
   function devReviewText() {
@@ -2997,7 +3039,7 @@
     DEV_REVIEW.items.forEach(function (it) {
       var r = g[it[0]] || {};
       h += '<li class="dev-review-item' + (r.ok ? ' is-ok' : '') + '" data-rv="' + it[0] + '"><label class="dev-review-check"><input type="checkbox" data-rv-ok="' + it[0] + '"' + (r.ok ? ' checked' : '') + '><span>' + escapeHtml(it[1]) + '</span></label>' +
-        (it[2] && it[2].indexOf('@honmen:') === 0 ? '<button class="text-link" data-action="dev-honmen" data-ch="' + it[2].slice(8) + '">解く（' + honmenDevPool(it[2].slice(8)).length + '問）</button>' : it[2] === '@pass' ? '<button class="text-link" data-action="dev-pass-preview">見る</button>' : it[2] === '@first' ? '<button class="text-link" data-action="dev-first-run">試す</button>' : it[2] === '@result' ? '<button class="text-link" data-action="dev-result-preview">見る</button>' : it[2] ? '<button class="text-link" data-action="dev-show" data-rv-key="' + it[0] + '" data-ids="' + it[2] + '">見る</button>' : '') +
+        (it[2] && it[2].indexOf('@hz:') === 0 ? '<button class="text-link" data-action="dev-hazard" data-hz="' + it[2].slice(4) + '">解く</button>' : it[2] && it[2].indexOf('@honmen:') === 0 ? '<button class="text-link" data-action="dev-honmen" data-ch="' + it[2].slice(8) + '">解く（' + honmenDevPool(it[2].slice(8)).length + '問）</button>' : it[2] === '@pass' ? '<button class="text-link" data-action="dev-pass-preview">見る</button>' : it[2] === '@first' ? '<button class="text-link" data-action="dev-first-run">試す</button>' : it[2] === '@result' ? '<button class="text-link" data-action="dev-result-preview">見る</button>' : it[2] ? '<button class="text-link" data-action="dev-show" data-rv-key="' + it[0] + '" data-ids="' + it[2] + '">見る</button>' : '') +
         '<textarea class="dev-ids" rows="2" data-rv-note="' + it[0] + '" placeholder="指摘があれば">' + escapeHtml(r.note || '') + '</textarea></li>';
     });
     // 12/2 1.2.11：学習の通知の確かめ（端末のアプリだけ）
@@ -3103,6 +3145,10 @@
     }
     if (action === 'dev-honmen') { startHonmenDev(target.getAttribute('data-ch')); return; }
     if (action === 'dev-first-run') { setLocal(FIRST_GUIDE_OFFER_KEY, true); startAnimeSession(); if (state.session) { state.session.firstRun = true; saveProgress(); render(); } return; } // 開発版：記録を消さずに初めての人の流れを試す
+    if (action === 'dev-hazard') { state.hz = { id: target.getAttribute('data-hz'), ans: [null, null, null], done: false }; state.devReviewKey = 'hz-' + state.hz.id; state.view = 'hazard'; render(); window.scrollTo(0, 0); return; }
+    if (action === 'hz-pick') { state.hz.ans[+target.getAttribute('data-k')] = target.getAttribute('data-v') === '1'; render({ keepScroll: true }); return; }
+    if (action === 'hz-check') { if (state.hz.ans.every(function (a) { return a !== null; })) { state.hz.done = true; render(); window.scrollTo(0, 0); } return; }
+    if (action === 'hz-retry') { state.hz = { id: state.hz.id, ans: [null, null, null], done: false }; render(); window.scrollTo(0, 0); return; }
     if (action === 'dev-pass-preview') { state.examType = 'karimen'; state.view = 'examPass'; render(); return; }
     if (action === 'dev-result-preview') { state.lastSession = { summary: { count: 5, correctCount: 5, accuracy: 100, durationSec: 95 }, mistakes: [], kyoshu: null, surveySubmitted: false, devPreview: true }; state.view = 'result'; render(); return; }
     if (action === 'dev-notify-test' || action === 'dev-notify-pending') {
@@ -3158,7 +3204,7 @@
       mountAnimes(); track("anime_voice", { id: vid }); return;
     }
     if(action.indexOf("mock-")===0){mockAction(action,target);return;}
-    if(action.indexOf("dev-")===0){devAction(action,target);return;}
+    if(action.indexOf("dev-")===0||action.indexOf("hz-")===0){devAction(action,target);return;}
     switch (action) {
       case "start-anime":
         startAnimeSession();
