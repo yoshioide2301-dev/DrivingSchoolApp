@@ -221,7 +221,7 @@ test('開発版：本番の流れで解くは全部続けて出し、何問目�
 
 // 11/26 関所（ルールブック 21）：アニメ動画のある問題はすべて、画面に動画が出る。外した問題には出ない
 test('アニメ動画：データにある問題は全部画面に出て、外した問題には出ない', async ({ page }) => {
-  const ids = await page.evaluate(() => Object.keys(window.ANIME_SCENES || {}));
+  const ids = await page.evaluate(() => Object.keys(window.ANIME_SCENES || {}).filter(id => !/^HZ-/.test(id)));   // 危険予測（HZ-）は問題の画面でなく答え合わせで動く → 23 で確かめる
   expect(ids.length).toBeGreaterThan(0);
   test.setTimeout(240000);
   await dev(page);
@@ -527,4 +527,58 @@ test('23 本免の危険予測：答え合わせまで本物のタップで進�
     }
     await page.locator('[data-action="dev-review-back"]').first().tap();
   }
+});
+
+// 12/27 本免の模試：90問＋危険予測5場面を本物のタップで解く。採点（危険予測は3つとも正しくて2点）・途中保存・時間切れ・復習・仮免の記録に触れないこと
+test('24 本免の模試：途中保存・採点・時間切れ・復習が正しく、仮免の記録は変わらない', async ({ page }) => {
+  test.setTimeout(180000);
+  const c = {}; for (const f of ['questions', 'honmen-dev', 'honmen-hazard', 'honmen-mock']) vm.runInNewContext(fs.readFileSync(`questions/${f}.js`, 'utf8') + ';try{this.Q=questions}catch(e){};try{this.D=HONMEN_DEV;this.S=HONMEN_SLOTS}catch(e){};try{this.H=HONMEN_HAZARD}catch(e){};try{this.M=HONMEN_MOCK}catch(e){}', c);
+  const by = {}; [...c.Q, ...c.D].forEach(q => { by[q.id] = q; }); const hz = {}; [...c.H].forEach(h => { hz[h.id] = h; });
+  // 組み分け：2回とも90問＋5場面、章の数は警察庁の出題基準どおり、重なりなし
+  expect(new Set([...c.M].flatMap(m => [...m.text])).size).toBe(180); expect(new Set([...c.M].flatMap(m => [...m.hazard])).size).toBe(10);
+  for (const m of c.M) { const n = {}; [...m.text].forEach(id => { const k = [...c.S].find(s => s.id === id).slot.match(/^H(\d+)/)[1]; n[k] = (n[k] || 0) + 1; }); expect(n).toEqual({ 1: 12, 4: 11, 5: 35, 6: 10, 7: 7, 8: 11, 10: 3, 11: 1 }); expect(m.hazard.length).toBe(5); }
+  const kari = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter(k => /mistake|progress|history|michito_mock/.test(k)).sort().map(k => [k, localStorage.getItem(k)])));
+  const ses = () => page.evaluate(() => JSON.parse(localStorage.getItem('michito_honmen_mock_session')));
+  const tap = (a, x = '') => page.locator(`[data-action="${a}"]${x}`).first().tap();
+  const reopen = async () => { await page.reload(); await expect(page.locator('#hm-timer')).toBeVisible(); };
+  await dev(page); const before = await kari();
+  await tap('hm-setup'); await expect(page.getByRole('heading', { name: '本免模試', exact: true })).toBeVisible(); await tap('hm-start', '[data-n="1"]');
+  const e = await ses(); expect([...e.ids.slice(0, 90)].sort()).toEqual([...c.M[0].text].sort()); expect(e.deadline - e.startedAt).toBe(3000000);
+  // 文章8問と危険予測1場面（3つのうち1つだけ）をまちがえる → 82＋8＝90点（合格の目安ちょうど）
+  for (let i = 0; i < 95; i++) {
+    await expect(page.locator('.question-number')).toContainText(`第${i + 1}問 / 95`);
+    if (i < 90) await tap('hm-answer', `[data-index="${i < 8 ? 1 - by[e.ids[i]].correct : by[e.ids[i]].correct}"]`);
+    else for (let k = 0; k < 3; k++) { const ok = hz[e.ids[i]].a[k].ok; await tap('hm-pick', `[data-k="${k}"][data-v="${(i === 90 && k === 0 ? !ok : ok) ? 1 : 0}"]`); }
+    if (i === 40) { await reopen(); expect((await ses()).answers.filter(a => a === 0 || a === 1).length).toBe(41); await expect(page.locator('.question-number')).toContainText('第41問'); }   // 閉じて開き直しても続きから
+    if (i === 41) { await tap('go-home'); await settings(page); await tap('hm-setup'); await tap('hm-resume'); await expect(page.locator('.question-number')).toContainText('第42問'); }   // ホームへ戻っても続きから
+    if (i === 92) { await expect.poll(() => page.locator('.hz-im img').evaluate(x => x.complete && x.naturalWidth > 0)).toBe(true); await reopen(); await expect(page.locator('.hz-pick.is-on')).toHaveCount(3); }
+    if (i < 94) await tap('hm-jump', '.btn-pill');
+  }
+  const done = await ses(); await tap('hm-finish');
+  await expect(page.locator('.hm-score')).toContainText('90点'); await expect(page.locator('h2', { hasText: '合格の目安に到達' })).toBeVisible();
+  await expect(page.locator('.hm-table').first()).toContainText('82 / 90問'); await expect(page.locator('.hm-table').first()).toContainText('4 / 5問');
+  expect(await page.locator('.hm-row').count()).toBe(9);   // まちがえた9問だけ
+  await page.locator('.hm-row-head').first().tap(); await expect(page.locator('.hm-review-body .explain-text')).not.toBeEmpty(); await expect(page.locator('.hm-review-body')).not.toContainText('開発版だけ');
+  await page.locator('.hm-row-head').last().tap(); await expect(page.locator('.hm-review-body .hz-you')).toHaveCount(3); await expect(page.locator('.hm-review-body .hz-top svg')).toBeVisible();
+  await expect.poll(() => page.locator('.hm-review-body .hz-im').evaluate(x => x.clientHeight)).toBeGreaterThan(150);
+  await tap('hm-filter'); expect(await page.locator('.hm-row').count()).toBe(95);
+  expect(await page.evaluate(() => localStorage.getItem('michito_honmen_mock_session'))).toBeNull(); expect(await kari()).toBe(before);   // 仮免の記録は1字も変わらない
+  // 文章を9問まちがえる → 89点（あと1点）。時間切れでも、その時点の答えで採点する
+  const now = Date.now(), late = { ...done, answers: done.answers.map((a, i) => i === 8 ? 1 - a : a), startedAt: now - 3000001, deadline: now - 1, resumeOnLoad: true };
+  await page.evaluate(v => localStorage.setItem('michito_honmen_mock_session', JSON.stringify(v)), late); await page.reload();
+  await expect(page.locator('.hm-score')).toContainText('89点'); await expect(page.getByText('合格の目安まであと1点')).toBeVisible(); await expect(page.getByText('制限時間になったため')).toBeVisible();
+  // こわれた保存・問題の文が変わった保存は、開かずに捨てる
+  for (const bad of [{ ...done, answers: [] }, { ...done, stamps: done.stamps.map((s, i) => i ? s : 'x') }, { ...done, deadline: done.deadline + 60000 }]) {
+    await page.evaluate(v => localStorage.setItem('michito_honmen_mock_session', JSON.stringify({ ...v, resumeOnLoad: true })), bad); await page.reload(); await expect(page.locator('.home-hero')).toBeVisible();
+  }
+  // 「よる」の配色でも、危険予測の文とボタンが地の色と十分に違う（12/27 薄い地に薄い字になっていた）
+  const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  const contrast = async sel => { const [f, b] = await page.locator(sel).first().evaluate(el => { let p = el; while (/rgba\(.*, 0\)|transparent/.test(getComputedStyle(p).backgroundColor)) p = p.parentElement; return [getComputedStyle(el).color, getComputedStyle(p).backgroundColor]; }); const x = lum(f), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  await page.evaluate(v => { const s = JSON.parse(localStorage.getItem('michito_settings') || '{}'); localStorage.setItem('michito_settings', JSON.stringify({ ...s, theme: 'yoru' })); localStorage.setItem('michito_honmen_mock_session', JSON.stringify(v)); }, { ...done, startedAt: Date.now(), deadline: 0 }); await page.reload();
+  await settings(page); await tap('hm-setup'); await tap('hm-start', '[data-n="2"]'); await page.locator('.mock-grid').evaluate(x => { x.closest('details').open = true; }); await tap('hm-jump', '[data-index="92"]');
+  for (const sel of ['.hm .hz-st', '.hm .hz-q', '.hm .hz-pick']) expect(await contrast(sel), sel).toBeGreaterThan(4.5);
+  await tap('hm-finish'); await tap('hm-open', '[data-index="92"]'); for (const sel of ['.hm-score strong', '.hm-row-head .is-ng', '.hm-review-body .text-link', '.hm-review-body .hz-t']) expect(await contrast(sel), sel).toBeGreaterThan(4.5);
+  // 前回の結果をもう一度開ける・何も答えずに終わると0点
+  await settings(page); await tap('hm-setup'); await tap('hm-result', '[data-n="1"]'); await expect(page.locator('.hm-score')).toContainText('89点'); await tap('hm-setup');
+  await tap('hm-start', '[data-n="2"]'); await tap('hm-finish'); await expect(page.locator('.hm-score')).toHaveText('0点 / 100点'); expect(await kari()).toBe(before);
 });

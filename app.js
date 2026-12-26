@@ -32,7 +32,7 @@
   //   出す項目が1つも無い版は、版ごと出さない。App Store を Google Play に機械的に置き換えない。
   // 1.9.x は本免の開発版だけ。2.0.0 にするときに外す
   var UPDATES = [
-    { v: "1.9.10", date: "2026年12月", point: "本免の開発版です。危険予測の答え合わせに、動く解説アニメを入れました。仮免の 1.2.17〜1.2.20 の改善も入れました。", items: [
+    { v: "1.9.10", date: "2026年12月", point: "本免の開発版です。本番と同じ形の本免模試（95問・50分）を2回分と、危険予測の答え合わせに動く解説アニメを入れました。仮免の 1.2.17〜1.2.20 の改善も入れました。", items: [
       ["その他", ["開発版の確認用です。ホームの一番下の3つのボタン、仮免模試のカードの余白とゴールの旗、ホームの3枚のカードの収まり方、アップデートの履歴の出し方を、仮免の版と同じにしました。"]]
     ] },
     { v: "1.9.9", date: "2026年12月", point: "本免の開発版です。危険予測の残り4場面を入れました（全部で10場面）。", items: [
@@ -693,6 +693,19 @@
 
   // 12/25 本免の危険予測（開発版だけ。あなたの OK）：合格した確認ページと同じ並び。文は questions/honmen-hazard.js（一字も変えない）
   function hazardScene(id) { return (typeof HONMEN_HAZARD === "undefined" ? [] : HONMEN_HAZARD).filter(function (h) { return h.id === id; })[0] || null; }
+  // 答え合わせの中身（1場面の練習と本免模試の復習で共用）。最後の hz-p は呼ぶ側で閉じる
+  function hazardAnswerHtml(h, ans) {
+    var right = h.a.map(function (a, k) { return ans[k] === a.ok; }), html = '';
+    if (animeScene(h.id)) html += '<div class="hz-anime"><div class="hz-t">解説アニメ</div>' + figureHtml(h) + '</div>';   // 12/27 静止画で解いてから、解答で動かす
+    if (h.ex) html += '<div class="hz-ex">' + escapeHtml(h.ex) + '</div>';
+    html += '<div class="hz-im"><div class="hz-im-in">' + h.aIm + '</div></div><div class="hz-p">';
+    h.a.forEach(function (a, k) {
+      html += '<div class="hz-q">' + (a.n ? '<span class="hz-n">' + escapeHtml(a.n) + '</span>' : '') + '<span class="hz-a' + (a.ok ? '' : ' x') + '">' + (a.ok ? '○' : '✕') + '</span>' + escapeHtml(a.t) +
+        '<div class="hz-you' + (right[k] ? ' is-ok' : '') + '">(' + (k + 1) + ') あなた：' + (ans[k] === null ? '未回答' : ans[k] ? '○' : '✕') + '　' + (right[k] ? '正解' : '不正解') + '</div>' + (a.r ? '<div class="hz-r">' + escapeHtml(a.r) + '</div>' : '') + '</div>';
+    });
+    html += '<div class="hz-t">' + escapeHtml(h.topTitle) + '</div><div class="hz-top">' + h.topSvg + '</div>';
+    return html;
+  }
   function viewHazard() {
     var hz = state.hz, h = hazardScene(hz && hz.id); if (!h) return '<div class="screen">' + topBackHtml("open-settings") + '<p>場面が見つかりません</p></div>';
     var html = '<div class="screen screen--hazard">' + topBackHtml("open-settings") + '<div class="hz">';
@@ -711,14 +724,7 @@
       var right = h.a.map(function (a, k) { return hz.ans[k] === a.ok; }), allOk = right.every(Boolean);
       html += '<div class="hz-h"><span>答え合わせ</span><span>3問とも正解で2点</span></div>';
       html += '<div class="hz-score' + (allOk ? ' is-ok' : '') + '">' + (allOk ? '3問とも正解：2点' : '正解 ' + right.filter(Boolean).length + '／3問：0点') + '<small>本番の決まり：3つ全部正しくて2点（1つでもまちがうと0点）</small></div>';
-      if (animeScene(h.id)) html += '<div class="hz-anime"><div class="hz-t">解説アニメ</div>' + figureHtml(h) + '</div>';   // 12/27 静止画で解いてから、解答で動かす
-      if (h.ex) html += '<div class="hz-ex">' + escapeHtml(h.ex) + '</div>';
-      html += '<div class="hz-im"><div class="hz-im-in">' + h.aIm + '</div></div><div class="hz-p">';
-      h.a.forEach(function (a, k) {
-        html += '<div class="hz-q">' + (a.n ? '<span class="hz-n">' + escapeHtml(a.n) + '</span>' : '') + '<span class="hz-a' + (a.ok ? '' : ' x') + '">' + (a.ok ? '○' : '✕') + '</span>' + escapeHtml(a.t) +
-          '<div class="hz-you' + (right[k] ? ' is-ok' : '') + '">(' + (k + 1) + ') あなた：' + (hz.ans[k] ? '○' : '✕') + '　' + (right[k] ? '正解' : '不正解') + '</div>' + (a.r ? '<div class="hz-r">' + escapeHtml(a.r) + '</div>' : '') + '</div>';
-      });
-      html += '<div class="hz-t">' + escapeHtml(h.topTitle) + '</div><div class="hz-top">' + h.topSvg + '</div>';
+      html += hazardAnswerHtml(h, hz.ans);
       html += '<button class="btn-pill btn-pill--wide" data-action="hz-retry">もう一度解く</button><button class="btn-pill btn-pill--wide" data-action="dev-review-back">確認の一覧へ戻る</button></div>';
     }
     return html + '</div></div>';
@@ -743,14 +749,16 @@
     if (openDetails && state.view !== "home") { openDetails.open = false; return true; }
     if (state.view === "home") return false;
     var btn = appEl.querySelector(".top-back[data-action]") || appEl.querySelector(".session-home-bar [data-action=go-home]");
-    var inMock = state.view === "mock";
+    var inMock = state.view === "mock", inHm = state.view === "hmock";
     if (btn) btn.click(); else goHome();
+    if (inHm) showToast("本免模試は、最初の画面の「続きへ」から再開できます（時間は進みます）");
     if (inMock) showToast("模試は、ホームの「模試の続きへ」から再開できます（時間は進みます）");
     return true;
   };
   function goHome() {
     state.view = "home";
     saveMock();
+    saveHm();
     saveProgress();
     state.session = null;
     render();
@@ -2861,6 +2869,9 @@
       case "mockSetup": html=viewMockSetup();break;
       case "mock": html=viewMock();break;
       case "mockResult": html=viewMockResult();break;
+      case "hmockSetup": html = viewHmSetup(); break;
+      case "hmock": html = viewHm(); break;
+      case "hmockResult": html = viewHmResult(); break;
       case "examDate": html = viewExamDate(); break;
       case "examPass": html = viewExamPass(); break;
       case "hazard": html = viewHazard(); break;
@@ -2936,7 +2947,7 @@
     appEl.innerHTML = html;
     fitHome();
     mountAnimes();
-    if (state.view === "hazard") hazardFit();
+    if (appEl.querySelector(".hz-im")) hazardFit();
     if (!(options && options.keepScroll)) {
       window.scrollTo(0, 0);
     }
@@ -3051,6 +3062,111 @@
     return html+'<button class="btn-pill mt-20" data-action="mock-open">もう一度挑戦する</button></section>';
   }
 
+  // ---------- 本免の模試（12/27、開発版だけ）。仮免の模試とは保存も記録も別。組み分けは questions/honmen-mock.js ----------
+  // 本番の形：文章90問×1点＋イラストの危険予測5場面×2点（3問とも正しいときだけ）、50分、100点満点の90点以上（警察庁 丁運発第46号・施行規則第25条、都道府県警察の案内）
+  var HM_KEY = 'michito_honmen_mock_session', HM_RESULT_KEY = 'michito_honmen_mock_results', HM_MS = 3000000, HM_TEXT = 90, HM_ALL = 95;
+  var HM_CHAPTERS = { '1': '共通の心得', '4': '運転する前の心得', '5': '運転の方法', '6': '危険な場所などでの運転', '7': '高速道路での走行', '8': '二輪車の運転の方法', '10': '事故・故障・災害', '11': '所有者などの心得' };
+  function hmSets() { return typeof HONMEN_MOCK === "undefined" || typeof HONMEN_DEV === "undefined" || typeof HONMEN_SLOTS === "undefined" ? [] : HONMEN_MOCK; }
+  function hmText(id) { return getReviewedQuestions().concat(HONMEN_DEV).filter(function (q) { return q.id === id; })[0] || null; }
+  function hmStamp(id, i) { if (i < HM_TEXT) { var q = hmText(id); return q ? mockStamp(q) : ''; } var h = hazardScene(id); return h ? JSON.stringify([h.id, h.st, h.q, h.a]) : ''; }
+  function hmChapter(id) { var s = HONMEN_SLOTS.filter(function (x) { return x.id === id; })[0]; return s ? s.slot.match(/^H(\d+)/)[1] : ''; }
+  function hmOkAnswer(a, i) { return i < HM_TEXT ? a === null || a === 0 || a === 1 : Array.isArray(a) && a.length === 3 && a.every(function (x) { return x === null || x === true || x === false; }); }
+  function hmAnswered(a, i) { return i < HM_TEXT ? a !== null : a.every(function (x) { return x !== null; }); }
+  function hmCorrect(e, i) { if (i < HM_TEXT) { var q = hmText(e.ids[i]); return !!q && e.answers[i] === q.correct; } var h = hazardScene(e.ids[i]); return !!h && h.a.every(function (a, k) { return e.answers[i][k] === a.ok; }); }
+  function hmValid(e) { return !!e && e.schemaVersion === 1 && hmSets().some(function (s) { return s.n === e.n; }) && Array.isArray(e.ids) && e.ids.length === HM_ALL && new Set(e.ids).size === HM_ALL && Array.isArray(e.stamps) && Array.isArray(e.answers) && e.answers.length === HM_ALL && e.answers.every(hmOkAnswer) && e.ids.every(function (id, i) { var s = hmStamp(id, i); return s && s === e.stamps[i]; }); }
+  function loadHm() {
+    var e = getLocal(HM_KEY, null);
+    return hmValid(e) && Number.isInteger(e.index) && e.index >= 0 && e.index < HM_ALL && Number.isFinite(e.startedAt) && e.deadline === e.startedAt + HM_MS ? e : null;
+  }
+  function saveHm() { if (!state.hm) return; state.hm.resumeOnLoad = state.view === 'hmock'; state.storageWarning = !setLocal(HM_KEY, state.hm) || state.storageWarning; }
+  function hmResults() { var r = getLocal(HM_RESULT_KEY, {}); return r && typeof r === 'object' && !Array.isArray(r) ? r : {}; }
+  function startHm(n) {
+    var set = hmSets().filter(function (s) { return s.n === n; })[0]; if (!set) return;
+    if (state.hm && !window.confirm('進行中の本免模試を終わりにして、新しく始めますか？')) return;
+    if (state.hm) finishHm('restart');
+    var ids = shuffle(set.text.slice()).concat(shuffle(set.hazard.slice())), now = Date.now();
+    state.hm = { schemaVersion: 1, n: n, ids: ids, stamps: ids.map(hmStamp), answers: ids.map(function (id, i) { return i < HM_TEXT ? null : [null, null, null]; }), index: 0, startedAt: now, deadline: now + HM_MS };
+    if (!hmValid(state.hm)) { state.hm = null; showToast('模試の問題がそろっていません'); return; }
+    state.view = 'hmock'; saveHm(); render(); window.scrollTo(0, 0);
+  }
+  function finishHm(reason) {
+    var e = state.hm; if (!e) return;
+    var t = 0, h = 0; e.ids.forEach(function (id, i) { if (hmCorrect(e, i)) { if (i < HM_TEXT) t++; else h++; } });
+    var r = { schemaVersion: 1, n: e.n, date: todayDateString(), ids: e.ids, stamps: e.stamps, answers: e.answers, text: t, hazard: h, score: t + h * 2, reason: reason, durationSec: Math.max(0, Math.round((Math.min(Date.now(), e.deadline) - e.startedAt) / 1000)) };
+    var all = hmResults(); all[e.n] = r;
+    if (setLocal(HM_RESULT_KEY, all)) { try { localStorage.removeItem(HM_KEY); } catch (err) { state.storageWarning = true; } } else state.storageWarning = true;
+    state.hm = null; state.hmResult = r; state.hmOpen = null; state.hmFilter = r.score < 100;
+    if (state.view === 'hmock') { state.view = 'hmockResult'; render(); window.scrollTo(0, 0); } else if (state.view === 'hmockSetup') render();
+  }
+  function hmTime() { var s = Math.max(0, Math.ceil((state.hm.deadline - Date.now()) / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+  function hmTick() { if (!state.hm) return; if (Date.now() >= state.hm.deadline) { finishHm('timeout'); return; } var el = document.getElementById('hm-timer'); if (el) el.textContent = hmTime(); }
+  function hmAction(action, target) {
+    var i = Number(target.getAttribute('data-index')), n = Number(target.getAttribute('data-n'));
+    if (action === 'hm-setup') { goHome(); state.view = 'hmockSetup'; render(); window.scrollTo(0, 0); return; }
+    if (action === 'hm-start') { startHm(n); return; }
+    if (action === 'hm-result') { var r = hmResults()[n]; if (!hmValid(r)) { showToast('問題が新しくなったため、前回の結果は開けません'); return; } state.hmResult = r; state.hmOpen = null; state.hmFilter = r.score < 100; state.view = 'hmockResult'; render(); window.scrollTo(0, 0); return; }
+    if (action === 'hm-filter') { state.hmFilter = !state.hmFilter; state.hmOpen = null; render({ keepScroll: true }); return; }
+    if (action === 'hm-open') { state.hmOpen = state.hmOpen === i ? null : i; render({ keepScroll: true }); var row = appEl.querySelector('[data-action="hm-open"][data-index="' + i + '"]'); if (row && state.hmOpen === i) row.scrollIntoView({ block: 'start' }); return; }
+    if (!state.hm) return;
+    if (Date.now() >= state.hm.deadline) { finishHm('timeout'); return; }
+    var e = state.hm;
+    if (action === 'hm-resume') { state.view = 'hmock'; saveHm(); render(); window.scrollTo(0, 0); return; }
+    if (state.view !== 'hmock') return;
+    if (action === 'hm-answer' && e.index < HM_TEXT && (i === 0 || i === 1)) e.answers[e.index] = i;
+    if (action === 'hm-pick' && e.index >= HM_TEXT) e.answers[e.index][Number(target.getAttribute('data-k'))] = target.getAttribute('data-v') === '1';
+    if (action === 'hm-jump' && Number.isInteger(i) && i >= 0 && i < HM_ALL) { e.index = i; saveHm(); render(); window.scrollTo(0, 0); return; }
+    if (action === 'hm-finish') { var left = e.answers.filter(function (a, k) { return !hmAnswered(a, k); }).length; if (window.confirm((left ? '答えていない問題が' + left + '問あります。' : '') + '模試を終わりにして採点しますか？')) finishHm('manual'); return; }
+    saveHm(); render({ keepScroll: true });
+  }
+  function viewHmSetup() {
+    var res = hmResults();
+    var html = '<section class="panel"><h1>本免模試</h1><p>文章問題90問（1問1点）と、イラストの危険予測5問（1問2点）。50分・100点満点で、90点以上が合格の目安です。</p><p>危険予測は、1つの絵につき3つの質問があり、3つとも正しいときだけ2点です。</p><p>途中の正誤表示はなく、終わったあとに採点・復習します。答えていない問題は不正解として数えます。終わるまで答えを変更できます。</p><p>ホームへ戻ったり画面を閉じても、制限時間は進みます。</p><p class="settings-note">公式試験問題ではありません。試験範囲をすべて網羅した教材ではありません。</p>';
+    if (state.hm) html += '<button class="btn-pill btn-pill--wide" data-action="hm-resume">第' + state.hm.n + '回の続きへ（時間は進みます）</button>';
+    hmSets().forEach(function (s) { var r = res[s.n]; html += '<div class="hm-set"><h2>第' + s.n + '回</h2>' + (r ? '<p>前回 ' + r.score + '点（' + escapeHtml(r.date) + '）</p>' : '<p>まだ解いていません</p>') + '<button class="btn-pill btn-pill--wide" data-action="hm-start" data-n="' + s.n + '">第' + s.n + '回を始める（50分）</button>' + (r ? '<button class="text-link" data-action="hm-result" data-n="' + s.n + '">前回の結果と復習</button>' : '') + '</div>'; });
+    return html + '</section>';
+  }
+  function viewHm() {
+    var e = state.hm; if (!e) return viewHmSetup();
+    var i = e.index, hz = i >= HM_TEXT;
+    var html = '<section class="panel hm"><h1>本免模試 第' + e.n + '回</h1><p>残り <strong id="hm-timer">' + hmTime() + '</strong> ／ 回答済み ' + e.answers.filter(hmAnswered).length + '/95問</p><p class="question-number">第' + (i + 1) + '問 / 95' + (hz ? '（危険予測・2点）' : '') + '</p>';
+    if (!hz) {
+      var q = hmText(e.ids[i]);
+      html += '<p class="question-identity" aria-label="問題ID">問題ID：MCT:' + escapeHtml(q.id) + '</p><p class="question-text">' + furiganaHtml(q, 'question') + '</p><div class="mock-choices">';
+      q.choices.forEach(function (c, k) { var on = e.answers[i] === k; html += '<button class="btn-pill" data-action="hm-answer" data-index="' + k + '" aria-pressed="' + on + '" aria-label="' + escapeHtml(c) + (on ? ' 選択中' : 'を選択') + '"><span class="mock-choice-symbol" aria-hidden="true">' + escapeHtml(c) + '</span><span class="mock-choice-status" aria-hidden="true">選択中</span></button>'; });
+      html += '</div>';
+    } else {
+      var h = hazardScene(e.ids[i]);
+      html += '<p class="question-identity" aria-label="問題ID">問題ID：MCT:' + escapeHtml(h.id) + '</p><div class="hz"><div class="hz-im"><div class="hz-im-in"><img src="' + h.qImg + '" alt="" style="width:400px"></div></div><p class="hz-st">' + escapeHtml(h.st) + '</p>';
+      h.q.forEach(function (t, k) {
+        html += '<div class="hz-q"><b>(' + (k + 1) + ')</b> ' + escapeHtml(t) + '<div class="hz-c">';
+        [["○", true], ["✕", false]].forEach(function (c) { var on = e.answers[i][k] === c[1]; html += '<button class="hz-pick' + (on ? ' is-on' : '') + '" data-action="hm-pick" data-k="' + k + '" data-v="' + (c[1] ? 1 : 0) + '" aria-pressed="' + on + '">' + c[0] + '</button>'; });
+        html += '</div></div>';
+      });
+      html += '</div>';
+    }
+    html += '<div class="mock-navigation">' + (i > 0 ? '<button class="text-link" data-action="hm-jump" data-index="' + (i - 1) + '">前の問題</button>' : '') + (i < HM_ALL - 1 ? '<button class="btn-pill" data-action="hm-jump" data-index="' + (i + 1) + '">次の問題</button>' : '') + '</div><details><summary>問題一覧（回答済みは ✓、91〜95は危険予測）</summary><div class="mock-grid">';
+    e.answers.forEach(function (a, k) { var ok = hmAnswered(a, k); html += '<button data-action="hm-jump" data-index="' + k + '" aria-label="第' + (k + 1) + '問 ' + (ok ? '回答済み' : '未回答') + '"' + (k === i ? ' aria-current="step"' : '') + '>' + (k + 1) + (ok ? ' ✓' : '') + '</button>'; });
+    return html + '</div></details><button class="btn-pill mt-20" data-action="hm-finish">終わりにして採点</button></section>';
+  }
+  function hmReviewHtml(r, i) {
+    if (i >= HM_TEXT) { var h = hazardScene(r.ids[i]); return '<div class="hz hm-review-body"><img class="hm-q-img" src="' + h.qImg + '" alt="問題の絵"><p class="hz-st">' + escapeHtml(h.st) + '</p>' + h.q.map(function (t, k) { return '<p class="hm-q">(' + (k + 1) + ') ' + escapeHtml(t) + '</p>'; }).join('') + hazardAnswerHtml(h, r.answers[i]) + '</div></div>'; }
+    var q = hmText(r.ids[i]), a = r.answers[i];
+    return '<div class="hm-review-body"><p class="question-identity" aria-label="問題ID">問題ID：MCT:' + escapeHtml(q.id) + '</p><p class="question-text">' + furiganaHtml(q, 'question') + '</p><p>あなたの回答：' + (a === null ? '未回答' : q.choices[a]) + ' ／ 正解：' + q.choices[q.correct] + '</p><p class="explain-text">' + (q.reviewStatus === 'honmen-dev' ? furiganaHtml(q, 'explanation').split('\n【')[0] : furiganaHtml(q, 'explanation')) + '</p>' + figureHtml(q) + legalBasisHtml(q) + '</div>';
+  }
+  function viewHmResult() {
+    var r = state.hmResult; if (!r) return viewHmSetup();
+    var pass = r.score >= 90, blank = r.answers.filter(function (a, i) { return !hmAnswered(a, i); }).length, ch = {};
+    r.ids.slice(0, HM_TEXT).forEach(function (id, i) { var c = hmChapter(id); ch[c] = ch[c] || [0, 0]; ch[c][1]++; if (hmCorrect(r, i)) ch[c][0]++; });
+    var html = '<section class="panel hm"><h1>本免模試 第' + r.n + '回 結果</h1><p class="hm-score' + (pass ? ' is-ok' : '') + '"><strong>' + r.score + '</strong>点 / 100点</p><h2>' + (pass ? '合格の目安に到達' : '合格の目安まであと' + (90 - r.score) + '点') + '</h2><p>' + (r.reason === 'timeout' ? '制限時間になったため終了しました。' : '模試を終了しました。') + '90点以上が合格の目安です。</p>';
+    html += '<table class="hm-table"><tbody><tr><th>文章問題</th><td>' + r.text + ' / 90問</td><td>' + r.text + '点</td></tr><tr><th>危険予測</th><td>' + r.hazard + ' / 5問</td><td>' + r.hazard * 2 + '点</td></tr><tr><th>答えていない</th><td>' + blank + '問</td><td></td></tr></tbody></table><h2>文章問題の内訳</h2><table class="hm-table"><tbody>';
+    Object.keys(HM_CHAPTERS).forEach(function (c) { if (ch[c]) html += '<tr><th>' + HM_CHAPTERS[c] + '</th><td>' + ch[c][0] + ' / ' + ch[c][1] + '問</td></tr>'; });
+    var list = r.ids.map(function (id, i) { return i; }).filter(function (i) { return !state.hmFilter || !hmCorrect(r, i); });
+    html += '</tbody></table><h2>復習</h2><button class="btn-pill btn-pill--wide" data-action="hm-filter">' + (state.hmFilter ? '全部の問題を見る' : 'まちがえた問題だけ見る') + '</button>';
+    if (!list.length) html += '<p>まちがえた問題はありません。</p>';
+    list.forEach(function (i) { var ok = hmCorrect(r, i), open = state.hmOpen === i; html += '<div class="hm-row"><button class="hm-row-head" data-action="hm-open" data-index="' + i + '" aria-expanded="' + open + '"><span>第' + (i + 1) + '問' + (i >= HM_TEXT ? '（危険予測）' : '') + '</span><span class="' + (ok ? 'is-ok' : 'is-ng') + '">' + (ok ? '正解' : hmAnswered(r.answers[i], i) ? '不正解' : '未回答') + '</span></button>' + (open ? hmReviewHtml(r, i) : '') + '</div>'; });
+    return html + '<button class="btn-pill mt-20" data-action="hm-setup">本免模試の最初の画面へ</button></section>';
+  }
+
   // ---------- 開発用：問題を番号で表示（本人の要望 10/15。利用者のメニューには出さない） ----------
   // 設定の「ミチト v…」を3秒以内に5回押すと開発モードの切り替え。番号は ID（D-M080）でも元の番号（M7D-07-004）でもよく、「D-M264〜D-M308」のような範囲も使える。
   var DEV_KEY = 'michito_dev_mode';
@@ -3104,8 +3220,9 @@
   // 12/25 1.9.6：本免の危険予測6場面を確かめる版。確認の一覧をこの6場面だけにする（1.9.5 のアニメは 12/24 21:38 にあなたが OK）
   if (typeof HONMEN_HAZARD !== "undefined" && HONMEN_HAZARD.length) {
     var hzFix = {}; HONMEN_HAZARD.forEach(function (h) { if (animeScene(h.id)) hzFix[h.id] = "答え合わせの「解説アニメ」が動き、「声つきで見る」で動きと声が合う"; });   // 1.9.10：解説アニメの入った場面（動画は 12/27 にあなたが OK）
-    DEV_REVIEW.v = "1.9.10 危険予測の解説アニメ"; DEV_REVIEW.items = [["hist", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.10、その下が 1.9.9、1.9.8", null]];
+    DEV_REVIEW.v = "1.9.10 解説アニメと本免模試"; DEV_REVIEW.items = [["hist", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.10、その下が 1.9.9、1.9.8", null]];
     HONMEN_HAZARD.forEach(function (h) { if (!hzFix[h.id]) return; DEV_REVIEW.items.push(["hz-" + h.id, "【本免・危険予測】" + h.id + "：「解く」で答え合わせまで進む。" + hzFix[h.id], "@hz:" + h.id]); });
+    if (hmSets().length) hmSets().forEach(function (s) { DEV_REVIEW.items.push(["hm-" + s.n, "【本免模試】第" + s.n + "回：95問を解いて採点。点数・危険予測の2点・まちがえた問題の復習が合っている（途中で閉じても続きから解ける）", "@hmock"]); });
   }
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + (IS_ANDROID ? "and" : "a");
   var DEV_REVIEW_TAG = IS_ANDROID ? "【Android】" : "【iOS】"; // 12/25 あなたの依頼：確認のメールの題の最後に、iOS か Android かを付ける
@@ -3126,7 +3243,7 @@
     DEV_REVIEW.items.forEach(function (it) {
       var r = g[it[0]] || {};
       h += '<li class="dev-review-item' + (r.ok ? ' is-ok' : '') + '" data-rv="' + it[0] + '"><label class="dev-review-check"><input type="checkbox" data-rv-ok="' + it[0] + '"' + (r.ok ? ' checked' : '') + '><span>' + escapeHtml(it[1]) + '</span></label>' +
-        (it[2] && it[2].indexOf('@hz:') === 0 ? '<button class="text-link" data-action="dev-hazard" data-hz="' + it[2].slice(4) + '">解く</button>' : it[2] && it[2].indexOf('@honmen:') === 0 ? '<button class="text-link" data-action="dev-honmen" data-ch="' + it[2].slice(8) + '">解く（' + honmenDevPool(it[2].slice(8)).length + '問）</button>' : it[2] === '@pass' ? '<button class="text-link" data-action="dev-pass-preview">見る</button>' : it[2] === '@first' ? '<button class="text-link" data-action="dev-first-run">試す</button>' : it[2] === '@result' ? '<button class="text-link" data-action="dev-result-preview">見る</button>' : it[2] ? '<button class="text-link" data-action="dev-show" data-rv-key="' + it[0] + '" data-ids="' + it[2] + '">見る</button>' : '') +
+        (it[2] === '@hmock' ? '<button class="text-link" data-action="hm-setup">開く</button>' : it[2] && it[2].indexOf('@hz:') === 0 ? '<button class="text-link" data-action="dev-hazard" data-hz="' + it[2].slice(4) + '">解く</button>' : it[2] && it[2].indexOf('@honmen:') === 0 ? '<button class="text-link" data-action="dev-honmen" data-ch="' + it[2].slice(8) + '">解く（' + honmenDevPool(it[2].slice(8)).length + '問）</button>' : it[2] === '@pass' ? '<button class="text-link" data-action="dev-pass-preview">見る</button>' : it[2] === '@first' ? '<button class="text-link" data-action="dev-first-run">試す</button>' : it[2] === '@result' ? '<button class="text-link" data-action="dev-result-preview">見る</button>' : it[2] ? '<button class="text-link" data-action="dev-show" data-rv-key="' + it[0] + '" data-ids="' + it[2] + '">見る</button>' : '') +
         '<textarea class="dev-ids" rows="2" data-rv-note="' + it[0] + '" placeholder="指摘があれば">' + escapeHtml(r.note || '') + '</textarea></li>';
     });
     // 12/2 1.2.11：学習の通知の確かめ（端末のアプリだけ）
@@ -3289,8 +3406,8 @@
       return;
     }
     if(action==='open-support') {
-      saveProgress();saveMock();
-      var q=state.view==='mock'&&state.exam?state.exam.questions[state.exam.index]:state.view==='question'&&state.session?state.session.questions[state.session.currentIndex]:null;
+      saveProgress();saveMock();saveHm();
+      var q=state.view==='hmock'&&state.hm?{id:state.hm.ids[state.hm.index]}:state.view==='mock'&&state.exam?state.exam.questions[state.exam.index]:state.view==='question'&&state.session?state.session.questions[state.session.currentIndex]:null;
       window.MctSupport.setContext({appVersion:APP_VERSION,screen:state.view,questionId:q?q.id:''});
       state.view='support';render();return;
     }
@@ -3306,6 +3423,7 @@
       try { if (state.animeAudio) { state.animeAudio.pause(); if (state.animeAudioId) voiceBtns(state.animeAudioId, false); } state.animeAudio = new Audio("audio/anime/" + vid + ".m4a"); state.animeAudioId = vid; var au = state.animeAudio; au.addEventListener("ended", function () { if (state.animeAudio === au) voiceBtns(vid, false); }); au.addEventListener("error", function () { voiceBtns(vid, false); }); voiceBtns(vid, true); au.play().catch(function () { voiceBtns(vid, false); }); } catch (e) {}
       mountAnimes(); track("anime_voice", { id: vid }); return;
     }
+    if (action.indexOf("hm-") === 0) { hmAction(action, target); return; }
     if(action.indexOf("mock-")===0){mockAction(action,target);return;}
     if(action.indexOf("dev-")===0||action.indexOf("hz-")===0){devAction(action,target);return;}
     switch (action) {
@@ -3560,6 +3678,8 @@
     }
     state.exam=loadMock();
     if(state.exam && state.exam.resumeOnLoad){state.view="mock";state.session=null;}
+    state.hm = loadHm();
+    if (state.hm && state.hm.resumeOnLoad && state.view === "home") state.view = "hmock";
     var isFirstRun = state.view === "home" && !getLocal(GUIDE_KEY, false);
     var lastV = getLocal(LAST_VERSION_KEY, "");
     // 1.1 には版の記録が無いので、案内を見たことがある人（前から使っている人）は 1.1 からの更新とみなす
@@ -3570,10 +3690,11 @@
     checkStoreVersion();
     planReminders();
     mockTick();
-    if(typeof setInterval==='function')setInterval(mockTick,1000);
-    window.addEventListener("pagehide", function(){saveProgress();saveMock();});
+    hmTick();
+    if(typeof setInterval==='function')setInterval(function(){mockTick();hmTick();},1000);
+    window.addEventListener("pagehide", function(){saveProgress();saveMock();saveHm();});
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "hidden") {saveProgress();saveMock();} else mockTick();
+      if (document.visibilityState === "hidden") {saveProgress();saveMock();saveHm();} else {mockTick();hmTick();}
     });
     if (isFirstRun) {
       track("first_run_anime", {});
