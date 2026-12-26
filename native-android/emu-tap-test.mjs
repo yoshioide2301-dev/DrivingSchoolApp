@@ -149,7 +149,8 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     await tap('[data-action="mock-start"]'); await waitVisible('[data-action="mock-finish"]');
     page.once('dialog', d => d.accept()); // 「採点しますか？」に OK（端末の「戻る」の点検ではないので、ここだけ道具で答える）
     await tap('[data-action="mock-finish"]'); await sleep(1500);
-    await device.shell('wm size 1080x2280'); await device.shell('wm density 420');
+    // エミュレーターの画面（320×640）は2倍までしか広げられないので、606×1280・密度236 で Galaxy S10+ と同じ 411×868 にする
+    await device.shell('wm size 606x1280'); await device.shell('wm density 236');
     const bad = [], log = [];
     try {
       for (const f of ['0.85', '1.0', '1.1', '1.3', '2.0']) {
@@ -159,6 +160,7 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
         const r = await page.evaluate(() => { const c = [...document.querySelectorAll('.today-card')], b = c[c.length - 1].getBoundingClientRect().bottom, t = document.querySelector('.tabbar').getBoundingClientRect().top; return { over: Math.round(b - t), iw: innerWidth, ih: innerHeight, fit: document.documentElement.className, res: !!document.querySelector('[data-action="mock-result"]'), px: getComputedStyle(document.querySelector('.today-card .btn-pill')).fontSize, side: document.documentElement.scrollWidth > innerWidth + 1 }; });
         await shot('home-font-' + f);
         log.push(f + '：' + JSON.stringify(r));
+        if (Math.abs(r.iw - 411) > 3) { bad.push(f + '（画面の幅が ' + r.iw + ' で、Galaxy の 411 と違うので測れていない）'); continue; }
         if (r.over > 0 || r.side || !r.res) bad.push(f + '（はみ出し ' + r.over + 'px・横 ' + r.side + '・前回の結果 ' + r.res + '）');
       }
     } finally {
