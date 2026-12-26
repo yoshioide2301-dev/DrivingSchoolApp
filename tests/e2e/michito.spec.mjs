@@ -52,7 +52,10 @@ test('1 版の表示とアップデートの履歴が app.js の版と同じ', a
   await expect(page.locator('[data-action="dev-tap"]')).toHaveText('ミチト v' + version);
   await act(page, 'open-updates');
   // 12/25：ストアの掲載だけの変更（1.2.19 の画面写真など）はアプリの中に出さない。出す項目の無い版は版ごと出さない
-  await expect(page.locator('.update-entry').first()).toContainText('v1.2.18');
+  // 12/26：先頭に出るべき版は app.js の履歴から求める（iPhone に出す本体の変更がある、いちばん上の版）
+  const ctx = {}; vm.runInNewContext('this.u = ' + fs.readFileSync('app.js', 'utf8').replace(/\r\n/g, '\n').match(/var UPDATES = (\[[\s\S]*?\n  \]);/)[1], ctx);
+  const top = Array.from(ctx.u).find(u => u.items.some(it => it[1].some(x => typeof x === 'string' || (!x.store && (!x.os || x.os === 'ios')))));
+  await expect(page.locator('.update-entry').first()).toContainText('v' + top.v);
   await expect(page.locator('.update-entry', { hasText: '画面写真を見直しました' })).toHaveCount(0);
   await expect(page.locator('.update-entry', { hasText: '言語が「英語」' })).toHaveCount(0);
 });
