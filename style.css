@@ -2639,7 +2639,7 @@ a.btn-pill { text-decoration: none; }
 /* 1.2.18：模試のカードの旗の絵は拡大しない（カードが伸びても旗の位置と大きさは元のまま。上は空の色） */
 .today-card-scene .scene--goal{position:absolute;right:-92px;bottom:0;width:410px;height:100%;overflow:visible}
 
-/* 12/26 Android：端末の文字が大きくて収まらないときだけ、上から順に詰める（app.js の fitHome）。fit-2 は fit-1 に重ねて付く */
+/* 12/26 Android・iPhone 共通：ホームの3枚のカードが収まらないときだけ、上から順に詰める（app.js の fitHome）。fit-2 は fit-1 に重ねて付く */
 .fit-1 .home-header{margin-bottom:0}
 .fit-1 .home-hero{min-height:112px}
 .fit-1 .home-greeting{padding-top:12px;line-height:1.42}
