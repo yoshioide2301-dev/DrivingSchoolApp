@@ -32,7 +32,7 @@
   //   出す項目が1つも無い版は、版ごと出さない。App Store を Google Play に機械的に置き換えない。
   // 1.9.x は本免の開発版だけ。2.0.0 にするときに外す
   var UPDATES = [
-    { v: "1.9.10", date: "2026年12月", point: "本免の開発版です。仮免の 1.2.17〜1.2.20 の改善を、本免の開発版にも入れました。", items: [
+    { v: "1.9.10", date: "2026年12月", point: "本免の開発版です。危険予測の答え合わせに、動く解説アニメを入れました。仮免の 1.2.17〜1.2.20 の改善も入れました。", items: [
       ["その他", ["開発版の確認用です。ホームの一番下の3つのボタン、仮免模試のカードの余白とゴールの旗、ホームの3枚のカードの収まり方、アップデートの履歴の出し方を、仮免の版と同じにしました。"]]
     ] },
     { v: "1.9.9", date: "2026年12月", point: "本免の開発版です。危険予測の残り4場面を入れました（全部で10場面）。", items: [
@@ -711,6 +711,7 @@
       var right = h.a.map(function (a, k) { return hz.ans[k] === a.ok; }), allOk = right.every(Boolean);
       html += '<div class="hz-h"><span>答え合わせ</span><span>3問とも正解で2点</span></div>';
       html += '<div class="hz-score' + (allOk ? ' is-ok' : '') + '">' + (allOk ? '3問とも正解：2点' : '正解 ' + right.filter(Boolean).length + '／3問：0点') + '<small>本番の決まり：3つ全部正しくて2点（1つでもまちがうと0点）</small></div>';
+      if (animeScene(h.id)) html += '<div class="hz-anime"><div class="hz-t">解説アニメ</div>' + figureHtml(h) + '</div>';   // 12/27 静止画で解いてから、解答で動かす
       if (h.ex) html += '<div class="hz-ex">' + escapeHtml(h.ex) + '</div>';
       html += '<div class="hz-im"><div class="hz-im-in">' + h.aIm + '</div></div><div class="hz-p">';
       h.a.forEach(function (a, k) {
@@ -2049,6 +2050,7 @@
   var lastAnimeView = "";
   function mountAnimes() {
     animeRuns.forEach(function (r) { r.stop = true; }); animeRuns = [];
+    if (state.animeAudio && /^HZ-/.test(state.animeAudioId || "") && !appEl.querySelector('[data-anime="' + state.animeAudioId + '"]')) { state.animeAudio.pause(); state.animeAudio = null; }   // 12/27 危険予測の画面を離れたら声を止める（約30秒と長いため）
     [].slice.call(appEl.querySelectorAll("[data-anime]")).forEach(function (fig) {
       var sc = animeScene(fig.getAttribute("data-anime")), host = fig.querySelector(".anime-host"); if (!sc || !host) return;
       if (lastAnimeView !== sc.id) { lastAnimeView = sc.id; track("anime_view", { id: sc.id }); }  // 1.2.5 どのアニメ動画が見られているか（同じ問題の描き直しは数えない）
@@ -3101,8 +3103,8 @@
   }
   // 12/25 1.9.6：本免の危険予測6場面を確かめる版。確認の一覧をこの6場面だけにする（1.9.5 のアニメは 12/24 21:38 にあなたが OK）
   if (typeof HONMEN_HAZARD !== "undefined" && HONMEN_HAZARD.length) {
-    var hzFix = { "HZ-001": "停留所の路線バス。バスの陰から出てくる人・発進の合図・対向車が分かる", "HZ-003": "左側の工事と対向車。どこで待ち、どれだけはみ出してよいかが分かる", "HZ-004": "止まっている車と対向車。急に開くドア・右の合図が分かる", "HZ-005": "路側帯を歩く人と対向車。路側帯に車輪を入れてはいけないことが分かる" };   // 1.9.9：残りの4場面（ほかの6場面は 12/26 までにあなたが OK）
-    DEV_REVIEW.v = "1.9.9 危険予測の残り4場面"; DEV_REVIEW.items = [["hist", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.9、その下が 1.9.8、1.9.7", null]];
+    var hzFix = {}; HONMEN_HAZARD.forEach(function (h) { if (animeScene(h.id)) hzFix[h.id] = "答え合わせの「解説アニメ」が動き、「声つきで見る」で動きと声が合う"; });   // 1.9.10：解説アニメの入った場面（動画は 12/27 にあなたが OK）
+    DEV_REVIEW.v = "1.9.10 危険予測の解説アニメ"; DEV_REVIEW.items = [["hist", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.10、その下が 1.9.9、1.9.8", null]];
     HONMEN_HAZARD.forEach(function (h) { if (!hzFix[h.id]) return; DEV_REVIEW.items.push(["hz-" + h.id, "【本免・危険予測】" + h.id + "：「解く」で答え合わせまで進む。" + hzFix[h.id], "@hz:" + h.id]); });
   }
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + (IS_ANDROID ? "and" : "a");

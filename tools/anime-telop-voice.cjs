@@ -5,10 +5,11 @@
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 const OUT = path.join(__dirname, '..', 'audio', 'anime'), VV = 'http://127.0.0.1:50021', SPEAKER = 8, SPEED = 1.15, GAP = 0.25;
 const say = s => s.replace(/^[❶-❿]\s*/, '').replace(/\n/g, '、').replace(/（/g, '、').replace(/）/g, '').replace(/^×\s*/, 'バツ、')
-  .replace(/(\d+(?:\.\d+)?)m/g, '$1メートル').replace(/km\/h/g, 'キロ').replace(/＝/g, '、つまり').replace(/幅/g, 'ハバ').replace(/。$/, '');
+  .replace(/(\d+(?:\.\d+)?)m/g, '$1メートル').replace(/km\/h/g, 'キロ').replace(/＝/g, '、つまり').replace(/幅/g, 'ハバ').replace(/黄色/g, 'きいろ').replace(/全体が入れる/g, '全体がはいれる').replace(/。$/, '');
 (async () => {
   fs.mkdirSync(OUT, { recursive: true }); const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tv-'));
-  for (const f of process.argv.slice(2)) {
+  const YOMI = process.argv.includes('--yomi'); // 読みだけを出す（hz-check.py が使う。声も JSON も変えない）
+  for (const f of process.argv.slice(2).filter(x => x !== '--yomi')) {
     const sc = JSON.parse(fs.readFileSync(f, 'utf8')), A = sc.a, dur = A.dur;
     const items = (A.labels || []).map(l => ({ t: l.t, text: l.text }));
     if (A.band) items.push({ t: A.band.t, text: A.band.text });
@@ -17,12 +18,14 @@ const say = s => s.replace(/^[❶-❿]\s*/, '').replace(/\n/g, '、').replace(/�
     for (const [i, it] of items.entries()) {
       const text = say(it.text);
       const aq = await (await fetch(VV + '/audio_query?speaker=' + SPEAKER + '&text=' + encodeURIComponent(text), { method: 'POST' })).json();
+      if (YOMI) { console.log(JSON.stringify({ id: sc.id, text: it.text, kana: aq.accent_phrases.map(a => a.moras.map(m => m.text).join('')).join('/') })); continue; }
       aq.speedScale = SPEED; aq.outputSamplingRate = 44100; aq.prePhonemeLength = 0.05; aq.postPhonemeLength = 0.1;
       const r = await fetch(VV + '/synthesis?speaker=' + SPEAKER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(aq) });
       const wav = path.join(tmp, i + '.wav'); const buf = Buffer.from(await r.arrayBuffer()); fs.writeFileSync(wav, buf);
       const len = (buf.length - 44) / (44100 * 2);
       segs.push({ t: it.t, text, wav, len, kana: aq.accent_phrases.map(a => a.moras.map(m => m.text).join('')).join('/') });
     }
+    if (YOMI) continue;
     // 対応表：テロップの区切りごとに、場面の長さと声の長さの大きい方を再生の長さにする
     // 12/24 あなたの指摘（1.9.4 HP-25）：最初の約5秒は声がなく、もう一度押して無音になった→最初のテロップが2秒より後なら、その1秒前から始める
     const start = segs.length && segs[0].t > 2 ? +(segs[0].t - 1).toFixed(2) : 0;

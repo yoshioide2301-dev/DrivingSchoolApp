@@ -504,7 +504,7 @@ test('23 本免の危険予測：答え合わせまで本物のタップで進�
   const all = Array.from(c.h); expect(all.length).toBeGreaterThanOrEqual(10);
   for (const h of all) { expect(h.q.length).toBe(3); expect(h.a.length).toBe(3); expect(fs.existsSync(h.qImg)).toBe(true); expect(fs.existsSync(h.aIm.match(/src="([^"]+)"/)[1])).toBe(true); expect(h.topSvg).toContain('<svg'); }
   await dev(page);
-  const ids = await page.locator('[data-action="dev-hazard"]').evaluateAll(x => x.map(e => e.dataset.hz)); expect(ids.length).toBeGreaterThan(0);
+  const ids = await page.locator('[data-action="dev-hazard"]').evaluateAll(x => x.map(e => e.dataset.hz)); expect(ids.length).toBeGreaterThanOrEqual(9);
   for (const id of ids) {
     const h = all.find(x => x.id === id);
     await page.locator(`[data-hz="${id}"]`).first().tap();
@@ -515,6 +515,14 @@ test('23 本免の危険予測：答え合わせまで本物のタップで進�
       await expect(page.locator('.hz-score')).toContainText(miss ? '0点' : '3問とも正解：2点');
       await expect.poll(() => page.locator('.hz-im img').first().evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
       await expect(page.locator('.hz-top svg')).toBeVisible();
+      if (!miss) {   // 12/27 解説アニメ：動く・声のファイルがあり、「声つきで見る」で鳴り始める・画面を離れると止まる
+        const host = page.locator(`[data-anime="${id}"] .anime-host`); await expect(host.locator('svg')).toBeVisible();
+        const f0 = await host.innerHTML(); await expect.poll(async () => (await host.innerHTML()) !== f0).toBe(true);
+        expect(fs.existsSync(`audio/anime/${id}.m4a`)).toBe(true);
+        await page.evaluate(() => { const A = window.Audio; window.__au = []; window.Audio = function (s) { const a = new A(s); window.__au.push(a); a.__p = 0; const p = a.pause.bind(a); a.pause = () => { a.__p++; p(); }; return a; }; });
+        await page.locator('.anime-voice').tap(); expect(await page.evaluate(() => window.__au.at(-1).src)).toContain(`audio/anime/${id}.m4a`);
+        await page.locator('[data-action="hz-retry"]').tap(); expect(await page.evaluate(() => window.__au.at(-1).__p)).toBeGreaterThan(0); continue;
+      }
       if (!miss) await page.locator('[data-action="hz-retry"]').tap();
     }
     await page.locator('[data-action="dev-review-back"]').first().tap();
