@@ -2758,6 +2758,24 @@
 
   // ---------- レンダリング ----------
 
+
+  // 12/26 あなたの指摘（Galaxy S10+）：端末の文字の大きさ8段階のどれでも、ホームの3枚のカードが下のタブに隠れないようにする（Android だけ）。
+  // 収まらないときだけ、余白 → 景色 → 補足の文 の順に詰める（fit-1〜5）。題とボタンの文字は小さくしない（いちばん大きい段で題が折り返すときの fit-5 だけ、少し小さくして1行に）。
+  function fitHome() {
+    if (!IS_ANDROID) return;
+    var root = document.documentElement, k;
+    for (k = 1; k <= 5; k++) root.classList.remove("fit-" + k);
+    if (state.view !== "home") return;
+    var cards = appEl.querySelectorAll(".today-card"), tab = document.querySelector(".tabbar");
+    if (!cards.length || !tab) return;
+    var last = cards[cards.length - 1];
+    for (k = 1; k <= 5; k++) {
+      if (last.getBoundingClientRect().bottom + window.pageYOffset <= tab.getBoundingClientRect().top - 4) return;
+      root.classList.add("fit-" + k);
+    }
+  }
+  window.addEventListener("resize", fitHome);
+
   function render(options) {
     var html = "";
     if (state.view !== state._trackedView) { state._trackedView = state.view; track("screen", { name: String(state.view) }); }
@@ -2838,6 +2856,7 @@
     if (state.resumeNotice) html = '<p class="panel" role="status">' + escapeHtml(state.resumeNotice) + "</p>" + html;
     if (state.storageWarning) html = '<p class="panel" role="alert">学習の保存ができません。この画面を閉じると続きから再開できない可能性があります。</p>' + html;
     appEl.innerHTML = html;
+    fitHome();
     mountAnimes();
     if (!(options && options.keepScroll)) {
       window.scrollTo(0, 0);
@@ -2991,6 +3010,7 @@
     ["a-inset", "【余白】ホームの上下に余分な余白がなく、下のタブ（ホーム・問題・履歴・メモ）が Android の戻る・ホームのボタンのすぐ上にあるか", ""],
     ["a-mock", "【前回の模試結果】設定の一番下の開発用「ホームの「前回の模試結果」と「続きから再開」を表示する」を押してからホームに戻り、最初の画面で「前回の模試結果」が下のタブに隠れずに見えるか（文字の大きさを変えても。確かめたら同じボタンで元に戻す）", ""],
     ["a-share", "【仲間に教える】ホームの一番下の「ミチトを仲間に教える」を押すと「紹介の文とリンクを写しました」と出て、LINE などの入力欄に貼り付けると、紹介の文と入手ページのリンクが入るか（送らずに消してよい）", ""],
+    ["a-fit", "【ホームの文字の大きさ】端末の「文字サイズ」を1〜8段目のどれにしても、最初の画面で「仮免模試」と「前回の模試結果」が下のタブに隠れずに見え、文字の重なりや途中で切れる所が無いか", ""],
     ["a-review", "【応援する】ホームの一番下の「ミチトを応援する」で、Google Play の「ミチト開発」のページが開くか（エラーの画面にならないか。書かずに戻ってよい）", ""],
     ["a-hist", "【アップデートの履歴】設定の「アップデートの履歴」で、いちばん上が v1.2.18（v1.2.19 は出ない）で、どの版にも「App Store」「iPhone」「Apple」の言葉が出てこないか（1.2.16 も出ない）", ""],
     ["a-back", "【戻る】端末の戻る操作で、ホーム以外の画面は一つ前の画面に戻り、ホームではアプリが閉じるか", ""]

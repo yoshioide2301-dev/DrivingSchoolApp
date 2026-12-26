@@ -2638,3 +2638,28 @@ a.btn-pill { text-decoration: none; }
 .today-card .btn-pill{margin-top:8px}
 /* 1.2.18：模試のカードの旗の絵は拡大しない（カードが伸びても旗の位置と大きさは元のまま。上は空の色） */
 .today-card-scene .scene--goal{position:absolute;right:-92px;bottom:0;width:410px;height:100%;overflow:visible}
+
+/* 12/26 Android：端末の文字が大きくて収まらないときだけ、上から順に詰める（app.js の fitHome）。fit-2 は fit-1 に重ねて付く */
+.fit-1 .home-header{margin-bottom:0}
+.fit-1 .home-hero{min-height:112px}
+.fit-1 .home-greeting{padding-top:12px;line-height:1.42}
+.fit-1 .today-card{margin-top:6px}
+.fit-1 .today-card--more,.fit-1 .today-card.kp-entry{margin-top:10px}
+.fit-1 .today-card-body{padding-top:10px;padding-bottom:12px}
+.fit-1 .today-card-sub{margin-top:2px}
+.fit-1 .today-card .btn-pill{margin-top:6px;min-height:46px;padding-top:4px;padding-bottom:4px}
+.fit-2 .home-hero{min-height:0;padding-bottom:12px}
+.fit-2 .home-greeting{padding-top:8px;line-height:1.3}
+.fit-2 .today-card-body{padding-top:7px;padding-bottom:9px}
+.fit-2 .today-card-title{line-height:1.3}
+.fit-2 .today-card .btn-pill{min-height:44px;line-height:1.25}
+.fit-3 .today-card-sub{display:none}
+.fit-3 .home-greeting{font-size:calc(13px * var(--fs))}
+.fit-4 .home-greeting{font-size:calc(13px * var(--fs));padding-top:6px}
+.fit-4 .home-hero{padding-bottom:6px}
+.fit-4 .today-card-title{line-height:1.2}
+.fit-4 .today-card .btn-pill{margin-top:4px;padding-top:2px;padding-bottom:2px}
+.fit-4 .today-card .card-link{padding-top:4px;padding-bottom:12px;line-height:1.2}
+.fit-5 .home-greeting{font-size:calc(11px * var(--fs))}
+.fit-5 .today-card-title{font-size:calc(18px * var(--fs-head));letter-spacing:0;white-space:nowrap}
+.fit-5 .today-card .card-link{font-size:calc(12.4px * var(--fs));letter-spacing:0;white-space:nowrap}
