@@ -85,11 +85,25 @@ jobs:
           # 12/24 ミチトのアイコン（Capacitor の初期のアイコンを置き換える）
           for d in res/mipmap-*; do n=$(basename $d); mkdir -p android/app/src/main/res/$n && cp $d/* android/app/src/main/res/$n/; done
           ls android/app/src/main/res/mipmap-xxxhdpi
+          # 12/26 部品（Firebase・通知）が自動で足す権限を外す：広告ID（使わない）と、正確な時刻（使わない）。申告「広告IDを使わない」と中身を合わせる
+          python3 - <<'PYEOF'
+          f="android/app/src/main/AndroidManifest.xml"; s=open(f,encoding="utf-8").read()
+          if "xmlns:tools" not in s: s=s.replace("<manifest ","<manifest xmlns:tools=\"http://schemas.android.com/tools\" ",1)
+          P=["com.google.android.gms.permission.AD_ID","android.permission.ACCESS_ADSERVICES_AD_ID","android.permission.ACCESS_ADSERVICES_ATTRIBUTION","android.permission.SCHEDULE_EXACT_ALARM"]
+          s=s.replace("</application>","    <meta-data android:name=\"google_analytics_adid_collection_enabled\" android:value=\"false\" />\n    </application>",1)
+          s=s.replace("</manifest>","".join("    <uses-permission android:name=\"%s\" tools:node=\"remove\" />\n"%p for p in P)+"</manifest>",1)
+          open(f,"w",encoding="utf-8").write(s)
+          PYEOF
           # 正確な時刻の権限（SCHEDULE_EXACT_ALARM）を求めていないことを確かめる
-          ! grep -R "SCHEDULE_EXACT_ALARM\|USE_EXACT_ALARM" android/app/src/main/AndroidManifest.xml
+          ! grep -R "USE_EXACT_ALARM" android/app/src/main/AndroidManifest.xml
       - name: 組み立て（debug）
         working-directory: native-android/android
         run: ./gradlew --no-daemon assembleDebug
+      - name: 出来上がりの権限の点検（広告ID・正確な時刻が無い）
+        run: |
+          APK=$(ls android/app/build/outputs/apk/debug/*.apk)
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/aapt2 dump permissions "$APK" | tee perms.txt
+          if grep -E "AD_ID|ADSERVICES|EXACT_ALARM" perms.txt; then echo "外したはずの権限が残っている"; exit 1; fi
       - name: 16KB ページサイズの点検（.so の位置揃え）
         run: |
           APK=$(ls android/app/build/outputs/apk/debug/*.apk)

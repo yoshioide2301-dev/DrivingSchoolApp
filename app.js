@@ -127,6 +127,9 @@
   // Android A10（12/22）：Android のアプリの中では、ストアの名前とリンクを Google Play 用にする
   var IS_ANDROID = typeof window !== "undefined" && window.michitoPlatform === "android";
   var STORE_NAME = IS_ANDROID ? "Google Play" : "App Store";
+  // 12/26 Android の通知の案内に「iPhone」が残っていた（A20 の洗い出し）。iPhone の文は変えない
+  var NOTIFY_WHERE = IS_ANDROID ? "端末の「設定」で、ミチトの通知を許可" : "iPhone の「設定」→「通知」→「ミチト」で許可";
+  var THIS_DEVICE = IS_ANDROID ? "この端末" : "この iPhone";
   if (IS_ANDROID) { STORE_URL = "https://play.google.com/store/apps/details?id=" + (window.michitoAndroidPkg || "jp.zglab.michito"); REVIEW_URL = STORE_URL + "&showAllReviews=true"; }
   var REVIEW_LABEL = STORE_NAME + " で評価する"; // 12/22 あなたの方針：言葉は iPhone とそろえ、変えるときは両方を同時に（「ミチトを応援する…」は両方の次の版の候補）
   // 12/2 1.2.11：1時間ごとに選べる（5時〜23時）。以前の5つ（7・12・18・20・21時）もこの中に入る
@@ -870,7 +873,7 @@
   }
   function reminderAskHtml(data) {
     if (data.reminderAskDone === "on") return '<div class="retry-card retry-card--clear" data-testid="reminder-ask-done"><p class="retry-card-sub">毎日 ' + reminderTimeLabel() + ' にお知らせします。時刻の変更やお知らせを止めるのは、設定からいつでもできます。</p></div>';
-    if (data.reminderAskDone === "denied") return '<div class="retry-card" data-testid="reminder-ask-denied"><p class="retry-card-sub">通知が許可されていません。iPhone の「設定」→「通知」→「ミチト」で許可すると、お知らせが届きます。</p></div>';
+    if (data.reminderAskDone === "denied") return '<div class="retry-card" data-testid="reminder-ask-denied"><p class="retry-card-sub">通知が許可されていません。' + NOTIFY_WHERE + 'すると、お知らせが届きます。</p></div>';
     if (!data.askReminder) return '';
     return '<div class="retry-card" data-testid="reminder-ask"><span class="retry-card-title">毎日のお知らせ</span>' +
       '<p class="retry-card-sub">毎日 ' + reminderTimeLabel() + ' に、「今日の5問」のお知らせを送りましょうか？ その日にもう解いていれば、お知らせは出しません。</p>' +
@@ -2627,14 +2630,14 @@
     if (window.michitoNotify) {
       var rm = getLocal(REMINDER_KEY, null) || { on: false, time: "20:00" };
       html += '<section class="settings-group"><h2 class="settings-label" id="settings-reminder">学習の通知</h2>' +
-        '<p class="screen-lead screen-lead--left">選んだ時刻（3つまで選べます）に「今日の5問」をお知らせします。その日にもう学んだときは出しません（5問の途中で閉じた日は、続きができることをお知らせします）。通知はこの iPhone の中だけで作り、どこにも送りません。2週間アプリを開かないと、自然に止まります。</p>' +
+        '<p class="screen-lead screen-lead--left">選んだ時刻（3つまで選べます）に「今日の5問」をお知らせします。その日にもう学んだときは出しません（5問の途中で閉じた日は、続きができることをお知らせします）。通知は' + THIS_DEVICE + 'の中だけで作り、どこにも送りません。2週間アプリを開かないと、自然に止まります。</p>' +
         '<div class="option-grid reminder-hours" role="group" aria-labelledby="settings-reminder">';
       REMINDER_TIMES.forEach(function (t) {
         var on = reminderTimes(rm).indexOf(t) >= 0;
         html += '<button class="btn-pill' + (on ? '' : ' btn-pill--ghost') + '" data-action="reminder-time" data-time="' + t + '" aria-pressed="' + on + '">' + t.replace(/^0/, '') + '</button>';
       });
       html += '</div><button class="btn-pill' + (rm.on ? '' : ' btn-pill--ghost') + '" data-action="toggle-reminder" aria-pressed="' + !!rm.on + '">' + (rm.on ? 'オン（いまの設定）→ オフにする' : 'オフ（いまの設定）→ オンにする') + '</button>' +
-        (state.reminderMaxNote ? '<p class="settings-note" role="status">時刻は3つまで選べます。ほかの時刻にするときは、選んでいる時刻をもう一度押して外してください。</p>' : '') + (state.reminderDenied ? '<p class="settings-note" role="alert">通知が許可されていません。iPhone の「設定」→「通知」→「ミチト」で許可してください。</p>' : '') + '</section>';
+        (state.reminderMaxNote ? '<p class="settings-note" role="status">時刻は3つまで選べます。ほかの時刻にするときは、選んでいる時刻をもう一度押して外してください。</p>' : '') + (state.reminderDenied ? '<p class="settings-note" role="alert">通知が許可されていません。' + NOTIFY_WHERE + 'してください。</p>' : '') + '</section>';
     }
 
     html += '<section class="settings-group">';
