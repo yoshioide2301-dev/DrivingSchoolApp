@@ -141,6 +141,33 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     await shot('result-2');
     return (await visible('.screen--result')) ? true : '結果の画面まで進めない';
   });
+  // 12/26：端末の「文字サイズ」を変えても、最初の画面で仮免模試のカードが下のタブに隠れない（Galaxy S10+ と同じ画面の大きさで測る）
+  // 「前回の模試結果」は、模試を1回採点して出した状態で確かめる
+  await check('9b 端末の文字の大きさ5通りで、ホームの3枚のカードが下のタブに隠れない', async () => {
+    if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
+    await tap('[data-action="mock-open"]'); await waitVisible('[data-action="mock-start"]');
+    await tap('[data-action="mock-start"]'); await waitVisible('[data-action="mock-finish"]');
+    page.once('dialog', d => d.accept()); // 「採点しますか？」に OK（端末の「戻る」の点検ではないので、ここだけ道具で答える）
+    await tap('[data-action="mock-finish"]'); await sleep(1500);
+    await device.shell('wm size 1080x2280'); await device.shell('wm density 420');
+    const bad = [], log = [];
+    try {
+      for (const f of ['0.85', '1.0', '1.1', '1.3', '2.0']) {
+        await device.shell(`settings put system font_scale ${f}`);
+        await device.shell(`am force-stop ${PKG}`); await sleep(1500);
+        await launch(); await waitVisible('.today-card', 60000); await sleep(1500);
+        const r = await page.evaluate(() => { const c = [...document.querySelectorAll('.today-card')], b = c[c.length - 1].getBoundingClientRect().bottom, t = document.querySelector('.tabbar').getBoundingClientRect().top; return { over: Math.round(b - t), iw: innerWidth, ih: innerHeight, fit: document.documentElement.className, res: !!document.querySelector('[data-action="mock-result"]'), px: getComputedStyle(document.querySelector('.today-card .btn-pill')).fontSize, side: document.documentElement.scrollWidth > innerWidth + 1 }; });
+        await shot('home-font-' + f);
+        log.push(f + '：' + JSON.stringify(r));
+        if (r.over > 0 || r.side || !r.res) bad.push(f + '（はみ出し ' + r.over + 'px・横 ' + r.side + '・前回の結果 ' + r.res + '）');
+      }
+    } finally {
+      fs.writeFileSync(`${OUT}/home-font-scale.txt`, log.join('\n'));
+      await device.shell('settings put system font_scale 1.0'); await device.shell('wm size reset'); await device.shell('wm density reset');
+      await device.shell(`am force-stop ${PKG}`); await sleep(1500); await launch(); await waitVisible('[data-action="open-settings"]', 60000);
+    }
+    return bad.length ? bad.join(' / ') : true;
+  });
   await check('10 ホームで端末の「戻る」を押すとアプリが閉じる（落ちない）', async () => {
     if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
     await waitVisible('[data-action="open-settings"]');
