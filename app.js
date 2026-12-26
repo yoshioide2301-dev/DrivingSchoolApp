@@ -2775,6 +2775,10 @@
     }
   }
   window.addEventListener("resize", fitHome);
+  // 上下の余白（ノッチ・ナビゲーションバー）や文字の形が後から決まることがあるので、決まった後にも計算し直す
+  window.addEventListener("load", function () { fitHome(); setTimeout(fitHome, 400); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHome);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) fitHome(); });
 
   function render(options) {
     var html = "";
