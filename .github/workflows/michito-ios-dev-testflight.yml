@@ -50,6 +50,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: 取り込みの点検（仮免の一番新しい枝の変更が全部入っていなければ、ここで止める。12/26・ルールブック 27）
+        working-directory: .
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/sync-guard.mjs
+      - name: 版数の点検（APP_VERSION・履歴の先頭・組み立ての版数がそろっていなければ、ここで止める）
+        working-directory: .
+        run: node .github/scripts/version-guard.mjs
 
       - name: Verify default Xcode is 26 or later
         run: |
