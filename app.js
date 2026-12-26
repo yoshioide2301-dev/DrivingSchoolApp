@@ -2763,12 +2763,12 @@
   // 収まらないときだけ、余白 → 景色 → 補足の文 の順に詰める（fit-1〜5）。題とボタンの文字は小さくしない（いちばん大きい段で題が折り返すときの fit-5 だけ、少し小さくして1行に）。
   function fitHome() {
     var root = document.documentElement, k;
-    for (k = 1; k <= 5; k++) root.classList.remove("fit-" + k);
+    for (k = 1; k <= 6; k++) root.classList.remove("fit-" + k);
     if (state.view !== "home") return;
     var cards = appEl.querySelectorAll(".today-card"), tab = document.querySelector(".tabbar");
     if (!cards.length || !tab) return;
     var last = cards[cards.length - 1];
-    for (k = 1; k <= 5; k++) {
+    for (k = 1; k <= 6; k++) {
       if (last.getBoundingClientRect().bottom + window.pageYOffset <= tab.getBoundingClientRect().top - 4) return;
       root.classList.add("fit-" + k);
     }
