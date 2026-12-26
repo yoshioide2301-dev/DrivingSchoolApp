@@ -428,6 +428,9 @@ test('21 本免の開発版：1問ずつ確認（本番の流れで解くと本�
   const kari = new Set(Array.from(kc.q).filter(q => q.reviewStatus === 'reviewed').map(q => q.id)), hid = new Set(honmen.map(q => q.id));
   expect(new Set(slots.map(x => x.slot)).size).toBe(180); expect(new Set(slots.map(x => x.id)).size).toBe(180);
   expect(slots.filter(x => !(x.id.startsWith('D-') ? kari : hid).has(x.id))).toEqual([]);
+  // 12/26：確認の一覧は危険予測がある間そちらに替わる（1.9.6〜）。文章問題の流れはここで確かめ続けるので、このテストだけ危険予測を空にして開き直す。危険予測は 23 で確かめる
+  await page.route('**/questions/honmen-hazard.js*', r => r.fulfill({ contentType: 'text/javascript', body: 'var HONMEN_HAZARD = [];' }));
+  await page.reload();
   await settings(page);
   await expect(page.locator('[data-action="dev-honmen"]')).toHaveCount(0);
   await dev(page);
@@ -493,4 +496,27 @@ test('22 評価のボタン：5問の終わり（正答率で選ばない・2日
   expect(z[1]).toBeGreaterThan(z[0]);
   await buttonsReadable(page); await page.screenshot({ path: 'test-results/review-pass.png' });
   await page.locator('[data-action="exam-pass-close"]').tap(); await expect(page.locator('.home-hero')).toBeVisible();
+});
+
+// 12/26 本免の危険予測：確認の一覧から「解く」→ 3問に答える → 答え合わせ（全部正解で2点、1つでもまちがうと0点）。10場面とも絵と真上の図が出る
+test('23 本免の危険予測：答え合わせまで本物のタップで進み、点数・絵・真上の図が出る', async ({ page }) => {
+  const c = {}; vm.runInNewContext(fs.readFileSync('questions/honmen-hazard.js', 'utf8') + ';this.h=HONMEN_HAZARD', c);
+  const all = Array.from(c.h); expect(all.length).toBeGreaterThanOrEqual(10);
+  for (const h of all) { expect(h.q.length).toBe(3); expect(h.a.length).toBe(3); expect(fs.existsSync(h.qImg)).toBe(true); expect(fs.existsSync(h.aIm.match(/src="([^"]+)"/)[1])).toBe(true); expect(h.topSvg).toContain('<svg'); }
+  await dev(page);
+  const ids = await page.locator('[data-action="dev-hazard"]').evaluateAll(x => x.map(e => e.dataset.hz)); expect(ids.length).toBeGreaterThan(0);
+  for (const id of ids) {
+    const h = all.find(x => x.id === id);
+    await page.locator(`[data-hz="${id}"]`).first().tap();
+    await expect(page.locator('[data-action="hz-check"]')).toBeDisabled();
+    for (const miss of [false, true]) {
+      for (let k = 0; k < 3; k++) await page.locator(`[data-action="hz-pick"][data-k="${k}"][data-v="${(miss && k === 0 ? !h.a[k].ok : h.a[k].ok) ? 1 : 0}"]`).tap();
+      await page.locator('[data-action="hz-check"]').tap();
+      await expect(page.locator('.hz-score')).toContainText(miss ? '0点' : '3問とも正解：2点');
+      await expect.poll(() => page.locator('.hz-im img').first().evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
+      await expect(page.locator('.hz-top svg')).toBeVisible();
+      if (!miss) await page.locator('[data-action="hz-retry"]').tap();
+    }
+    await page.locator('[data-action="dev-review-back"]').first().tap();
+  }
 });
