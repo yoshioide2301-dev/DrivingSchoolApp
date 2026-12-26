@@ -176,7 +176,7 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     await device.shell('input keyevent 4'); await sleep(2500);
     const focus = await device.shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"');
     const crash = await device.shell('logcat -d -b crash');
-    if (/FATAL EXCEPTION/.test(crash.toString())) return 'アプリが落ちた（logcat の crash に記録あり）';
+    if (new RegExp("Process: " + PKG.replace(/\./g, "\\.") + "[,\\s]").test(crash.toString())) return 'アプリが落ちた（logcat の crash に記録あり）';
     return !focus.toString().includes(PKG) ? true : 'アプリが閉じずに前に残っている';
   });
   await check('11 画面の中のエラーが 0 件', async () => errors.length === 0 ? true : errors.slice(0, 5).join(' / '));
