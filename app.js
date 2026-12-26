@@ -25,10 +25,13 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.9.8"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
+  var APP_VERSION = "1.9.9"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   // 1.9.x は本免の開発版だけ。2.0.0 にするときに外す
   var UPDATES = [
+    { v: "1.9.9", date: "2026年12月", point: "本免の開発版です。危険予測の残り4場面を入れました（全部で10場面）。", items: [
+      ["その他", ["開発版の確認用です。設定の一番下の「この版の確認」から、危険予測の4場面（HZ-001・003・004・005）を解けます。本番の流れにはまだ出しません。"]]
+    ] },
     { v: "1.9.8", date: "2026年12月", point: "本免の開発版です。危険予測の2場面の絵を、さらに見やすくしました。", items: [
       ["その他", ["開発版の確認用です。HZ-010 は、対向車が自転車を追い越そうとしてはみ出してくる絵にしました（答えの絵と、真上から見た図）。HZ-002 は、真上から見た図の二輪車を、人が乗った形で描きました。"]]
     ] },
@@ -673,7 +676,7 @@
       var right = h.a.map(function (a, k) { return hz.ans[k] === a.ok; }), allOk = right.every(Boolean);
       html += '<div class="hz-h"><span>答え合わせ</span><span>3問とも正解で2点</span></div>';
       html += '<div class="hz-score' + (allOk ? ' is-ok' : '') + '">' + (allOk ? '3問とも正解：2点' : '正解 ' + right.filter(Boolean).length + '／3問：0点') + '<small>本番の決まり：3つ全部正しくて2点（1つでもまちがうと0点）</small></div>';
-      html += '<div class="hz-ex">' + escapeHtml(h.ex) + '</div>';
+      if (h.ex) html += '<div class="hz-ex">' + escapeHtml(h.ex) + '</div>';
       html += '<div class="hz-im"><div class="hz-im-in">' + h.aIm + '</div></div><div class="hz-p">';
       h.a.forEach(function (a, k) {
         html += '<div class="hz-q">' + (a.n ? '<span class="hz-n">' + escapeHtml(a.n) + '</span>' : '') + '<span class="hz-a' + (a.ok ? '' : ' x') + '">' + (a.ok ? '○' : '✕') + '</span>' + escapeHtml(a.t) +
@@ -3024,8 +3027,8 @@
   }
   // 12/25 1.9.6：本免の危険予測6場面を確かめる版。確認の一覧をこの6場面だけにする（1.9.5 のアニメは 12/24 21:38 にあなたが OK）
   if (typeof HONMEN_HAZARD !== "undefined" && HONMEN_HAZARD.length) {
-    var hzFix = { "HZ-002": "真上の図で、①の二輪車がバイクに見える・通り道が上から下へまっすぐ・②の直進してくる車が描いてある", "HZ-010": "真上の図で、③の対向車が半分ほど黄色い線をはみ出し、理由が自転車の追越しだと分かる。答えの絵の右側の自転車が、自転車に見える" };   // 1.9.7・1.9.8：直した2場面だけ（ほかの4場面は 12/25 にあなたが OK）
-    DEV_REVIEW.v = "1.9.8 危険予測の図 2場面"; DEV_REVIEW.items = [["hist", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.8、その下が 1.9.7、1.9.6", null]];
+    var hzFix = { "HZ-001": "停留所の路線バス。バスの陰から出てくる人・発進の合図・対向車が分かる", "HZ-003": "左側の工事と対向車。どこで待ち、どれだけはみ出してよいかが分かる", "HZ-004": "止まっている車と対向車。急に開くドア・右の合図が分かる", "HZ-005": "路側帯を歩く人と対向車。路側帯に車輪を入れてはいけないことが分かる" };   // 1.9.9：残りの4場面（ほかの6場面は 12/26 までにあなたが OK）
+    DEV_REVIEW.v = "1.9.9 危険予測の残り4場面"; DEV_REVIEW.items = [["hist", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.9、その下が 1.9.8、1.9.7", null]];
     HONMEN_HAZARD.forEach(function (h) { if (!hzFix[h.id]) return; DEV_REVIEW.items.push(["hz-" + h.id, "【本免・危険予測】" + h.id + "：「解く」で答え合わせまで進む。" + hzFix[h.id], "@hz:" + h.id]); });
   }
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";

@@ -4,7 +4,7 @@
 import json, os, re, shutil, sys, html
 REPO = os.path.expandvars(r'%LOCALAPPDATA%\AI-Strategy\Commander\repo')
 P = os.path.join(REPO, 'plans', 'hazard-proto-20261212')
-IDS = ['HZ-002', 'HZ-006', 'HZ-007', 'HZ-008', 'HZ-009', 'HZ-010']
+IDS = ['HZ-001', 'HZ-002', 'HZ-003', 'HZ-004', 'HZ-005', 'HZ-006', 'HZ-007', 'HZ-008', 'HZ-009', 'HZ-010']
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 os.makedirs(os.path.join(ROOT, 'images', 'hazard'), exist_ok=True)
 txt = lambda s: html.unescape(re.sub(r'<[^>]+>', '', s)).strip()
@@ -14,7 +14,7 @@ for i in IDS:
     qpart, apart = s.split('<span>答え合わせ</span>', 1)
     st = txt(re.search(r'<p class="st">(.*?)</p>', qpart, re.S).group(1))
     qs = [txt(x) for x in re.findall(r'<b>\(\d\)</b>(.*?)<div class="c">', qpart, re.S)]
-    ex = txt(re.search(r'color:#B45309[^>]*>(.*?)</div>', apart, re.S).group(1))
+    exm = re.search(r'color:#B45309[^>]*>(.*?)</div>', apart, re.S); ex = txt(exm.group(1)) if exm else ''   # HZ-001・003〜005 の確認ページには絵の上の注記がない
     im = re.search(r'<div class="im">(.*?)</div>\s*<div class="p">', apart, re.S).group(1)
     pbody = apart.split('<div class="p">', 1)[1]
     blocks = re.findall(r'<div class="q">(.*?)</div>(?=\s*<div class="q">|\s*<div class="t">)', pbody, re.S)
