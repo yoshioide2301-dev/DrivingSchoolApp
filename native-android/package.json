@@ -1,0 +1,22 @@
+{
+  "name": "michito-android",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ミチト Android（A5 組み立ての土台、12/21）。中身は native-ios と同じ Web を包む。PC に Java が無いので、組み立ては GitHub Actions（michito-android-build.yml）で行う",
+  "dependencies": {
+    "@capacitor-community/in-app-review": "^8.0.0",
+    "@capacitor-firebase/analytics": "^8.6.0",
+    "@capacitor-firebase/crashlytics": "^8.6.0",
+    "@capacitor-firebase/performance": "^8.6.0",
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/app": "^8.1.3",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/preferences": "^8.0.0",
+    "firebase": "^12.19.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0",
+    "esbuild": "^0.25.0"
+  }
+}

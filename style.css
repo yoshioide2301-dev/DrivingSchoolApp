@@ -83,10 +83,11 @@
   --shadow-cta: 0 8px 18px rgba(10, 143, 154, 0.3);
 
   --gutter: 20px;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
+  /* Android A7（12/22）：Capacitor の SystemBars（insetsHandling css）が入れる値を先に使う。古い WebView では env() が 0 になるため */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
   --pad-left: max(var(--gutter), var(--safe-left));
   --pad-right: max(var(--gutter), var(--safe-right));
   --tabbar-h: 62px;
@@ -2659,3 +2660,40 @@ a.btn-pill { text-decoration: none; }
 .hz-t{font-weight:800;font-size:16px;margin:4px 0 6px}
 .hz-top svg{width:100%;height:auto;display:block;border-radius:12px}
 .hz .btn-pill{margin-top:12px}
+
+
+/* 1.2.18（12/21 あなたの OK・GPT 94・Gemini 70）：ホームの一番下の3つのボタン（設定の btn-pill--ghost と同じ形） */
+.home-foot{display:flex;flex-direction:column;gap:10px;width:min(100%,calc(290px * var(--fs)));margin:28px auto 8px}
+.home-foot .text-link{margin:0;width:100%;min-height:48px;padding:10px 20px;border:1.5px solid var(--teal);border-radius:999px;background:var(--surface);color:var(--teal-text);font-size:calc(15px * var(--fs));font-weight:700;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;box-sizing:border-box}
+.home-foot .text-link:active{transform:scale(.98)}
+
+/* 1.2.18（12/22 あなたの指摘）：カードの下のリンク（続きから再開・前回の模試結果）は今の場所のまま、上下の空きだけ詰める。押せる高さ44は保ち、下の余白に重ねる。最初の画面で「前回の模試結果」がタブに隠れないように */
+.today-card .card-link{margin:0 0 -12px}
+.today-card .btn-pill{margin-top:8px}
+/* 1.2.18：模試のカードの旗の絵は拡大しない（カードが伸びても旗の位置と大きさは元のまま。上は空の色） */
+.today-card-scene .scene--goal{position:absolute;right:-92px;bottom:0;width:410px;height:100%;overflow:visible}
+
+/* 12/26 Android・iPhone 共通：ホームの3枚のカードが収まらないときだけ、上から順に詰める（app.js の fitHome）。fit-2 は fit-1 に重ねて付く */
+.fit-1 .home-header{margin-bottom:0}
+.fit-1 .home-hero{min-height:112px}
+.fit-1 .home-greeting{padding-top:12px;line-height:1.42}
+.fit-1 .today-card{margin-top:6px}
+.fit-1 .today-card--more,.fit-1 .today-card.kp-entry{margin-top:10px}
+.fit-1 .today-card-body{padding-top:10px;padding-bottom:12px}
+.fit-1 .today-card-sub{margin-top:2px}
+.fit-1 .today-card .btn-pill{margin-top:6px;min-height:46px;padding-top:4px;padding-bottom:4px}
+.fit-2 .home-hero{min-height:0;padding-bottom:12px}
+.fit-2 .home-greeting{padding-top:8px;line-height:1.3}
+.fit-2 .today-card-body{padding-top:7px;padding-bottom:9px}
+.fit-2 .today-card-title{line-height:1.3}
+.fit-2 .today-card .btn-pill{min-height:44px;line-height:1.25}
+.fit-3 .today-card-sub{display:none}
+.fit-3 .home-greeting{font-size:calc(13px * var(--fs))}
+.fit-4 .home-greeting{font-size:calc(13px * var(--fs));padding-top:6px}
+.fit-4 .home-hero{padding-bottom:6px}
+.fit-4 .today-card-title{line-height:1.2}
+.fit-4 .today-card .btn-pill{margin-top:4px;padding-top:2px;padding-bottom:2px}
+.fit-4 .today-card .card-link{padding-top:4px;padding-bottom:12px;line-height:1.2}
+.fit-5 .home-greeting{font-size:calc(11px * var(--fs))}
+.fit-5 .today-card-title{font-size:calc(18px * var(--fs-head));letter-spacing:0;white-space:nowrap}
+.fit-5 .today-card .card-link{font-size:calc(12.4px * var(--fs));letter-spacing:0;white-space:nowrap}

@@ -25,10 +25,16 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.9.9"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
+  var APP_VERSION = "1.9.10"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
+  // 12/25 あなたの OK（GPT 依頼351・Gemini の案）：項目ごとに対象の印を付け、アプリの中では今の端末に当てはまる本体の変更だけを出す。
+  //   文字列＝共通の本体の変更／{ t: 文, os: "ios" か "android" }＝その端末だけ／{ t: 文, store: true }＝ストアの掲載だけ（アプリの中には出さない）。
+  //   出す項目が1つも無い版は、版ごと出さない。App Store を Google Play に機械的に置き換えない。
   // 1.9.x は本免の開発版だけ。2.0.0 にするときに外す
   var UPDATES = [
+    { v: "1.9.10", date: "2026年12月", point: "本免の開発版です。仮免の 1.2.17〜1.2.20 の改善を、本免の開発版にも入れました。", items: [
+      ["その他", ["開発版の確認用です。ホームの一番下の3つのボタン、仮免模試のカードの余白とゴールの旗、ホームの3枚のカードの収まり方、アップデートの履歴の出し方を、仮免の版と同じにしました。"]]
+    ] },
     { v: "1.9.9", date: "2026年12月", point: "本免の開発版です。危険予測の残り4場面を入れました（全部で10場面）。", items: [
       ["その他", ["開発版の確認用です。設定の一番下の「この版の確認」から、危険予測の4場面（HZ-001・003・004・005）を解けます。本番の流れにはまだ出しません。"]]
     ] },
@@ -56,8 +62,19 @@
     { v: "1.9.1", date: "2026年12月", point: "本免の開発版です。本免の文章問題180問（模試2回分）を入れました。", items: [
       ["その他", ["開発版の確認用です。新しい125問と、確認が済んでいる試しの26問を、設定の確認の一覧から解けます。残りの枠は、確認済みの仮免の問題を使います。"]]
     ] },
+    { v: "1.2.19", date: "2026年12月", point: "App Store の紹介ページを見直しました。", items: [
+      ["改善", [{ t: "App Store の紹介ページの画面写真を見直しました。アプリの使い方は 1.2.18 と同じです。", store: true }]]
+    ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
+    { v: "1.2.18", date: "2026年12月", point: "ホームの一番下から、ミチトを友だちに教えられるようになりました。", items: [
+      ["新機能", ["ホームの一番下に「ミチトを仲間に教える」を置きました。LINE などで、ミチトを入手するページを送れます。", { t: "ホームの一番下に「ミチトを応援する」を置きました。ストアで評価やレビューができます。", os: "ios" /* Android は Galaxy で開くのを確かめてから os を外して共通に */ }]],
+      ["改善", ["ホームのカードの余白を少し詰め、「前回の模試結果」が最初の画面で見えるようにしました。"]],
+      ["不具合修正", ["仮免模試のカードの背景で、ゴールの旗が見えないことがあったのを直しました。"]]
+    ] },
+    { v: "1.2.17", date: "2026年12月", point: "解説のアニメ動画の声と、漢字のふりがなを見直しました。", items: [
+      ["改善", ["解説のアニメ動画の声と、問題・解説の漢字のふりがなを、いまの文に合わせて見直しました。"]]
+    ] },
     { v: "1.2.16", date: "2026年12月", point: "「App Store で評価する」を、見つけやすい場所にも置きました。", items: [
-      ["改善", ["これまで設定の下の方にあった「App Store で評価する」を、5問が終わった画面と、仮免の学科の合格をお祝いする画面にも置きました。「ここが分かりにくい」「これが役に立った」の一言が、次の改良のいちばんの手がかりになります"]]
+      ["改善", [{ t: "これまで設定の下の方にあった「App Store で評価する」を、5問が終わった画面と、仮免の学科の合格をお祝いする画面にも置きました。「ここが分かりにくい」「これが役に立った」の一言が、次の改良のいちばんの手がかりになります", os: "ios" }]]
     ] },
     { v: "1.2.15", date: "2026年12月", point: "横断歩道の問題に、車のかげから人が渡ってくる場面のアニメ動画を加えました。", items: [
       ["改善", ["止まっている車の横にある横断歩道の問題で、「徐行だけ」のときと「一時停止」したときの違いを、二つのアニメ動画で見比べられるようにしました。"]]
@@ -82,7 +99,7 @@
     ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
     { v: "1.2.9", date: "2026年12月", point: "一時停止の交差点の図が、動いて分かるようになりました。", items: [
       ["改善", ["一時停止の標識がある交差点の問題で、左右から来る車と、止まってから発進するまでの流れが、図の中で動いて分かるようにしました", "その図の「止まれ」の標識を、実物と同じ逆三角の形に直しました"]],
-      ["その他", ["App Store の紹介の画像と動画を新しくしました"]]
+      ["その他", [{ t: "App Store の紹介の画像と動画を新しくしました", store: true }]]
     ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
     { v: "1.2.8", date: "2026年12月", point: "アニメ動画で学べる問題が85問に増えました。", items: [
       ["新機能", ["免許の種類や受けられる年齢、仮免許の有効期間、最高速度など、決まりや数字を覚える問題25問の解説に、要点が順に出るアニメ動画を足しました", "通行止め・駐車禁止・高さ制限などの標識や道路標示の問題9問と、歩行者用の信号の問題1問の解説にも、標識・道路標示・信号の絵と要点が出るアニメ動画を足しました", "どちらも「声つきで見る」で、解説の最初の文を声で聞けます"]]
@@ -103,23 +120,23 @@
       ["改善", ["これまでの図の線をなめらかにし、文字は道路の外の白い札にまとめて見やすくしました。自分の車には「あなた」と表示します", "横断歩道の手前の追抜きの問題の解説に、根拠の条文（道路交通法 第38条第3項）を足しました", "結果の画面の「使い心地を伝える」を見つけやすくしました"]]
     ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
     { v: "1.2.3", date: "2026年11月", point: "毎日の積み重ねが、目に見えるようになりました。", items: [
-      ["新機能", ["ホームに「続けて学んだ日数」を表示します。忙しくて1日空いても大丈夫です。責めたりせず、また今日から一緒に数えます", "設定に「App Store で評価する」を追加しました。「ここが分かりにくい」「これが役に立った」の一言が、次の改良のいちばんの手がかりになります"]],
+      ["新機能", ["ホームに「続けて学んだ日数」を表示します。忙しくて1日空いても大丈夫です。責めたりせず、また今日から一緒に数えます", { t: "設定に「App Store で評価する」を追加しました。「ここが分かりにくい」「これが役に立った」の一言が、次の改良のいちばんの手がかりになります", os: "ios" }]],
       ["改善", ["電車を降りるときや急な用事で、5問の途中でアプリを閉じた日は、お知らせで「3問目から続きができます」のようにお伝えします。お知らせの数は増えません", "お知らせを見ただけで用件が分かるよう、題を「今日の5問」にし、時刻に合わせて「おはようございます」「こんにちは」「こんばんは」とごあいさつするようにしました"]],
       ["ご存じですか", ["5問や模試の途中でアプリを閉じても、次に開くと、答えた問題や解説も含めて続きから始まります"]]
     ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
     { v: "1.2.2", date: "2026年11月", point: "毎日少しずつ続けやすく、問題もより今の決まりに合わせました。", items: [
       ["新機能", ["「学習の通知」を追加しました。5問を解き終えたときに、毎日のお知らせを受け取るかをお聞きします（設定で時刻の変更やオフにもできます）"]],
       ["改善", ["マイナ免許証（免許の情報を記録したマイナンバーカード）に合わせて、免許証の問題の解説を直しました", "常識だけで解ける4問を、仮免の人に役立つ4問に入れ替えました（500問のまま）"]],
-      ["その他", ["模試を終えたとき、App Store の評価をお願いすることがあります（Apple の仕組みで、表示の回数は限られます）"]]
+      ["その他", [{ t: "模試を終えたとき、App Store の評価をお願いすることがあります（Apple の仕組みで、表示の回数は限られます）", os: "ios" }]]
     ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
     { v: "1.2.1", date: "2026年11月", point: "使われ方を知り、まちがいの多い問題から手直しするための準備です。", items: [
       ["新機能", ["設定に「利用状況の集計」を追加しました（送らない設定にもできます）"]],
       ["その他", ["アプリが止まったときの記録を受け取り、不具合を早く直せるようにしました", "問題文・選んだ答え・メモは送りません"]]
     ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
     { v: "1.2", date: "2026年11月", point: "使い方とアプリの改善を、目に見える形でお届けします。", items: [
-      ["新機能", ["設定に「アップデートの履歴」を追加しました", "新しい版が出たら、ホームでお知らせします"]],
-      ["改善", ["まちがえやすい問題の図を増やしました（左折可の標示）", "App Store の名前と画面の説明を分かりやすくしました"]],
-      ["不具合修正", ["アンケートの「今日の10問」の表記を「今日の5問」に直しました", "App Store で言語が「英語」と表示される点を直しました"]]
+      ["新機能", ["設定に「アップデートの履歴」を追加しました", { t: "新しい版が出たら、ホームでお知らせします", os: "ios" }]],
+      ["改善", ["まちがえやすい問題の図を増やしました（左折可の標示）", { t: "App Store の名前と画面の説明を分かりやすくしました", store: true }]],
+      ["不具合修正", ["アンケートの「今日の10問」の表記を「今日の5問」に直しました", { t: "App Store で言語が「英語」と表示される点を直しました", store: true }]]
     ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
     { v: "1.1", date: "2026年10月23日", point: "500問と標識の学びで、苦手な範囲を少しずつ確かめられます。", items: [
       ["改善", ["仮免の問題を500問に増やしました", "学びたい範囲を選んで5問ずつ解けます", "範囲ごとの理解度を見られます", "標識の一覧と覚え方を確かめられます", "問題と解説にふりがなを付けました"]],
@@ -138,6 +155,11 @@
   var REVIEW_LOG_KEY = "michito_review_log";
   var REVIEW_BTN_KEY = "michito_review_button"; // 1.2.16：5問の終わりの評価のボタン（出した日・押したか）
   var REVIEW_URL = "https://apps.apple.com/jp/app/id" + STORE_APP_ID + "?action=write-review";
+  // Android A10（12/22）：Android のアプリの中では、ストアの名前とリンクを Google Play 用にする
+  var IS_ANDROID = typeof window !== "undefined" && window.michitoPlatform === "android";
+  var STORE_NAME = IS_ANDROID ? "Google Play" : "App Store";
+  if (IS_ANDROID) { STORE_URL = "https://play.google.com/store/apps/details?id=" + (window.michitoAndroidPkg || "jp.zglab.michito"); REVIEW_URL = STORE_URL + "&showAllReviews=true"; }
+  var REVIEW_LABEL = STORE_NAME + " で評価する"; // 12/22 あなたの方針：言葉は iPhone とそろえ、変えるときは両方を同時に（「ミチトを応援する…」は両方の次の版の候補）
   // 12/2 1.2.11：1時間ごとに選べる（5時〜23時）。以前の5つ（7・12・18・20・21時）もこの中に入る
   var REMINDER_TIMES = []; for (var rh = 5; rh <= 23; rh++) REMINDER_TIMES.push((rh < 10 ? "0" : "") + rh + ":00");
   // 12/2 1.2.11：時刻は3つまで選べる（iOS は予約できる通知が64件まで。3つ×14日＝42件）。以前の1つだけの形（time）も読む
@@ -155,6 +177,7 @@
     return false;
   }
   function checkStoreVersion() {
+    if (IS_ANDROID) return; // App Store の版の番号は Android の更新と合わないので聞かない
     if (typeof fetch !== "function" || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
     fetch("https://itunes.apple.com/lookup?id=" + STORE_APP_ID + "&country=jp", { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -168,21 +191,31 @@
   }
   function updateNoticeHtml() {
     var h = "";
-    if (state.storeVersion) h += '<section class="panel update-notice" role="status"><p><strong>新しい版（' + escapeHtml(state.storeVersion) + '）があります。</strong>App Store で更新できます。</p><p><a class="btn-pill" href="' + STORE_URL + '" target="_blank" rel="noopener">App Store を開く</a> <button class="text-link" data-action="dismiss-update">あとで</button></p></section>';
+    if (state.storeVersion) h += '<section class="panel update-notice" role="status"><p><strong>新しい版（' + escapeHtml(state.storeVersion) + '）があります。</strong>' + STORE_NAME + ' で更新できます。</p><p><a class="btn-pill" href="' + STORE_URL + '" target="_blank" rel="noopener">' + STORE_NAME + ' を開く</a> <button class="text-link" data-action="dismiss-update">あとで</button></p></section>';
     if (state.justUpdated) h += '<section class="panel update-notice" role="status"><p><strong>ミチトが ' + escapeHtml(APP_VERSION) + ' になりました。</strong></p><p><button class="text-link" data-action="open-updates">変わったところを見る</button> <button class="text-link" data-action="dismiss-updated">閉じる</button></p></section>';
     return h;
+  }
+  function updShown(x) { if (typeof x === "string") return true; if (x.store) return false; return !x.os || x.os === (IS_ANDROID ? "android" : "ios"); }
+  function updText(x) { return typeof x === "string" ? x : x.t; }
+  // 今の端末に出す版と項目だけ（中身の無い分類・版は外す）
+  function visibleUpdates() {
+    return UPDATES.map(function (u) {
+      var items = u.items.map(function (it) { return [it[0], it[1].filter(updShown)]; }).filter(function (it) { return it[1].length; });
+      return { v: u.v, date: u.date, point: u.point, items: items, thanks: u.thanks };
+    }).filter(function (u) { return u.items.length; });
   }
   function viewUpdates() {
     var html = '<div class="screen screen--settings">' + topBackHtml("open-settings");
     html += '<h1 class="screen-title screen-title--left">アップデートの履歴</h1>';
     html += '<p class="screen-lead screen-lead--left">ミチトは、いただいたご意見をもとに改善を続けています。</p>';
-    UPDATES.forEach(function (u) {
+    visibleUpdates().forEach(function (u) {
       html += '<section class="panel update-entry"><h2>v' + escapeHtml(u.v) + '<span class="settings-note">　' + escapeHtml(u.date) + '</span></h2>';
       html += '<p><strong>今回の注目ポイント</strong><br>' + escapeHtml(u.point) + '</p>';
       u.items.forEach(function (it) {
-        html += '<p><strong>【' + escapeHtml(it[0]) + '】</strong></p><ul>' + it[1].map(function (t) { return '<li>' + escapeHtml(t) + '</li>'; }).join("") + '</ul>';
+        html += '<p><strong>【' + escapeHtml(it[0]) + '】</strong></p><ul>' + it[1].map(function (t) { return '<li>' + escapeHtml(updText(t)) + '</li>'; }).join("") + '</ul>';
       });
-      html += '<p>' + escapeHtml(u.thanks) + '</p></section>';
+      if (u.thanks) html += '<p>' + escapeHtml(u.thanks) + '</p>';
+      html += '</section>';
     });
     return html + '</div>';
   }
@@ -491,7 +524,8 @@
     return (
       '<svg class="scene scene--' +
       variant +
-      '" viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
+      // 1.2.18（12/22 CCAO-F・あなたの指摘）：模試のカードは「前回の模試結果」や大きい文字で縦に伸び、絵が拡大されて旗が枠の外に出ていた。旗の絵だけは拡大せず（meet）、下に合わせて、上は空の色でつなぐ。旗の位置と大きさは元のまま
+      '" viewBox="0 0 400 160" preserveAspectRatio="' + (variant === "goal" ? "xMidYMax meet" : "xMidYMax slice") + '" aria-hidden="true">' +
       "<defs>" +
       '<linearGradient id="' +
       id +
@@ -506,6 +540,7 @@
       id +
       'r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A8B3BE"/><stop offset="1" stop-color="#5D6B79"/></linearGradient>' +
       "</defs>" +
+      (variant === "goal" ? '<rect y="-400" width="400" height="401" fill="#BFE3F6"/>' : "") +
       '<rect width="400" height="160" fill="url(#' +
       id +
       's)"/>' +
@@ -700,6 +735,18 @@
 
   // ---------- 画面遷移 ----------
 
+  // Android A7（12/22）：端末の戻る操作。画面にある「戻る」（上の ← か「ホームへ戻る」）と同じ動きにする。
+  // ホームでは false を返し、アプリを閉じる（呼ぶのは Android の橋渡しだけ）。模試は途中から続けられるので、その旨を出す
+  window.michitoBack = function () {
+    var openDetails = appEl.querySelector("details[open]");
+    if (openDetails && state.view !== "home") { openDetails.open = false; return true; }
+    if (state.view === "home") return false;
+    var btn = appEl.querySelector(".top-back[data-action]") || appEl.querySelector(".session-home-bar [data-action=go-home]");
+    var inMock = state.view === "mock";
+    if (btn) btn.click(); else goHome();
+    if (inMock) showToast("模試は、ホームの「模試の続きへ」から再開できます（時間は進みます）");
+    return true;
+  };
   function goHome() {
     state.view = "home";
     saveMock();
@@ -993,7 +1040,7 @@
   function viewExamPass() {
     var nm = EXAM_TYPES[state.examType || "karimen"].name;
     return '<section class="panel exam-pass"><p class="exam-pass-mark" aria-hidden="true">🎉</p><h1>' + nm + '、合格おめでとうございます！</h1><p>毎日の積み重ねが実を結びましたね。ミチトを使ってくださって、ありがとうございます。</p>' +
-      '<a class="btn-pill btn-pill--block review-link" data-testid="review-link-pass" href="' + REVIEW_URL + '" target="_blank" rel="noopener">App Store で評価する</a>' +
+      '<a class="btn-pill btn-pill--block review-link" data-testid="review-link-pass" href="' + REVIEW_URL + '" target="_blank" rel="noopener">' + REVIEW_LABEL + '</a>' +
       '<button class="text-link" data-action="exam-pass-close">閉じる</button></section>';
   }
   function viewExamNotYet() {
@@ -1126,6 +1173,8 @@
   }
   // 開発用：試しの記録で表示する（本当の記録は変えない）
   var DEV_SAMPLE_KEY = "michito_dev_sample_progress";
+  var DEV_LAYOUT_KEY = "michito_dev_layout_links";
+  function devLayoutLinks() { return isDevMode() && getLocal(DEV_LAYOUT_KEY, false) === true; }
   function colsHtml(list, action) {
     var label = list.map(function (c) { var r = progressRate(c); return "教習番号" + c.kyoshu + " " + (r === null ? "未回答" : r + "パーセント"); }).join("、");
     var html = action ? '<button class="kp-cols" data-action="' + action + '" aria-label="範囲ごとの正解の割合。' + escapeHtml(label) + '。くわしく見る">' : '<div class="kp-cols" role="img" aria-label="範囲ごとの正解の割合。' + escapeHtml(label) + '">';
@@ -1501,7 +1550,7 @@
       "</span>今日の5問</h2>" +
       '<p class="today-card-sub">習った範囲を選んで、5問ずつ。</p>' +
       '<button class="btn-pill" data-action="open-start">はじめる <span aria-hidden="true">→</span></button>' +
-      (savedSession() ? '<button class="text-link card-link" data-action="resume-session">途中の5問の続きから再開</button>' : "") +
+      (savedSession() || devLayoutLinks() ? '<button class="text-link card-link" data-action="resume-session">途中の5問の続きから再開</button>' : "") +
       "</div>" +
       "</section>";
 
@@ -1511,7 +1560,7 @@
       '<p class="today-card-sub">50問・30分。終わってから採点・復習。</p>' +
       '<button class="btn-pill" data-action="mock-open">模試に挑戦 <span aria-hidden="true">→</span></button>' +
       (state.exam ? '<button class="text-link card-link" data-action="mock-resume">模試の続きへ（時間は進みます）</button>' : '') +
-      (getLocal(MOCK_RESULT_KEY,null) ? '<button class="text-link card-link" data-action="mock-result">前回の模試結果</button>' : '') + '</div></section>';
+      (getLocal(MOCK_RESULT_KEY,null) || devLayoutLinks() ? '<button class="text-link card-link" data-action="mock-result">前回の模試結果</button>' : '') + '</div></section>';
     html += '</div><div class="home-side">';
 
     html += '<nav class="menu-list">';
@@ -2203,7 +2252,7 @@
         '<p class="retry-card-sub">この調子で、次の5問も一緒に。</p>' +
         "</div>";
     }
-    if (reviewButtonDue() || data.devPreview) html += '<a class="btn-pill btn-pill--wide review-link" data-testid="review-link-result" href="' + REVIEW_URL + '" target="_blank" rel="noopener">App Store で評価する</a>';
+    if (reviewButtonDue() || data.devPreview) html += '<a class="btn-pill btn-pill--wide review-link" data-testid="review-link-result" href="' + REVIEW_URL + '" target="_blank" rel="noopener">' + REVIEW_LABEL + '</a>';
     html += '<button class="btn-pill btn-pill--wide" data-action="start-same-chapter">同じ範囲でもう5問 <span aria-hidden="true">→</span></button>' +
       '<button class="text-link" data-action="open-start">ほかの範囲を選ぶ</button>';
     if (data.offerGuide) html += '<button class="btn-pill btn-pill--ghost btn-pill--wide" data-action="open-guide" data-testid="first-guide-offer">ミチトの使い方を見る <span aria-hidden="true">→</span></button>';
@@ -2725,8 +2774,8 @@
     // 1.2.3（11/17）：評価の画面をいつでも開ける（Apple の窓は回数が限られるため）
     html += '<section class="settings-group">';
     html += '<h2 class="settings-label">ミチトを応援する</h2>';
-    html += '<p class="settings-note">役に立ったと感じていただけたら、App Store で評価やレビューを書いていただけると励みになります。</p>';
-    html += '<p><a class="btn-pill review-link" data-testid="review-link" href="' + REVIEW_URL + '" target="_blank" rel="noopener">App Store で評価する</a></p>';
+    html += '<p class="settings-note">役に立ったと感じていただけたら、' + STORE_NAME + ' で評価やレビューを書いていただけると励みになります。</p>';
+    html += '<p><a class="btn-pill review-link" data-testid="review-link" href="' + REVIEW_URL + '" target="_blank" rel="noopener">' + REVIEW_LABEL + '</a></p>';
     html += '</section>';
 
     // 協力してくださった方へ（10/16 本人：名前を出さない形 A。名簿は集めない）
@@ -2780,6 +2829,27 @@
   }
 
   // ---------- レンダリング ----------
+
+
+  // 12/26 あなたの指摘（Galaxy S10+）：端末の文字の大きさ8段階のどれでも、ホームの3枚のカードが下のタブに隠れないようにする。同じ日のあなたの OK で iPhone にも同じ詰め方を入れた（小さい画面・アプリの文字「大」で隠れるため）。
+  // 収まらないときだけ、余白 → 景色 → 補足の文 の順に詰める（fit-1〜5）。題とボタンの文字は小さくしない（いちばん大きい段で題が折り返すときの fit-5 だけ、少し小さくして1行に）。
+  function fitHome() {
+    var root = document.documentElement, k;
+    for (k = 1; k <= 5; k++) root.classList.remove("fit-" + k);
+    if (state.view !== "home") return;
+    var cards = appEl.querySelectorAll(".today-card"), tab = document.querySelector(".tabbar");
+    if (!cards.length || !tab) return;
+    var last = cards[cards.length - 1];
+    for (k = 1; k <= 5; k++) {
+      if (last.getBoundingClientRect().bottom + window.pageYOffset <= tab.getBoundingClientRect().top - 4) return;
+      root.classList.add("fit-" + k);
+    }
+  }
+  window.addEventListener("resize", fitHome);
+  // 上下の余白（ノッチ・ナビゲーションバー）や文字の形が後から決まることがあるので、決まった後にも計算し直す
+  window.addEventListener("load", function () { fitHome(); setTimeout(fitHome, 400); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHome);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) fitHome(); });
 
   function render(options) {
     var html = "";
@@ -2849,7 +2919,9 @@
         html = viewHome();
     }
 
-    if(state.view!=="support"&&state.view!=="guide") html+='<button class="text-link support-entry" data-action="open-support">意見・不具合・アンケート</button>';
+    // 1.2.18（12/21 あなたの OK）：ホームの一番下は、枠付きの丸いボタン3つ（仲間に教える・応援する・意見）。ほかの画面の「意見・不具合・アンケート」は今のまま
+    if(state.view==="home") html+='<div class="home-foot"><button class="text-link" data-action="share-app">ミチトを仲間に教える</button><a class="text-link review-link" data-testid="review-link-home" href="'+REVIEW_URL+'" target="_blank" rel="noopener">ミチトを応援する</a><button class="text-link support-entry" data-action="open-support">意見・不具合・アンケート</button></div>';
+    else if(state.view!=="support"&&state.view!=="guide") html+='<button class="text-link support-entry" data-action="open-support">意見・不具合・アンケート</button>';
     var activeTab = TAB_VIEWS[state.view];
     if (activeTab) {
       html += tabBarHtml(activeTab);
@@ -2860,6 +2932,7 @@
     if (state.resumeNotice) html = '<p class="panel" role="status">' + escapeHtml(state.resumeNotice) + "</p>" + html;
     if (state.storageWarning) html = '<p class="panel" role="alert">学習の保存ができません。この画面を閉じると続きから再開できない可能性があります。</p>' + html;
     appEl.innerHTML = html;
+    fitHome();
     mountAnimes();
     if (state.view === "hazard") hazardFit();
     if (!(options && options.keepScroll)) {
@@ -2941,6 +3014,7 @@
   function mockAction(action,target) {
     if(action==='mock-open'){mockSetup();return;}
     if(action==='mock-start'){startMock();return;}
+    if(action==='mock-result'&&!getLocal(MOCK_RESULT_KEY,null)){showToast('見た目の確認用の表示です（模試の結果はまだありません）');return;}
     if(action==='mock-result'){state.mockResult=getLocal(MOCK_RESULT_KEY,null);state.view='mockResult';render();return;}
     if(action==='mock-resume'){state.exam=state.exam||loadMock();if(!state.exam)return;state.view='mock';saveMock();mockTick();render();return;}
     if(!state.exam)return;
@@ -3031,10 +3105,11 @@
     DEV_REVIEW.v = "1.9.9 危険予測の残り4場面"; DEV_REVIEW.items = [["hist", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.9、その下が 1.9.8、1.9.7", null]];
     HONMEN_HAZARD.forEach(function (h) { if (!hzFix[h.id]) return; DEV_REVIEW.items.push(["hz-" + h.id, "【本免・危険予測】" + h.id + "：「解く」で答え合わせまで進む。" + hzFix[h.id], "@hz:" + h.id]); });
   }
-  var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + "a";
+  var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + (IS_ANDROID ? "and" : "a");
+  var DEV_REVIEW_TAG = IS_ANDROID ? "【Android】" : "【iOS】"; // 12/25 あなたの依頼：確認のメールの題の最後に、iOS か Android かを付ける
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }
   function devReviewText() {
-    var g = devReviewGet(), lines = ["【ミチト開発の確認】" + DEV_REVIEW.v];
+    var g = devReviewGet(), lines = ["【ミチト開発の確認】" + DEV_REVIEW.v + DEV_REVIEW_TAG];
     var hq = DEV_REVIEW.items.filter(function (it) { return it[0].indexOf("hq-") === 0; });
     if (hq.length) lines.push("本免：OK " + hq.filter(function (it) { return (g[it[0]] || {}).ok; }).length + "／" + hq.length + "問・指摘 " + hq.filter(function (it) { return (g[it[0]] || {}).note; }).length + "問（まだの問題は書きません）");
     DEV_REVIEW.items.forEach(function (it, i) { var r = g[it[0]] || {}; if (it[0].indexOf("hq-") === 0 && !r.ok && !r.note) return; lines.push((i + 1) + ". " + (r.ok ? "OK" : (r.note ? "指摘" : "未")) + "｜" + it[1] + (r.note ? "\n   → " + r.note : "")); });
@@ -3069,6 +3144,7 @@
       '<h2 class="settings-label">開発用：あなたの現在地</h2>' +
       '<p class="settings-note">試しの記録：' + (getLocal(DEV_SAMPLE_KEY, false) ? "表示中（本当の記録は変わりません。解いても記録されません）" : "使っていない") + '</p>' +
       '<button class="text-link" data-action="dev-sample">試しの記録を' + (getLocal(DEV_SAMPLE_KEY, false) ? "やめる" : "表示する") + '</button>' +
+      '<button class="text-link" data-action="dev-layout-links">ホームの「前回の模試結果」と「続きから再開」を' + (getLocal(DEV_LAYOUT_KEY, false) ? "隠す（元に戻す）" : "表示する（見た目の確認用）") + '</button>' +
       '<button class="text-link" data-action="dev-off">開発モードを終える</button></section>';
   }
   function devNorm(s) {
@@ -3139,6 +3215,12 @@
       }
       return;
     }
+    // 1.2.18（12/22 あなたの依頼）：模試を解かなくても、ホームの「前回の模試結果」と「続きから再開」を出して見た目だけ確かめる（開発版だけ）
+    if (action === 'dev-layout-links') {
+      setLocal(DEV_LAYOUT_KEY, !getLocal(DEV_LAYOUT_KEY, false));
+      showToast(getLocal(DEV_LAYOUT_KEY, false) ? 'ホームに「前回の模試結果」と「続きから再開」を表示します（見た目の確認用）' : '見た目の確認用の表示をやめました');
+      render({ keepScroll: true }); return;
+    }
     if (action === 'dev-sample') {
       setLocal(DEV_SAMPLE_KEY, !getLocal(DEV_SAMPLE_KEY, false));
       alert(getLocal(DEV_SAMPLE_KEY, false) ? '試しの記録を表示します。ホームの「あなたの現在地」で見られます' : '本当の記録の表示に戻しました');
@@ -3167,7 +3249,7 @@
       else window.michitoNotifyPending().then(function (r) { if (r && r.error) { say('読めませんでした：' + r.error); return; } var list = (r || []).slice().sort(function (a, b) { return new Date(a.at) - new Date(b.at); }); say('予約中：' + list.length + '件' + (list.length ? '。次は ' + new Date(list[0].at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '「' + list[0].title + '」' : '') + (window.michitoNotifyLastError ? '（前回のエラー：' + window.michitoNotifyLastError + '）' : '')); });
       return;
     }
-    if (action === 'dev-review-mail') { location.href = 'mailto:zg.dev2301@gmail.com?subject=' + encodeURIComponent('【ミチト開発の確認】' + DEV_REVIEW.v) + '&body=' + encodeURIComponent(devReviewText()); return; }
+    if (action === 'dev-review-mail') { location.href = 'mailto:zg.dev2301@gmail.com?subject=' + encodeURIComponent('【ミチト開発の確認】' + DEV_REVIEW.v + DEV_REVIEW_TAG) + '&body=' + encodeURIComponent(devReviewText()); return; }
     if (action === 'dev-review-copy') { var tx = devReviewText(); try { navigator.clipboard.writeText(tx).then(function () { target.textContent = 'コピーしました'; }, function () { window.prompt('コピーしてください', tx); }); } catch (e) { window.prompt('コピーしてください', tx); } return; }
     if (action === 'dev-show') {
       var preset = target.getAttribute('data-preset');
@@ -3195,6 +3277,15 @@
     var target = event.target.closest("[data-action]");
     if (!target || target.disabled) return;
     var action = target.getAttribute("data-action");
+    // 1.2.18：ミチトを仲間に教える（共有の画面。無ければ文とリンクを写す）。送るのは入手ページだけで、学習の記録は送らない
+    if(action==='share-app'){
+      var shareUrl='https://yoshioide2301-dev.github.io/DrivingSchoolApp/get.html?from=share',shareText='仮免の学科、ミチトで勉強してる。500問すべて無料・広告なし・登録不要';
+      track('share_app',{});
+      if(navigator.share){navigator.share({title:'ミチト',text:shareText,url:shareUrl}).catch(function(){});}
+      else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(shareText+' '+shareUrl).then(function(){showToast('紹介の文とリンクを写しました。LINE などに貼り付けて送れます');},function(){showToast(shareUrl);});}
+      else showToast(shareUrl);
+      return;
+    }
     if(action==='open-support') {
       saveProgress();saveMock();
       var q=state.view==='mock'&&state.exam?state.exam.questions[state.exam.index]:state.view==='question'&&state.session?state.session.questions[state.session.currentIndex]:null;
@@ -3223,6 +3314,7 @@
         openStart();
         break;
       case "resume-session":
+        if (!savedSession()) { showToast("見た目の確認用の表示です（途中の5問はありません）"); break; }
         resumeSession();
         break;
       case "next-question":
@@ -3470,7 +3562,7 @@
     var lastV = getLocal(LAST_VERSION_KEY, "");
     // 1.1 には版の記録が無いので、案内を見たことがある人（前から使っている人）は 1.1 からの更新とみなす
     if (!lastV && getLocal(GUIDE_KEY, false)) lastV = "1.1";
-    if (lastV && lastV !== APP_VERSION && versionNewer(APP_VERSION, lastV)) state.justUpdated = true;
+    if (lastV && lastV !== APP_VERSION && versionNewer(APP_VERSION, lastV) && visibleUpdates().some(function (u) { return u.v === APP_VERSION; })) state.justUpdated = true; // 12/25：ストアだけの版（1.2.19 など）は「変わったところ」が無いので知らせない
     setLocal(LAST_VERSION_KEY, APP_VERSION);
     if (isFirstRun) { setLocal(GUIDE_KEY, true); setLocal(FIRST_GUIDE_OFFER_KEY, true); }
     checkStoreVersion();

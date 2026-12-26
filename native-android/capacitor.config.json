@@ -1,0 +1,15 @@
+{
+  "appId": "jp.zglab.michito",
+  "appName": "ミチト",
+  "webDir": "www",
+  "zoomEnabled": false,
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_michito",
+      "iconColor": "#0A3F55"
+    }
+  }
+}

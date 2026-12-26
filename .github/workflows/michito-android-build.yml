@@ -1,0 +1,200 @@
+# A5（12/21）：ミチト Android の試しの組み立て。debug APK を作り、成果物として残す（Play には出さない）
+# A6〜A10（12/22）：アップロード用の鍵（GitHub の秘密の置き場）で署名した AAB も作り、16KB の点検をする。鍵の値はログに出さない
+name: Michito Android build (test)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dev:
+        description: "開発用の別アプリ「ミチト開発」（jp.zglab.michito.dev）として組み立てる"
+        type: boolean
+        default: false
+  push:
+    tags:
+      - "michito-android-test-*"
+      - "michito-android-dev-*"
+
+# A13（12/25）：開発用の別アプリ「ミチト開発」。iPhone の開発版と同じく、本番の Firebase の設定を使い、何も送らない（MICHITO_DEV=1・収集を最初から止める）
+env:
+  DEV: ${{ (inputs.dev || startsWith(github.ref_name, 'michito-android-dev-')) && '1' || '0' }}
+  PKG: ${{ (inputs.dev || startsWith(github.ref_name, 'michito-android-dev-')) && 'jp.zglab.michito.dev' || 'jp.zglab.michito' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: native-android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: 部品の取得
+        run: npm install --no-audit --no-fund
+      - name: Web の中身を用意（iPhone 版と同じ）
+        run: |
+          cp ../native-ios/native-bootstrap.js ../native-ios/prepare-web.mjs .
+          # Android だけの橋渡し（戻る操作など）を先に読み込む
+          printf "import './android-extra.js';\n" | cat - native-bootstrap.js > nb.tmp && mv nb.tmp native-bootstrap.js
+          MICHITO_DEV=$DEV node prepare-web.mjs
+          if [ "$DEV" = 1 ]; then
+            node -e "const f='capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));c.appId=process.env.PKG;c.appName='ミチト開発';require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+          fi
+          grep -n '"appId"\|"appName"' capacitor.config.json
+      - name: Android の枠を作る
+        env:
+          FIREBASE_ANDROID_JSON_B64: ${{ secrets.FIREBASE_ANDROID_JSON_B64 }}
+        run: |
+          npx cap add android
+          npx cap sync android
+          # A11（12/22）：Firebase の設定のファイル（秘密の置き場から。無ければ Firebase なしで組み立てる）
+          if [ -n "$FIREBASE_ANDROID_JSON_B64" ]; then printf '%s' "$FIREBASE_ANDROID_JSON_B64" | base64 --decode > android/app/google-services.json && echo "Firebase の設定あり"; else echo "Firebase の設定なし"; fi
+          if [ "$DEV" = 1 ] && [ -f android/app/google-services.json ]; then
+            # 開発用：設定のファイルの中の ID を組み立ての中だけ .dev に書き換える（中身は表示しない）。収集は下の印で最初から止める
+            python3 -c "import json,os;f='android/app/google-services.json';d=json.load(open(f));[c['client_info']['android_client_info'].__setitem__('package_name',os.environ['PKG']) for c in d['client']];json.dump(d,open(f,'w'))"
+            sed -i 's#</application>#    <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />\n        <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />\n        <meta-data android:name="firebase_performance_collection_enabled" android:value="false" />\n    </application>#' android/app/src/main/AndroidManifest.xml
+            grep -c "collection_enabled\" android:value=\"false\"" android/app/src/main/AndroidManifest.xml | grep -qx 3 || { echo "収集を止める印を入れられませんでした"; exit 1; }
+          fi
+          # 版の番号：名前は app.js の版、番号は組み立ての回数（上げていく決まり。開発用は回数そのまま）
+          VN=$(grep -oP 'APP_VERSION = "\K[^"]+' ../app.js); [ "$DEV" = 1 ] && VN="$VN-dev"
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"$VN\"/" android/app/build.gradle
+          grep -n "applicationId\|versionCode\|versionName" android/app/build.gradle
+          # 12/24 Galaxy の真っ黒＝起動直後に落ちていた（logcat：The Crashlytics build ID is missing）。Crashlytics の組み立ての部品を入れる
+          sed -i "s#classpath 'com.google.gms:google-services:\([^']*\)'#&\n        classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.2'#" android/build.gradle
+          grep -q "firebase-crashlytics-gradle" android/build.gradle || { echo "Crashlytics の部品を root の build.gradle に入れられませんでした"; exit 1; }
+          echo "apply plugin: 'com.google.firebase.crashlytics'" >> android/app/build.gradle
+          grep -n "google-services\|crashlytics" android/build.gradle android/app/build.gradle
+          # 通知の白い小さいアイコン（A9）
+          mkdir -p android/app/src/main/res/drawable && cp res/drawable/*.xml android/app/src/main/res/drawable/
+          # 12/24 ミチトのアイコン（Capacitor の初期のアイコンを置き換える）
+          for d in res/mipmap-*; do n=$(basename $d); mkdir -p android/app/src/main/res/$n && cp $d/* android/app/src/main/res/$n/; done
+          ls android/app/src/main/res/mipmap-xxxhdpi
+          # 正確な時刻の権限（SCHEDULE_EXACT_ALARM）を求めていないことを確かめる
+          ! grep -R "SCHEDULE_EXACT_ALARM\|USE_EXACT_ALARM" android/app/src/main/AndroidManifest.xml
+      - name: 組み立て（debug）
+        working-directory: native-android/android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: 16KB ページサイズの点検（.so の位置揃え）
+        run: |
+          APK=$(ls android/app/build/outputs/apk/debug/*.apk)
+          ls -l "$APK"
+          unzip -l "$APK" | grep '\.so$' || echo ".so なし"
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/zipalign -c -P 16 -v 4 "$APK" | tail -5 || true
+      - name: 署名つきの AAB（アップロード用の鍵）
+        working-directory: native-android/android
+        env:
+          KS_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+        run: |
+          [ -n "$KS_B64" ] || { echo "署名の鍵が秘密の置き場にありません"; exit 1; }
+          printf '%s' "$KS_B64" | base64 --decode > "$RUNNER_TEMP/upload.p12"
+          ./gradlew --no-daemon bundleRelease \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.p12" \
+            -Pandroid.injected.signing.store.password="$KS_PASS" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASS"
+          rm -f "$RUNNER_TEMP/upload.p12"
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          ls -l "$AAB"
+          jarsigner -verify "$AAB" | tail -2
+          keytool -printcert -jarfile "$AAB" | grep -E "Owner|SHA256" | head -2
+      - name: 16KB ページサイズの点検（AAB の中の .so の LOAD の揃え）
+        working-directory: native-android/android
+        run: |
+          mkdir -p "$RUNNER_TEMP/aab" && unzip -q -o app/build/outputs/bundle/release/app-release.aab 'base/lib/*' -d "$RUNNER_TEMP/aab" || echo ".so なし"
+          python3 - "$RUNNER_TEMP/aab" <<'PY'
+          import struct,sys,pathlib
+          bad=0;n=0
+          for f in pathlib.Path(sys.argv[1]).rglob('*.so'):
+              b=f.read_bytes();n+=1
+              if b[4]!=2: print('32bit', f.name, '(16KB の対象外)'); continue
+              phoff=struct.unpack_from('<Q',b,0x20)[0];sz,num=struct.unpack_from('<HH',b,0x36)
+              al=[struct.unpack_from('<Q',b,phoff+i*sz+0x30)[0] for i in range(num) if struct.unpack_from('<I',b,phoff+i*sz)[0]==1]
+              ok=min(al)>=16384; bad+=not ok
+              print('OK ' if ok else 'NG ', f.parent.name, f.name, hex(min(al)))
+          print('.so', n, '件・16KB 未対応', bad, '件'); sys.exit(1 if bad else 0)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: michito-android-release-aab
+          path: native-android/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: michito-android-debug
+          path: native-android/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 7
+
+  # 12/24 Galaxy（Android 12）で起動が真っ黒になった件：エミュレーター（Android 12・API 31）で起動して、画面の写真と logcat を残す
+  emu:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      # 12/24 A12：本物のタップの自動テスト（native-android/emu-tap-test.mjs）を使うので、その1つだけ取り出す
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: native-android/emu-tap-test.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: michito-android-debug
+          path: apk
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 自動テストの部品（Playwright の Android 用。ブラウザは入れない）
+        run: |
+          cp native-android/emu-tap-test.mjs .
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+      - name: KVM を使えるようにする
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: 起動の点検の手順を書く
+        run: |
+          cat > emu-check.sh <<'SH'
+          set -x
+          mkdir -p out
+          adb install -r apk/*.apk
+          adb shell dumpsys package com.google.android.webview | grep -m2 versionName > out/webview.txt || true
+          adb logcat -c
+          adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+          sleep 30
+          adb exec-out screencap -p > out/start-30s.png
+          adb logcat -d > out/logcat-all.txt
+          grep -E "Capacitor|chromium|Console|AndroidRuntime|FATAL|Firebase|WebView|michito" out/logcat-all.txt | tail -400 > out/logcat-app.txt || true
+          # 12/24 A12：iPhone と同じ流れを本物のタップで（結果は out/android-tap-result.md）
+          set +e
+          node emu-tap-test.mjs; RC=$?
+          adb logcat -d > out/logcat-after-test.txt
+          adb logcat -d -b crash > out/logcat-crash.txt
+          exit $RC
+          SH
+          chmod +x emu-check.sh
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: ./emu-check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: michito-android-emu-check
+          path: out/

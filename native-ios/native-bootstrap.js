@@ -56,12 +56,12 @@ if(Capacitor.isNativePlatform()){
     cancel:()=>{chain=chain.then(cancel);return chain;},
     schedule:list=>{chain=chain.then(async()=>{await cancel();if(!list.length)return;
       // 1.2.3：時刻だけ（古い形）でも、{at,title,body}（挨拶・続きの文）でも受け取る
-      await LocalNotifications.schedule({notifications:list.map((x,i)=>{const o=typeof x==='object'&&x?x:{at:x};return {id:2200+i,title:(dev?'【開発版】':'')+(o.title||'今日の5問'),body:o.body||'今日の5問、少しだけやってみませんか？',schedule:{at:new Date(o.at),allowWhileIdle:true}};})}).catch(()=>{});}).catch(e=>{window.michitoNotifyLastError=String(e&&e.message||e);});return chain;}
+      await LocalNotifications.schedule({notifications:list.map((x,i)=>{const o=typeof x==='object'&&x?x:{at:x};return {id:2200+i,title:(dev?'【開発版】':'')+(o.title||'今日の5問'),body:o.body||'今日の5問、少しだけやってみませんか？',schedule:{at:new Date(o.at),allowWhileIdle:true},isExactNotification:false};})}).catch(()=>{});}).catch(e=>{window.michitoNotifyLastError=String(e&&e.message||e);});return chain;}
   };
   // 開発用の隠しメニュー：予約中の通知と、1分後の試しの通知（12/2）
   window.michitoNotifyPending=()=>LocalNotifications.getPending().then(r=>(r.notifications||[]).map(n=>({id:n.id,title:n.title,at:n.schedule&&n.schedule.at}))).catch(e=>({error:String(e&&e.message||e)}));
   window.michitoNotifyTest=()=>LocalNotifications.requestPermissions().then(p=>{if(p.display!=='granted')return 'denied';
-    return LocalNotifications.schedule({notifications:[{id:2299,title:(dev?'【開発版】':'')+'試しの通知',body:'この通知が届けば、学習の通知は動いています。',schedule:{at:new Date(Date.now()+60000),allowWhileIdle:true}}]}).then(()=>'ok');}).catch(e=>'error:'+String(e&&e.message||e));
+    return LocalNotifications.schedule({notifications:[{id:2299,title:(dev?'【開発版】':'')+'試しの通知',body:'この通知が届けば、学習の通知は動いています。',schedule:{at:new Date(Date.now()+60000),allowWhileIdle:true},isExactNotification:false}]}).then(()=>'ok');}).catch(e=>'error:'+String(e&&e.message||e));
   window.michitoReview=()=>InAppReview.requestReview().catch(()=>{});
 }
 const app=document.createElement('script');app.src='app.js';document.body.append(app);
