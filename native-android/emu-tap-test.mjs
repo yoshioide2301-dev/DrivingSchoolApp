@@ -170,6 +170,28 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     }
     return bad.length ? bad.join(' / ') : true;
   });
+  // 12/27 Galaxy の確認（版18）で2つとも「出ませんでした」。それまで、この2つを本物のタップで押す点検が無かった
+  await check('12 仲間に教える：押すと「紹介の文とリンクを写しました」が画面の中に見える', async () => {
+    if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
+    await waitVisible('[data-action="share-app"]');
+    await page.evaluate(() => { window.__t = []; const t0 = Date.now(); const id = setInterval(() => { const e = document.getElementById('toast'); if (e) { const b = e.getBoundingClientRect(), c = getComputedStyle(e); window.__t.push({ ms: Date.now() - t0, text: e.textContent, top: Math.round(b.top), bottom: Math.round(b.bottom), h: innerHeight, op: c.opacity }); } if (Date.now() - t0 > 8000) clearInterval(id); }, 100); });
+    await tap('[data-action="share-app"]'); await shot('share-toast');
+    await sleep(6000);
+    const r = await page.evaluate(() => ({ t: window.__t, share: !!navigator.share, clip: !!(navigator.clipboard && navigator.clipboard.writeText) }));
+    const seen = r.t.filter(x => +x.op > 0.9 && x.top >= 0 && x.bottom <= x.h);
+    fs.writeFileSync(`${OUT}/share-app.json`, JSON.stringify({ share: r.share, clip: r.clip, first: r.t[0], n: r.t.length, seen: seen.length, last: r.t[r.t.length - 1] }, null, 1));
+    if (!r.t.length) return `お知らせが一度も出ない（share ${r.share}・clipboard ${r.clip}）`;
+    return seen.length && /写しました/.test(seen[0].text) ? true : 'お知らせの中身か位置が違う：' + JSON.stringify(seen[0] || r.t[0]);
+  });
+  await check('13 応援する：押すと Google Play のページ（この版のアプリ）を開く命令が出る', async () => {
+    await device.shell('logcat -c');
+    await tap('[data-testid="review-link-home"]'); await sleep(4000); await shot('cheer');
+    const lg = (await device.shell('logcat -d')).toString().split('\n').filter(l => /START u0|play\.google|ActivityNotFound|No Activity/.test(l)).slice(-20).join('\n');
+    const focus = (await device.shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"')).toString();
+    fs.writeFileSync(`${OUT}/cheer.txt`, lg + '\n---\n' + focus);
+    await device.shell(`am force-stop ${PKG}`); await sleep(1500); await launch(); await waitVisible('[data-action="open-settings"]', 60000);
+    return /START u0[^\n]*play\.google\.com/.test(lg) ? true : '開く命令の記録が無い：' + (lg.slice(-200) || '記録なし');
+  });
   await check('10 ホームで端末の「戻る」を押すとアプリが閉じる（落ちない）', async () => {
     if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
     await waitVisible('[data-action="open-settings"]');
