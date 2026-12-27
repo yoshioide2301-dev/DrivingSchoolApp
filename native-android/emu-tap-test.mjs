@@ -171,17 +171,20 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     return bad.length ? bad.join(' / ') : true;
   });
   // 12/27 Galaxy の確認（版18）で2つとも「出ませんでした」。それまで、この2つを本物のタップで押す点検が無かった
-  await check('12 仲間に教える：押すと「紹介の文とリンクを写しました」が画面の中に見える', async () => {
+  await check('12 仲間に教える：押すと共有先を選ぶ画面が出て、文とリンクが渡る（URL だけの帯は出ない）', async () => {
     if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
     await waitVisible('[data-action="share-app"]');
-    await page.evaluate(() => { window.__t = []; const t0 = Date.now(); const id = setInterval(() => { const e = document.getElementById('toast'); if (e) { const b = e.getBoundingClientRect(), c = getComputedStyle(e); window.__t.push({ ms: Date.now() - t0, text: e.textContent, top: Math.round(b.top), bottom: Math.round(b.bottom), h: innerHeight, op: c.opacity }); } if (Date.now() - t0 > 8000) clearInterval(id); }, 100); });
-    await tap('[data-action="share-app"]'); await shot('share-toast');
-    await sleep(6000);
-    const r = await page.evaluate(() => ({ t: window.__t, share: !!navigator.share, clip: !!(navigator.clipboard && navigator.clipboard.writeText) }));
-    const seen = r.t.filter(x => +x.op > 0.9 && x.top >= 0 && x.bottom <= x.h);
-    fs.writeFileSync(`${OUT}/share-app.json`, JSON.stringify({ share: r.share, clip: r.clip, first: r.t[0], n: r.t.length, seen: seen.length, last: r.t[r.t.length - 1] }, null, 1));
-    if (!r.t.length) return `お知らせが一度も出ない（share ${r.share}・clipboard ${r.clip}）`;
-    return seen.length && /写しました/.test(seen[0].text) ? true : 'お知らせの中身か位置が違う：' + JSON.stringify(seen[0] || r.t[0]);
+    await device.shell('logcat -c');
+    await tap('[data-action="share-app"]'); await sleep(3000); await shot('share-sheet');
+    const lg = (await device.shell('logcat -d')).toString().split('\n').filter(l => /START u0/.test(l)).slice(-10).join('\n');
+    const toast = await page.evaluate(() => (document.getElementById('toast') || {}).textContent || '');
+    await device.shell('uiautomator dump /sdcard/share.xml'); const xml = (await device.shell('cat /sdcard/share.xml')).toString();
+    fs.writeFileSync(`${OUT}/share-app.txt`, lg + '\n---\n' + toast + '\n---\n' + xml);
+    await device.shell('input keyevent 4'); await sleep(1500);
+    if (toast) return '帯が出た：' + toast;
+    if (!/CHOOSER/.test(lg)) return '共有先を選ぶ画面を開く命令が無い：' + (lg.slice(-200) || '記録なし');
+    if (!/500問すべて無料/.test(xml) || !/get\.html\?from=share/.test(xml)) return '共有の画面に、紹介の文かリンクが見えない';
+    return await visible('[data-action="share-app"]') ? true : '戻ったあとホームに戻らない';
   });
   await check('13 応援する：押すと Google Play のページ（この版のアプリ）を開く命令が出る', async () => {
     await device.shell('logcat -c');
