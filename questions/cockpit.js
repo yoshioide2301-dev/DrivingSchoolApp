@@ -554,7 +554,7 @@
       drawGaze(cz, cx, t);
       objs.forEach(function (o) { if (o.type !== "car") return; var dz = o.z - cz; if (S.near) {   // 12/26 あなたの指摘（HZ-004）：車の前の端がドアミラーより後ろに回った分だけ、実際の位置と大きさで映す（真横にいる間は映らない）
           var sd = o.x > cx ? 1 : -1, D = cz + .6 - (o.z + 4.4), dd = Math.abs(o.x - cx) - .95; if (D < .5 || D > 45) return;
-          var k0 = 35 / D, vx = sd < 0 ? 24 : 296, xa = vx + sd * k0 * (dd - .85), xb = vx + sd * k0 * (dd + .85), xl = Math.min(xa, xb), mw = 1.7 * k0, yb = 160 + k0, yt = 160 - .42 * k0, mh = yb - yt;
+          var k0 = 35 / D, ks = S.mirrorMin ? Math.max(k0, S.mirrorMin + 60 / (D + 10)) : k0, vx = sd < 0 ? 24 : 296, xa = vx + sd * (k0 * dd - ks * .85), xb = vx + sd * (k0 * dd + ks * .85), xl = Math.min(xa, xb), mw = 1.7 * ks, yb = 160 + Math.max(k0, S.mirrorMin ? ks * .75 : 0), yt = yb - 1.42 * ks, mh = yb - yt;
           var cid = "ck-mr" + (sd < 0 ? "L" : "R"), cp0 = el("clipPath", { id: cid }, mirC); el("rect", { x: sd < 0 ? 5.2 : 287.2, y: 151.2, width: 27.6, height: 17.6, rx: 6 }, cp0); var mk = el("g", { "clip-path": "url(#" + cid + ")" }, mirC);
           el("rect", { x: xl, y: yb - mh * .12, width: mw, height: mh * .14, fill: "#000", opacity: .35 }, mk);
           el("rect", { x: xl, y: yt + mh * .3, width: mw, height: mh * .6, rx: mw * .1, fill: o.color || "#F2F3F5", stroke: "#1b2029", "stroke-width": .6 }, mk);
