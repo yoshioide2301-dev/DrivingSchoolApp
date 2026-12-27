@@ -436,7 +436,7 @@ test('21 本免の開発版：1問ずつ確認（本番の流れで解くと本�
   await dev(page);
   await expect(page.locator('[data-action="dev-honmen"]')).toHaveCount(0);
   // 12/23 本免のアニメを確かめる版：確認の一覧はアニメの入った本免の問題だけ
-  const ac = {}; vm.runInNewContext(fs.readFileSync('questions/anime.js', 'utf8') + ';this.s=ANIME_SCENES', ac);
+  const ac = {}; vm.runInNewContext(['anime', 'honmen-anime'].map(f => fs.readFileSync('questions/' + f + '.js', 'utf8')).join(';') + ';this.s=ANIME_SCENES', ac);
   // 12/24 1.9.3：OK 済みのアニメ（app.js の animeOkDone）は一覧から外す。アプリと同じ一覧を読む
   const okDone = JSON.parse((fs.readFileSync('app.js', 'utf8').match(/var animeOkDone = (\[[^\]]*\])/) || [0, '[]'])[1]);
   const animeH = honmen.filter(q => ac.s[q.id] && okDone.indexOf(q.id) < 0);
