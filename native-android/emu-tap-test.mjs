@@ -17,7 +17,7 @@ async function connect() {
   const webview = await device.webView({ pkg: PKG }, { timeout: 90000 });
   page = await webview.page();
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push('console: ' + m.text()); });
+  page.on('console', m => { if (m.type() === 'error' && !/favicon|404|Share canceled/.test(m.text())) errors.push('console: ' + m.text()); });
 }
 async function launch() {
   wvCache = null;

@@ -3012,13 +3012,10 @@
   ] };
   // 12/25 Galaxy の確認（あなたの指摘）：Android では iPhone 用の項目（App Store・1.2.18 のお知らせ）を出さず、Android で確かめることだけにする
   if (IS_ANDROID) DEV_REVIEW = { v: DEV_REVIEW.v, items: [
-    ["a-fit", "【ホームの文字の大きさ】先に、設定の一番下の開発用「ホームの「前回の模試結果」と「続きから再開」を表示する」を押す。端末の「文字サイズ」を1〜8段目のどれにしても、ホームの最初の画面で「仮免模試」と「前回の模試結果」が下のタブに隠れずに見え、文字の重なりや途中で切れる所が無いか（確かめたら同じボタンで元に戻す）", ""],
-    ["a-inset", "【余白】ホームの上下に余分な余白がなく、下のタブ（ホーム・問題・履歴・メモ）が Android の戻る・ホームのボタンのすぐ上にあるか", ""],
     ["a-share", "【仲間に教える】ホームの一番下の「ミチトを仲間に教える」を押すと、LINE やメールなどの共有先を選ぶ画面が出て、選んだ先に紹介の文と入手ページのリンクが入るか（送らずに戻ってよい）", ""],
-    ["a-review", "【応援する】ホームの一番下の「ミチトを応援する」で、Google Play の「jp.zglab.michito.dev (unreviewed)」の画面が開くか（審査の前なので、この仮の名前とアイコンで正しい）", ""],
-    ["a-hist", "【アップデートの履歴】設定の「アップデートの履歴」で、いちばん上が v1.2.18（v1.2.19 は出ない）で、どの版にも「App Store」「iPhone」「Apple」の言葉が出てこないか（1.2.16 も出ない）", ""]
+    ["a-review", "【応援する】ホームの一番下の「ミチトを応援する」で、Google Play の「jp.zglab.michito.dev (unreviewed)」の画面が開くか（審査の前なので、この仮の名前とアイコンで正しい）", ""]
   ] };
-  var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + (IS_ANDROID ? "and" : "a");
+  var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + (IS_ANDROID ? "and2" : "a");
   var DEV_REVIEW_TAG = IS_ANDROID ? "【Android】" : "【iOS】"; // 12/25 あなたの依頼：確認のメールの題の最後に、iOS か Android かを付ける
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }
   function devReviewText() {
