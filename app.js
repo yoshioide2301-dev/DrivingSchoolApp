@@ -3022,7 +3022,7 @@
   var DEV_REVIEW_TAG = IS_ANDROID ? "【Android】" : "【iOS】"; // 12/25 あなたの依頼：確認のメールの題の最後に、iOS か Android かを付ける
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }
   function devReviewText() {
-    var g = devReviewGet(), lines = ["【ミチト開発の確認】" + DEV_REVIEW.v + DEV_REVIEW_TAG];
+    var g = devReviewGet(), lines = ["【ミチト開発の確認】" + DEV_REVIEW.v + DEV_REVIEW_TAG + (window.michitoBuild ? "（版" + window.michitoBuild + "）" : "")];
     DEV_REVIEW.items.forEach(function (it, i) { var r = g[it[0]] || {}; lines.push((i + 1) + ". " + (r.ok ? "OK" : (r.note ? "指摘" : "未")) + "｜" + it[1] + (r.note ? "\n   → " + r.note : "")); });
     return lines.join("\n");
   }
@@ -3155,7 +3155,7 @@
       else window.michitoNotifyPending().then(function (r) { if (r && r.error) { say('読めませんでした：' + r.error); return; } var list = (r || []).slice().sort(function (a, b) { return new Date(a.at) - new Date(b.at); }); say('予約中：' + list.length + '件' + (list.length ? '。次は ' + new Date(list[0].at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '「' + list[0].title + '」' : '') + (window.michitoNotifyLastError ? '（前回のエラー：' + window.michitoNotifyLastError + '）' : '')); });
       return;
     }
-    if (action === 'dev-review-mail') { location.href = 'mailto:zg.dev2301@gmail.com?subject=' + encodeURIComponent('【ミチト開発の確認】' + DEV_REVIEW.v + DEV_REVIEW_TAG) + '&body=' + encodeURIComponent(devReviewText()); return; }
+    if (action === 'dev-review-mail') { location.href = 'mailto:zg.dev2301@gmail.com?subject=' + encodeURIComponent('【ミチト開発の確認】' + DEV_REVIEW.v + DEV_REVIEW_TAG + (window.michitoBuild ? '（版' + window.michitoBuild + '）' : '')) + '&body=' + encodeURIComponent(devReviewText()); return; }
     if (action === 'dev-review-copy') { var tx = devReviewText(); try { navigator.clipboard.writeText(tx).then(function () { target.textContent = 'コピーしました'; }, function () { window.prompt('コピーしてください', tx); }); } catch (e) { window.prompt('コピーしてください', tx); } return; }
     if (action === 'dev-show') {
       var preset = target.getAttribute('data-preset');
