@@ -186,6 +186,14 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     if (!/500問すべて無料/.test(xml) || !/get\.html\?from=share/.test(xml)) return '共有の画面に、紹介の文かリンクが見えない';
     return await visible('[data-action="share-app"]') ? true : '戻ったあとホームに戻らない';
   });
+  await check('14 新しい版の帯：調べても落ちず、帯が画面の中に読める大きさで出る（更新そのものは Play から入れた端末でだけ試せる）', async () => {
+    await page.waitForFunction(() => window.michitoUpdateInfo && window.michitoBuild, null, { timeout: 15000 });
+    const info = await page.evaluate(() => JSON.stringify([window.michitoUpdateInfo, window.michitoBuild]));
+    fs.writeFileSync(`${OUT}/update-info.txt`, info);
+    const r = await page.evaluate(() => { const o = document.getElementById('dev-update-bar'); if (o) o.remove(); window.michitoUpdateBar('99'); const b = document.getElementById('dev-update-bar'), q = b.getBoundingClientRect(); return { t: b.textContent, l: q.left, r: q.right, y: q.top, h: q.height, w: innerWidth }; });
+    await shot('update-bar'); await page.evaluate(() => document.getElementById('dev-update-bar').remove());
+    return r.l >= 0 && r.r <= r.w && r.y >= 0 && r.h >= 48 && /版99/.test(r.t) ? true : JSON.stringify(r);
+  });
   await check('13 応援する：押すと Google Play のページ（この版のアプリ）を開く命令が出る', async () => {
     await device.shell('logcat -c');
     await tap('[data-testid="review-link-home"]'); await sleep(4000); await shot('cheer');

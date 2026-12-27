@@ -2716,7 +2716,7 @@
     html += '<p class="settings-note">解説のアニメ動画の声（🔊）：VOICEVOX:春日部つむぎ</p>';
     html += '</section>';
 
-    html += '<p class="settings-note" data-action="dev-tap">ミチト v' + escapeHtml(APP_VERSION) + '</p>';
+    html += '<p class="settings-note" data-action="dev-tap">ミチト v' + escapeHtml(APP_VERSION) + (window.michitoBuild ? '（版' + escapeHtml(String(window.michitoBuild)) + '）' : '') + '</p>';
     if (isDevMode()) html += devSettingsHtml();
     html += '<p class="settings-note">設定はこの端末にだけ保存されます。学習履歴やメモには影響しません。</p>';
     html += backHomeButtonHtml();
