@@ -17,7 +17,7 @@ async function connect() {
   const webview = await device.webView({ pkg: PKG }, { timeout: 90000 });
   page = await webview.page();
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error' && !/favicon|404|Share canceled/.test(m.text())) errors.push('console: ' + m.text()); });
+  /* Failed to bind to the service：点検用の端末（google_apis）に Play ストアが無いため、更新の有無を聞けないという返事 */ page.on('console', m => { if (m.type() === 'error' && !/favicon|404|Share canceled|Failed to bind to the service/.test(m.text())) errors.push('console: ' + m.text()); });
 }
 async function launch() {
   wvCache = null;
@@ -191,7 +191,7 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     const info = await page.evaluate(() => JSON.stringify([window.michitoUpdateInfo, window.michitoBuild]));
     fs.writeFileSync(`${OUT}/update-info.txt`, info);
     const r = await page.evaluate(() => { const o = document.getElementById('dev-update-bar'); if (o) o.remove(); window.michitoUpdateBar('99'); const b = document.getElementById('dev-update-bar'), q = b.getBoundingClientRect(); return { t: b.textContent, l: q.left, r: q.right, y: q.top, h: q.height, w: innerWidth }; });
-    await shot('update-bar'); await page.evaluate(() => document.getElementById('dev-update-bar').remove());
+    await page.waitForTimeout(1200); await shot('update-bar'); await page.evaluate(() => document.getElementById('dev-update-bar').remove());
     return r.l >= 0 && r.r <= r.w && r.y >= 0 && r.h >= 48 && /版99/.test(r.t) ? true : JSON.stringify(r);
   });
   await check('13 応援する：押すと Google Play のページ（この版のアプリ）を開く命令が出る', async () => {
