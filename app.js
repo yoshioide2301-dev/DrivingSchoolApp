@@ -2861,6 +2861,9 @@
   window.addEventListener("resize", fitHome);
   // 上下の余白（ノッチ・ナビゲーションバー）や文字の形が後から決まることがあるので、決まった後にも計算し直す
   window.addEventListener("load", function () { fitHome(); setTimeout(fitHome, 400); });
+  // 12/27 シミュレーターの点検（本免で4回中2回、仮免模試の下が隠れた）：アプリでは load の後に app.js が読まれることがあり、高さが決まる前の1回だけで終わっていた→高さが変わるたびに計算し直す
+  [400, 1500].forEach(function (ms) { setTimeout(fitHome, ms); });
+  if (typeof ResizeObserver === "function") { var fitWait = 0; new ResizeObserver(function () { if (!fitWait) fitWait = requestAnimationFrame(function () { fitWait = 0; fitHome(); }); }).observe(appEl); }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHome);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) fitHome(); });
 
