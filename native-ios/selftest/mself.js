@@ -107,17 +107,29 @@
     var asked = localStorage.getItem('michito_review_asked') || '';
     result('模試の後に評価のお願いを呼んだ（この版で1回）', /\d+\.\d+\.\d+/.test(asked), asked);
     sessionStorage.setItem('mself_stage', 'END');
-    log('DONE');
+    localStorage.setItem('mself_fs', '1'); log('DONE');
+  }
+
+  // 12/27：端末の「さらに大きな文字」を変えて開き直したときのホームを測る（2回目以降の起動だけ。sim-check.sh が大きさを変えて起動する）
+  async function runFS() {
+    for (var i = 0; i < 4 && !vis('.today-card'); i++) { act('go-home'); await sleep(1500); }
+    window.scrollTo(0, 0); await sleep(1000);
+    var p = document.createElement('p'); p.style.cssText = 'position:absolute;font:-apple-system-body;margin:0'; p.textContent = '字'; document.body.appendChild(p);
+    var c = document.querySelectorAll('.today-card'), tab = document.querySelector('.tabbar');
+    var b = c.length ? c[c.length - 1].getBoundingClientRect().bottom : 9999, t = tab ? tab.getBoundingClientRect().top : 0;
+    var h = document.querySelector('.today-card'), d = { cards: c.length, bottom: Math.round(b), tab: Math.round(t), iw: innerWidth, ih: innerHeight, cardFont: h ? getComputedStyle(h).fontSize : '', cardH: h ? Math.round(h.getBoundingClientRect().height) : 0, osBody: getComputedStyle(p).fontSize, side: document.documentElement.scrollWidth - innerWidth, fit: document.documentElement.className };
+    p.remove(); log('FS:' + JSON.stringify(d)); log('RESULT:' + (c.length && b <= t && d.side <= 0 ? 'PASS' : 'FAIL') + ':端末の文字の大きさ:' + JSON.stringify(d)); log('FSDONE');
   }
 
   async function main() {
     for (var t = 0; t < 60 && !document.querySelector('[data-action]'); t++) await sleep(500);
     await sleep(1500);
     // 1.2.14：入れたばかりの端末では、使い方を出さずアニメ動画の5問の1問目から始まる
+    if (localStorage.getItem('mself_fs')) { await runFS(); return; }
     if (stage === 'A' && !sessionStorage.getItem('mself_first')) { sessionStorage.setItem('mself_first', '1'); result('初めて開いた人はアニメ動画の1問目から', !!vis('.choice-btn') && !vis('.guide-screen'), document.querySelector('.screen') ? document.querySelector('.screen').className : ''); await shot('first-run'); }
     if (!localStorage.getItem('michito_guide_seen')) { localStorage.setItem('michito_guide_seen', 'true'); location.reload(); return; }
     try { if (stage === 'A') await runA(); else if (stage === 'B') await runB(); }
-    catch (e) { result('台本の途中で止まった', false, String(e && e.message)); log('DONE'); }
+    catch (e) { result('台本の途中で止まった', false, String(e && e.message)); localStorage.setItem('mself_fs', '1'); log('DONE'); }
   }
   window.addEventListener('error', function (e) { result('ページのエラー', false, e.message); });
   main();

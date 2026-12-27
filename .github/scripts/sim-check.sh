@@ -44,3 +44,15 @@ done
 grep -a -o 'MSELF:RESULT:.*' "$LOG" > "$OUT/results.txt" || true
 grep -a -q 'MSELF:DONE' "$LOG" || echo 'MSELF:RESULT:FAIL:台本が最後まで進まなかった（時間切れ）:' >> "$OUT/results.txt"
 cat "$OUT/results.txt"
+# 12/27：端末の文字の大きさ（さらに大きな文字）を変えて開き直し、ホームの写真を撮って測る
+sleep 2
+for SZ in extra-small large extra-extra-extra-large accessibility-extra-extra-extra-large; do
+  xcrun simctl ui "$UDID" content_size "$SZ"
+  FL="$OUT/fs-$SZ.txt"; : > "$FL"
+  SIMCTL_CHILD_NSUnbufferedIO=YES xcrun simctl launch --terminate-running-process --stdout="$FL" --stderr="$FL" "$UDID" "$BUNDLE" >/dev/null
+  for i in $(seq 1 45); do sleep 1; grep -a -q 'MSELF:FSDONE' "$FL" && break; done
+  xcrun simctl io "$UDID" screenshot "$OUT/fs-$SZ.png" >/dev/null 2>&1
+  L=$(grep -a -o 'MSELF:RESULT:.*' "$FL" | tail -1); [ -z "$L" ] && L='MSELF:RESULT:FAIL:端末の文字の大きさ:測れなかった'
+  echo "$L" | sed "s/端末の文字の大きさ/端末の文字の大きさ $SZ/" | tee -a "$OUT/results.txt"
+done
+xcrun simctl ui "$UDID" content_size large
