@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 const OUT = path.join(__dirname, '..', 'audio', 'anime'), VV = 'http://127.0.0.1:50021', SPEAKER = 8, SPEED = 1.15, GAP = 0.25;
 const say = s => s.replace(/^[❶-❿]\s*/, '').replace(/\n/g, '、').replace(/（/g, '、').replace(/）/g, '').replace(/^×\s*/, 'バツ、')
-  .replace(/(\d+(?:\.\d+)?)m/g, '$1メートル').replace(/km\/h/g, 'キロ').replace(/＝/g, '、つまり').replace(/幅/g, 'ハバ').replace(/黄色/g, 'きいろ').replace(/山道/g, 'ヤマミチ').replace(/内輪差/g, 'ナイリンサ').replace(/止まれる/g, 'トマレル').replace(/全体が入れる/g, '全体がはいれる').replace(/。$/, '');
+  .replace(/(\d+(?:\.\d+)?)m/g, '$1メートル').replace(/km\/h/g, 'キロ').replace(/＝/g, '、つまり').replace(/幅/g, 'ハバ').replace(/黄色/g, 'きいろ').replace(/内輪差/g, 'ナイリンサ').replace(/止まれる/g, 'トマレル').replace(/全体が入れる/g, '全体がはいれる').replace(/。$/, '');
 (async () => {
   fs.mkdirSync(OUT, { recursive: true }); const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tv-'));
   const YOMI = process.argv.includes('--yomi'); // 読みだけを出す（hz-check.py が使う。声も JSON も変えない）
