@@ -4,7 +4,7 @@
 import json, os, subprocess, sys
 REPO = os.path.expandvars(r'%LOCALAPPDATA%\AI-Strategy\Commander\repo'); A = os.path.join(REPO, 'tools', 'anime')
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-IDS = ['002', '003', '004', '005', '006', '007', '008', '009', '010']   # HZ-001 は直した版の返事待ち（12/27）
+IDS = ['001', '002', '003', '004', '005', '006', '007', '008', '009', '010']
 if subprocess.run([sys.executable, '-X', 'utf8', os.path.join(A, 'hz-check.py')] + IDS).returncode: sys.exit('点検表が不合格。直してから')
 out = {}
 for i in IDS:

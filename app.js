@@ -3222,7 +3222,7 @@
   }
   // 12/25 1.9.6：本免の危険予測6場面を確かめる版。確認の一覧をこの6場面だけにする（1.9.5 のアニメは 12/24 21:38 にあなたが OK）
   if (typeof HONMEN_HAZARD !== "undefined" && HONMEN_HAZARD.length) {
-    var hzFix = {}; HONMEN_HAZARD.forEach(function (h) { if (animeScene(h.id)) hzFix[h.id] = "答え合わせの「解説アニメ」が動き、「声つきで見る」で動きと声が合う"; });   // 1.9.10：解説アニメの入った場面（動画は 12/27 にあなたが OK）
+    var hzFix = {}; HONMEN_HAZARD.forEach(function (h) { if (animeScene(h.id)) hzFix[h.id] = "答え合わせの「解説アニメ」が動き、「声つきで見る」で動きと声が合う"; }); ["HZ-002", "HZ-010"].forEach(function (k) { if (hzFix[k]) hzFix[k] = "答え合わせの絵が見本の右の案になっている。" + hzFix[k]; });   // 1.9.10：解説アニメの入った場面（動画は 12/27 にあなたが OK）
     DEV_REVIEW.v = "1.9.10 解説アニメと本免模試"; DEV_REVIEW.items = [["hist", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.10、その下が 1.9.9、1.9.8", null]];
     HONMEN_HAZARD.forEach(function (h) { if (!hzFix[h.id]) return; DEV_REVIEW.items.push(["hz-" + h.id, "【本免・危険予測】" + h.id + "：「解く」で答え合わせまで進む。" + hzFix[h.id], "@hz:" + h.id]); });
     if (hmSets().length) hmSets().forEach(function (s) { DEV_REVIEW.items.push(["hm-" + s.n, "【本免模試】第" + s.n + "回：95問を解いて採点。点数・危険予測の2点・まちがえた問題の復習が合っている（途中で閉じても続きから解ける）", "@hmock"]); });
