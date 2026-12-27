@@ -46,8 +46,8 @@ grep -a -q 'MSELF:DONE' "$LOG" || echo 'MSELF:RESULT:FAIL:台本が最後まで�
 cat "$OUT/results.txt"
 # 12/27：端末の文字の大きさ（さらに大きな文字）を変えて開き直し、ホームの写真を撮って測る
 sleep 2
-for SZ in extra-small large extra-extra-extra-large accessibility-extra-extra-extra-large; do
-  xcrun simctl ui "$UDID" content_size "$SZ"
+for N in extra-small large extra-extra-extra-large accessibility-extra-extra-extra-large large-2 large-3 large-4 large-5 large-6 large-7; do
+  SZ="$N"; xcrun simctl ui "$UDID" content_size "${N%-[2-7]}"
   FL="$OUT/fs-$SZ.txt"; : > "$FL"
   SIMCTL_CHILD_NSUnbufferedIO=YES xcrun simctl launch --terminate-running-process --stdout="$FL" --stderr="$FL" "$UDID" "$BUNDLE" >/dev/null
   for i in $(seq 1 45); do sleep 1; grep -a -q 'MSELF:FSDONE' "$FL" && break; done
