@@ -543,8 +543,10 @@ test('24 本免の模試：途中保存・採点・時間切れ・復習が正�
   const ses = () => page.evaluate(() => JSON.parse(localStorage.getItem('michito_honmen_mock_session')));
   const tap = (a, x = '') => page.locator(`[data-action="${a}"]${x}`).first().tap();
   const reopen = async () => { await page.reload(); await expect(page.locator('#hm-timer')).toBeVisible(); };
+  // 12/28 1.9.12：確認の一覧から模試を外したので、利用者と同じく本免のホームの「模試に挑戦」から開く
+  const openHm = async () => { await home(page); await page.locator('[data-stage="honmen"]').first().tap(); await tap('hm-setup'); };
   await dev(page); const before = await kari();
-  await tap('hm-setup'); await expect(page.getByRole('heading', { name: '本免模試', exact: true })).toBeVisible(); await tap('hm-start', '[data-n="1"]');
+  await openHm(); await expect(page.getByRole('heading', { name: '本免模試', exact: true })).toBeVisible(); await tap('hm-start', '[data-n="1"]');
   const e = await ses(); expect([...e.ids.slice(0, 90)].sort()).toEqual([...c.M[0].text].sort()); expect(e.deadline - e.startedAt).toBe(3000000);
   // 文章8問と危険予測1場面（3つのうち1つだけ）をまちがえる → 82＋8＝90点（合格の目安ちょうど）
   for (let i = 0; i < 95; i++) {
@@ -552,7 +554,7 @@ test('24 本免の模試：途中保存・採点・時間切れ・復習が正�
     if (i < 90) await tap('hm-answer', `[data-index="${i < 8 ? 1 - by[e.ids[i]].correct : by[e.ids[i]].correct}"]`);
     else for (let k = 0; k < 3; k++) { const ok = hz[e.ids[i]].a[k].ok; await tap('hm-pick', `[data-k="${k}"][data-v="${(i === 90 && k === 0 ? !ok : ok) ? 1 : 0}"]`); }
     if (i === 40) { await reopen(); expect((await ses()).answers.filter(a => a === 0 || a === 1).length).toBe(41); await expect(page.locator('.question-number')).toContainText('第41問'); }   // 閉じて開き直しても続きから
-    if (i === 41) { await tap('go-home'); await settings(page); await tap('hm-setup'); await tap('hm-resume'); await expect(page.locator('.question-number')).toContainText('第42問'); }   // ホームへ戻っても続きから
+    if (i === 41) { await tap('go-home'); await openHm(); await tap('hm-resume'); await expect(page.locator('.question-number')).toContainText('第42問'); }   // ホームへ戻っても続きから
     if (i === 92) { await expect.poll(() => page.locator('.hz-im img').evaluate(x => x.complete && x.naturalWidth > 0)).toBe(true); await reopen(); await expect(page.locator('.hz-pick.is-on')).toHaveCount(3); }
     if (i < 94) await tap('hm-jump', '.btn-pill');
   }
@@ -577,10 +579,45 @@ test('24 本免の模試：途中保存・採点・時間切れ・復習が正�
   const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
   const contrast = async sel => { const [f, b] = await page.locator(sel).first().evaluate(el => { let p = el; while (/rgba\(.*, 0\)|transparent/.test(getComputedStyle(p).backgroundColor)) p = p.parentElement; return [getComputedStyle(el).color, getComputedStyle(p).backgroundColor]; }); const x = lum(f), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
   await page.evaluate(v => { const s = JSON.parse(localStorage.getItem('michito_settings') || '{}'); localStorage.setItem('michito_settings', JSON.stringify({ ...s, theme: 'yoru' })); localStorage.setItem('michito_honmen_mock_session', JSON.stringify(v)); }, { ...done, startedAt: Date.now(), deadline: 0 }); await page.reload();
-  await settings(page); await tap('hm-setup'); await tap('hm-start', '[data-n="2"]'); await page.locator('.mock-grid').evaluate(x => { x.closest('details').open = true; }); await tap('hm-jump', '[data-index="92"]');
+  await openHm(); await tap('hm-start', '[data-n="2"]'); await page.locator('.mock-grid').evaluate(x => { x.closest('details').open = true; }); await tap('hm-jump', '[data-index="92"]');
   for (const sel of ['.hm .hz-st', '.hm .hz-q', '.hm .hz-pick']) expect(await contrast(sel), sel).toBeGreaterThan(4.5);
   await tap('hm-finish'); await tap('hm-open', '[data-index="92"]'); for (const sel of ['.hm-score strong', '.hm-row-head .is-ng', '.hm-review-body .text-link', '.hm-review-body .hz-t']) expect(await contrast(sel), sel).toBeGreaterThan(4.5);
   // 前回の結果をもう一度開ける・何も答えずに終わると0点
-  await settings(page); await tap('hm-setup'); await tap('hm-result', '[data-n="1"]'); await expect(page.locator('.hm-score')).toContainText('89点'); await tap('hm-setup');
+  await openHm(); await tap('hm-result', '[data-n="1"]'); await expect(page.locator('.hm-score')).toContainText('89点'); await tap('hm-setup');
   await tap('hm-start', '[data-n="2"]'); await tap('hm-finish'); await expect(page.locator('.hm-score')).toHaveText('0点 / 100点'); expect(await kari()).toBe(before);
+});
+
+// 12/28 あなたの指摘：確認は模試の形でなく、仮免と同じく1問ずつ。解説の下に OK と指摘の欄があり、途中でやめても続きから
+test('25 本免の確認：第2回の95問を1問ずつ解き、OK と指摘が残り、続きから始まり、メールの文に入る', async ({ page }) => {
+  test.setTimeout(120000);
+  const c = {}; vm.runInNewContext(fs.readFileSync('questions/honmen-mock.js', 'utf8') + ';this.M=HONMEN_MOCK', c); const m = [...c.M].find(x => x.n === 2);
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('michito_dev_review_honmen'))) || '{}'));
+  const id = async () => (await page.locator('.question-identity:visible').first().textContent()).match(/MCT:(\S+)/)[1];
+  const toExplain = async () => { await page.locator('.choice-btn:not([disabled]):visible').first().tap(); for (let i = 0; i < 6 && !(await page.locator('[data-rv-ok]:visible').count()); i++) for (const x of ['skip-reflection', 'select-mood', 'next-after-reflection', 'show-explanation']) { const el = page.locator(`[data-action="${x}"]:visible`).first(); if (await el.count()) { await el.tap(); break; } } await expect(page.locator('[data-rv-ok]:visible')).toHaveCount(1); await expect(page.locator('[data-rv-note]:visible')).toHaveCount(1); };
+  const next = () => page.locator('[data-action="next-question"]:visible').first().tap();
+  await dev(page);
+  await expect(page.locator('.dev-review [data-action="hm-setup"]')).toHaveCount(0);   // 模試の形は確認に使わない
+  const keys = await page.locator('.dev-review-list [data-rv-ok]').evaluateAll(x => x.map(e => e.dataset.rvOk));
+  expect(keys.slice(0, 95)).toEqual([...m.text].map(x => 'hq-' + x).concat([...m.hazard].map(x => 'hz-' + x)));
+  expect(keys.filter(k => /^h[qz]-/.test(k)).length).toBe(190);
+  await page.locator('[data-action="dev-real-flow"][data-set="2t"]').tap();
+  await expect(page.locator('.dev-real-progress:visible')).toContainText('全90問のうち 1問目');
+  expect(await id()).toBe(m.text[0]); await toExplain(); await page.locator('[data-rv-ok]:visible').tap(); await next();
+  expect(await id()).toBe(m.text[1]); await toExplain(); await page.locator('[data-rv-note]:visible').fill('試しの指摘'); await next();
+  expect(await id()).toBe(m.text[2]); await toExplain();   // 3問目は何も付けずにやめる
+  await page.reload(); await settings(page);
+  await expect(page.locator('[data-set="2t"]')).toContainText('続きから解く（あと88問）');
+  const g = await saved(); expect(g['hq-' + m.text[0]].ok).toBe(true); expect(g['hq-' + m.text[1]].note).toBe('試しの指摘');
+  await page.locator('[data-set="2t"]').tap(); expect(await id()).toBe(m.text[2]); await expect(page.locator('.dev-real-progress:visible')).toContainText('3問目');
+  // 危険予測：答え合わせの下にも OK と指摘、次の場面へ
+  await page.reload(); await settings(page); await page.locator(`[data-action="dev-hazard"][data-hz="${m.hazard[0]}"]`).tap();
+  for (let k = 0; k < 3; k++) await page.locator(`[data-action="hz-pick"][data-k="${k}"][data-v="1"]`).tap();
+  await page.locator('[data-action="hz-check"]').tap(); await page.locator('[data-rv-ok]:visible').tap(); await page.locator('[data-rv-note]:visible').fill('場面の指摘');
+  await page.locator('[data-action="dev-hazard"]:visible').tap(); await expect(page.locator('[data-action="hz-check"]')).toBeVisible();
+  expect((await saved())['hz-' + m.hazard[0]]).toEqual({ ok: true, note: '場面の指摘' });
+  // メールと同じ文（コピー）に、OK の番号と指摘が入る
+  await page.reload(); await settings(page);
+  await page.evaluate(() => { window.__tx = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: t => { window.__tx = t; return Promise.resolve(); } } }); });
+  await page.locator('[data-action="dev-review-copy"]').tap(); const tx = await page.evaluate(() => window.__tx);
+  expect(tx).toContain('試しの指摘'); expect(tx).toContain(m.text[1]); expect(tx).toContain('場面の指摘'); expect(tx).toContain('OK（1）：' + m.text[0]);
 });

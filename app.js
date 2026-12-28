@@ -25,13 +25,16 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.9.11"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
+  var APP_VERSION = "1.9.12"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   // 12/25 あなたの OK（GPT 依頼351・Gemini の案）：項目ごとに対象の印を付け、アプリの中では今の端末に当てはまる本体の変更だけを出す。
   //   文字列＝共通の本体の変更／{ t: 文, os: "ios" か "android" }＝その端末だけ／{ t: 文, store: true }＝ストアの掲載だけ（アプリの中には出さない）。
   //   出す項目が1つも無い版は、版ごと出さない。App Store を Google Play に機械的に置き換えない。
   // 1.9.x は本免の開発版だけ。2.0.0 にするときに外す
   var UPDATES = [
+    { v: "1.9.12", date: "2026年12月", point: "本免の開発版です。本免の問題を、1問ずつ解いて確認できるようにしました。", items: [
+      ["その他", ["開発版の確認用です。設定の一番下「この版の確認」から、問題を続けて解き、解説の下で OK と指摘を付けられます。"]]
+    ] },
     { v: "1.9.11", date: "2026年12月", point: "本免の開発版です。本免模試の文章問題の解説に、アニメ動画と図を入れました。", items: [
       ["その他", ["開発版の確認用です。ホームの上で仮免と本免を切り替えられます。本免のホームに、今日の5問・本免模試・危険予測・ひっかけ問題を並べました。"]]
     ] },
@@ -731,7 +734,7 @@
       html += '<div class="hz-h"><span>答え合わせ</span><span>3問とも正解で2点</span></div>';
       html += '<div class="hz-score' + (allOk ? ' is-ok' : '') + '">' + (allOk ? '3問とも正解：2点' : '正解 ' + right.filter(Boolean).length + '／3問：0点') + '<small>本番の決まり：3つ全部正しくて2点（1つでもまちがうと0点）</small></div>';
       html += hazardAnswerHtml(h, hz.ans);
-      html += '<button class="btn-pill btn-pill--wide" data-action="hz-retry">もう一度解く</button>' + (hz.practice ? '<button class="btn-pill btn-pill--wide" data-action="hz-practice">次の場面へ</button>' : '<button class="btn-pill btn-pill--wide" data-action="dev-review-back">確認の一覧へ戻る</button>') + '</div>';
+      html += '<button class="btn-pill btn-pill--wide" data-action="hz-retry">もう一度解く</button>' + (hz.practice ? '<button class="btn-pill btn-pill--wide" data-action="hz-practice">次の場面へ</button>' : (devReviewHazardHtml() || '<button class="btn-pill btn-pill--wide" data-action="dev-review-back">確認の一覧へ戻る</button>')) + '</div>';
     }
     return html + '</div></div>';
   }
@@ -1772,8 +1775,9 @@
   // 指定した問題だけで「今日の5問」と同じ流れを始める（標識から問題へ）
   // 11/22 開発版だけ：本番と同じ画面で、この版の確認の問題を順に解く。
   // 11/26 あなたの指摘：5問ずつはやめ、まだ見ていない問題（OK も指摘もない問題）を全部続けて出す。何問中何問目かを上に出す。
-  function devRealFlow(cont) {
-    var gg = devReviewGet(), all = DEV_REVIEW.items.filter(function (x) { return x[2] && x[2].charAt(0) !== '@'; }).map(function (x) { return [x[0], x[2]]; });
+  function devRealFlow(cont, set) {
+    if (!cont) state.devRealSet = set || null;
+    var gg = devReviewGet(), all = DEV_REVIEW.items.filter(function (x) { return x[2] && x[2].charAt(0) !== '@' && (!state.devRealSet || x[3] === state.devRealSet); }).map(function (x) { return [x[0], x[2]]; });
     var want = all.filter(function (x) { var r = gg[x[0]] || {}; return !r.ok && !r.note; }).map(function (x) { return x[1]; });
     if (!want.length) want = all.filter(function (x) { return !(gg[x[0]] || {}).ok; }).map(function (x) { return x[1]; });
     if (!want.length) want = all.map(function (x) { return x[1]; });
@@ -3327,20 +3331,27 @@
   // 12/25 1.9.6：本免の危険予測6場面を確かめる版。確認の一覧をこの6場面だけにする（1.9.5 のアニメは 12/24 21:38 にあなたが OK）
   if (typeof HONMEN_HAZARD !== "undefined" && HONMEN_HAZARD.length) {
     var hzFix = {}; HONMEN_HAZARD.forEach(function (h) { if (animeScene(h.id)) hzFix[h.id] = "答え合わせの「解説アニメ」が動き、「声つきで見る」で動きと声が合う"; }); ["HZ-002", "HZ-010"].forEach(function (k) { if (hzFix[k]) hzFix[k] = "答え合わせの絵が見本の右の案になっている。" + hzFix[k]; });   // 1.9.10：解説アニメの入った場面（動画は 12/27 にあなたが OK）
-    DEV_REVIEW.v = "1.9.11 本免模試のアニメと図"; DEV_REVIEW.items = [];
-    // 12/28 1.9.11：第1回の文字だけの版は 12/27 にあなたが解き終えた。第2回を先に、第1回は絵の入った解説の見返し
-    if (hmSets().length) hmSets().slice().sort(function (a, b) { return b.n - a.n; }).forEach(function (s) { DEV_REVIEW.items.push(["hm-" + s.n, s.n === 2 ? "【本免模試】第2回：95問を解いて採点。解説のアニメ動画と図が、問題と合っている（途中で閉じても続きから解ける）" : "【本免模試】第" + s.n + "回：解説にアニメ動画と図が入った（あとで見返すだけでよい）", "@hmock"]); });
-    DEV_REVIEW.items.push(["home", "【本免のホーム】上の切り替えで本免にすると、今日の5問・本免模試・危険予測・ひっかけ問題が並ぶ", null], ["hist", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.11、その下が 1.9.10、1.9.9", null]);
-    HONMEN_HAZARD.forEach(function (h) { if (!hzFix[h.id]) return; DEV_REVIEW.items.push(["hz-" + h.id, "【本免・危険予測】" + h.id + "（模試で見たら、ここは見なくてよい）：" + hzFix[h.id], "@hz:" + h.id]); });
+    // 12/28 1.9.12 あなたの指摘：確認は模試の形にせず、仮免と同じく1問ずつ OK と指摘を付ける（ルールブック 29）。4つ目は組の印（2t＝第2回の文章、2h＝第2回の危険予測…）
+    DEV_REVIEW.v = "1.9.12 本免を1問ずつ"; DEV_REVIEW.key = "honmen-1by1"; DEV_REVIEW.items = [];
+    DEV_REVIEW.groups = [["2t", "第2回の文章問題", true], ["2h", "第2回の危険予測"], ["etc", "ホームと履歴"], ["1t", "第1回の文章問題（あとでよい）", true], ["1h", "第1回の危険予測（あとでよい）"]];
+    var rvSet = function (s) {
+      s.text.forEach(function (id, i) { var q = hmText(id); if (!q) return; DEV_REVIEW.items.push(["hq-" + id, "【本免 第" + s.n + "回】" + (i + 1) + "／" + s.text.length + "　" + id + "（" + (animeScene(id) ? "アニメ" : figureHtml(q) ? "図" : "文字だけ") + "）" + q.question.slice(0, 24) + "…", id, s.n + "t"]); });
+      s.hazard.forEach(function (id, i) { DEV_REVIEW.items.push(["hz-" + id, "【本免 第" + s.n + "回】危険予測 " + (i + 1) + "／" + s.hazard.length + "　" + id + "：" + (hzFix[id] || "答え合わせの絵と文が合っている"), "@hz:" + id, s.n + "h"]); });
+    };
+    var rvBy = function (n) { hmSets().forEach(function (s) { if (s.n === n) rvSet(s); }); };
+    rvBy(2);
+    DEV_REVIEW.items.push(["home", "【本免のホーム】上の切り替えで本免にすると、今日の5問・本免模試・危険予測・ひっかけ問題が並ぶ", null, "etc"], ["hist", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.12、その下が 1.9.11、1.9.10", null, "etc"]);
+    rvBy(1);
   }
-  var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + (IS_ANDROID ? "and" : "a");
+  var DEV_REVIEW_KEY = "michito_dev_review_" + (DEV_REVIEW.key || DEV_REVIEW.v) + (IS_ANDROID ? "and" : "a");
   var DEV_REVIEW_TAG = IS_ANDROID ? "【Android】" : "【iOS】"; // 12/25 あなたの依頼：確認のメールの題の最後に、iOS か Android かを付ける
   function devReviewGet() { var g = getLocal(DEV_REVIEW_KEY, null); return g && typeof g === "object" ? g : {}; }
   function devReviewText() {
     var g = devReviewGet(), lines = ["【ミチト開発の確認】" + DEV_REVIEW.v + DEV_REVIEW_TAG + (window.michitoBuild ? "（版" + window.michitoBuild + "）" : "")];
     var hq = DEV_REVIEW.items.filter(function (it) { return it[0].indexOf("hq-") === 0; });
     if (hq.length) lines.push("本免：OK " + hq.filter(function (it) { return (g[it[0]] || {}).ok; }).length + "／" + hq.length + "問・指摘 " + hq.filter(function (it) { return (g[it[0]] || {}).note; }).length + "問（まだの問題は書きません）");
-    DEV_REVIEW.items.forEach(function (it, i) { var r = g[it[0]] || {}; if (it[0].indexOf("hq-") === 0 && !r.ok && !r.note) return; lines.push((i + 1) + ". " + (r.ok ? "OK" : (r.note ? "指摘" : "未")) + "｜" + it[1] + (r.note ? "\n   → " + r.note : "")); });
+    DEV_REVIEW.items.forEach(function (it, i) { var r = g[it[0]] || {}; if (it[0].indexOf("hq-") === 0 && !r.ok && !r.note) return; if (DEV_REVIEW.groups && r.ok && !r.note) return; lines.push((i + 1) + ". " + (r.ok ? "OK" : (r.note ? "指摘" : "未")) + "｜" + it[1] + (r.note ? "\n   → " + r.note : "")); });
+    if (DEV_REVIEW.groups) { var okIds = DEV_REVIEW.items.filter(function (it) { var r = g[it[0]] || {}; return r.ok && !r.note; }).map(function (it) { return it[0].replace(/^h[qz]-/, ''); }); if (okIds.length) lines.push("OK（" + okIds.length + "）：" + okIds.join(" ")); }
     return lines.join("\n");
   }
   function devReviewHtml() {
@@ -3349,12 +3360,25 @@
       (DEV_REVIEW.items.some(function (it) { return it[2] && it[2].charAt(0) !== '@'; }) ? '<button class="btn-pill btn-pill--wide" data-action="dev-real-flow">本番の流れで解く（まだ見ていない問題を全部続けて）</button>' +
       '<p class="settings-note">本番と同じ5問の画面で解き、答えた後の解説画面でアニメ動画と表示を確かめます。解説画面の下で OK と指摘を入れられます（一覧と連動）。</p>' : '') +
       '<p class="settings-note">上から順に「見る」で確かめ、よければ OK に印を、気になる所は下の欄に書いてください。最後に「結果を送る」。OK <span id="dev-review-count">' + n + '</span>／' + DEV_REVIEW.items.length + '</p><ol class="dev-review-list">';
-    DEV_REVIEW.items.forEach(function (it) {
+    var groups = DEV_REVIEW.groups || null;
+    if (groups) h = '<div class="dev-review"><h2 class="settings-label">開発用：この版の確認（' + DEV_REVIEW.v + '）</h2><p class="settings-note">1問ずつ解き、解説の下で OK に印を付けるか、指摘を書いてください。途中でやめても印と指摘は残り、次に押すと、まだの問題から始まります。時間制限はありません。</p>' +
+      '<button class="btn-pill btn-pill--wide" data-action="dev-review-mail">ここまでの結果を送る（メール）</button><p class="settings-note">OK <span id="dev-review-count">' + n + '</span>／' + DEV_REVIEW.items.length + '</p>';
+    (groups || [[null]]).forEach(function (gr) {
+    var its = DEV_REVIEW.items.filter(function (it) { return !gr[0] || it[3] === gr[0]; });
+    if (gr[0]) {
+      if (!its.length) return;
+      var seen = its.filter(function (it) { var r = g[it[0]] || {}; return r.ok || r.note; }).length;
+      h += '<h3 class="settings-label">' + gr[1] + '　確認 ' + seen + '／' + its.length + '</h3>' + (gr[2] ? '<button class="btn-pill btn-pill--wide" data-action="dev-real-flow" data-set="' + gr[0] + '">' + (seen && seen < its.length ? '続きから解く（あと' + (its.length - seen) + '問）' : '続けて解く（' + its.length + '問）') + '</button><details><summary>一覧から1問ずつ選ぶ（' + its.length + '問）</summary>' : '') + '<ol class="dev-review-list">';
+    }
+    its.forEach(function (it) {
       var r = g[it[0]] || {};
       h += '<li class="dev-review-item' + (r.ok ? ' is-ok' : '') + '" data-rv="' + it[0] + '"><label class="dev-review-check"><input type="checkbox" data-rv-ok="' + it[0] + '"' + (r.ok ? ' checked' : '') + '><span>' + escapeHtml(it[1]) + '</span></label>' +
         (it[2] === '@hmock' ? '<button class="text-link" data-action="hm-setup">開く</button>' : it[2] && it[2].indexOf('@hz:') === 0 ? '<button class="text-link" data-action="dev-hazard" data-hz="' + it[2].slice(4) + '">解く</button>' : it[2] && it[2].indexOf('@honmen:') === 0 ? '<button class="text-link" data-action="dev-honmen" data-ch="' + it[2].slice(8) + '">解く（' + honmenDevPool(it[2].slice(8)).length + '問）</button>' : it[2] === '@pass' ? '<button class="text-link" data-action="dev-pass-preview">見る</button>' : it[2] === '@first' ? '<button class="text-link" data-action="dev-first-run">試す</button>' : it[2] === '@result' ? '<button class="text-link" data-action="dev-result-preview">見る</button>' : it[2] ? '<button class="text-link" data-action="dev-show" data-rv-key="' + it[0] + '" data-ids="' + it[2] + '">見る</button>' : '') +
         '<textarea class="dev-ids" rows="2" data-rv-note="' + it[0] + '" placeholder="指摘があれば">' + escapeHtml(r.note || '') + '</textarea></li>';
     });
+    if (gr[0]) h += '</ol>' + (gr[2] ? '</details>' : '');
+    });
+    if (groups) h += '<ol hidden>';
     // 12/2 1.2.11：学習の通知の確かめ（端末のアプリだけ）
     if (window.michitoNotifyTest) h += '</ol><div class="dev-notify"><h3 class="settings-label">開発用：学習の通知</h3><button class="btn-pill btn-pill--wide" data-action="dev-notify-test">1分後に試しの通知</button><button class="text-link" data-action="dev-notify-pending">予約中の通知を見る</button><p class="settings-note" id="dev-notify-out" aria-live="polite"></p></div><ol hidden>';
     return h + '</ol><button class="btn-pill" data-action="dev-review-mail">結果を送る（メール）</button><button class="text-link" data-action="dev-review-copy">結果をコピー（チャットに貼る）</button></div>';
@@ -3408,6 +3432,15 @@
       '<textarea class="dev-ids" rows="2" data-rv-note="' + k + '" placeholder="指摘があれば">' + escapeHtml(r.note || '') + '</textarea></div>' +
       '<button class="btn-pill" data-action="dev-review-back">← 一覧へ戻る（次の未点検へ）</button></div>';
   }
+  // 12/28 1.9.12：危険予測の答え合わせにも OK と指摘の欄、同じ回の次の場面へ
+  function devReviewHazardHtml() {
+    var k = state.devReviewKey; if (!isDevMode() || !k || k.indexOf('hz-') !== 0) return '';
+    var it = DEV_REVIEW.items.filter(function (x) { return x[0] === k; })[0]; if (!it) return '';
+    var its = DEV_REVIEW.items.filter(function (x) { return x[0].indexOf('hz-') === 0 && x[3] === it[3]; }), nx = its[its.indexOf(it) + 1], r = devReviewGet()[k] || {};
+    return '<div class="dev-review"><div class="dev-review-item' + (r.ok ? ' is-ok' : '') + '"><label class="dev-review-check"><input type="checkbox" data-rv-ok="' + k + '"' + (r.ok ? ' checked' : '') + '><span>開発用：OK（' + escapeHtml(k.slice(3)) + '）</span></label>' +
+      '<textarea class="dev-ids" rows="2" data-rv-note="' + k + '" placeholder="指摘があれば">' + escapeHtml(r.note || '') + '</textarea></div></div>' +
+      (nx ? '<button class="btn-pill btn-pill--wide" data-action="dev-hazard" data-hz="' + nx[0].slice(3) + '">次の場面へ</button>' : '') + '<button class="btn-pill btn-pill--wide" data-action="dev-review-back">確認の一覧へ戻る</button>';
+  }
   function viewDevQuestions() {
     var r = state.devResult || { list: [], missing: [] };
     var html = '<div class="screen screen--settings">' + topBackHtml('open-settings');
@@ -3455,12 +3488,12 @@
       render({ keepScroll: true }); return;
     }
     if (action === 'dev-off') { setLocal(DEV_KEY, false); render(); return; }
-    if (action === 'dev-real-flow') { devRealFlow(false); return; }
+    if (action === 'dev-real-flow') { devRealFlow(false, target.getAttribute('data-set')); return; }
     if (action === 'dev-review-back') {
       var from = state.devReviewKey, g = devReviewGet(), keys = DEV_REVIEW.items.map(function (x) { return x[0]; }), i = keys.indexOf(from), next = null;
       for (var j = 1; j <= keys.length; j++) { var kk = keys[(i + j) % keys.length]; if (!(g[kk] || {}).ok) { next = kk; break; } }
       state.devReviewKey = null; state.view = 'settings'; render({ keepScroll: true });
-      var el = appEl.querySelector('[data-rv="' + (next || from) + '"]'); if (el) el.scrollIntoView({ block: 'center' });
+      var el = appEl.querySelector('[data-rv="' + (next || from) + '"]'); if (el && el.closest('details')) el.closest('details').open = true; if (el) el.scrollIntoView({ block: 'center' });
       return;
     }
     if (action === 'dev-honmen') { startHonmenDev(target.getAttribute('data-ch')); return; }
