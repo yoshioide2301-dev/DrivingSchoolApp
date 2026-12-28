@@ -201,6 +201,9 @@ jobs:
           node emu-tap-test.mjs; RC=$?
           adb logcat -d > out/logcat-after-test.txt
           adb logcat -d -b crash > out/logcat-crash.txt
+          # 12/28 機内モードで、初回の起動から5問・模試まで（結果は out/offline/android-tap-result.md）
+          OFFLINE=1 node emu-tap-test.mjs; RC2=$?
+          [ $RC -eq 0 ] && RC=$RC2
           exit $RC
           SH
           chmod +x emu-check.sh
