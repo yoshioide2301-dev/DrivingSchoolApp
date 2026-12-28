@@ -56,3 +56,36 @@ for N in extra-small large extra-extra-extra-large accessibility-extra-extra-ext
   echo "$L" | sed "s/端末の文字の大きさ/端末の文字の大きさ $SZ/" | tee -a "$OUT/results.txt"
 done
 xcrun simctl ui "$UDID" content_size large
+# 12/28：通信を切ったまま、入れた直後の状態から使えるか（ストアに「通信がなくても使える」と書く前の点検）
+# シミュレーターは Mac の通信を使うので、Mac の外向きの通信を pf で止める。止めっぱなしを防ぐため、200秒で必ず戻す。
+OFFAPP="$(dirname "$APP")/off/App.app"; mkdir -p "$(dirname "$OFFAPP")"; cp -R "$APP" "$OFFAPP"
+cp "$(dirname "$0")/../../native-ios/selftest/moff.js" "$OFFAPP/public/mself.js"
+xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null; xcrun simctl uninstall "$UDID" "$BUNDLE"; xcrun simctl install "$UDID" "$OFFAPP"
+xcrun simctl spawn "$UDID" defaults write "$BUNDLE" CapacitorStorage.michito_analytics_off -string true
+OL="$OUT/off-log.txt"; : > "$OL"; OR="$OUT/off-results.txt"; : > "$OR"
+net() { curl -s -o /dev/null -m 6 https://www.apple.com/ && echo つながる || echo つながらない; }
+B1=$(net)
+( sleep 200; sudo pfctl -q -d ) >/dev/null 2>&1 & GUARD=$!
+printf 'set skip on lo0\nblock drop quick all\n' | sudo pfctl -q -f - ; sudo pfctl -q -e; sudo pfctl -q -F states
+B2=$(net)
+[ "$B1$B2" = "つながるつながらない" ] && R=PASS || R=FAIL
+echo "MSELF:RESULT:$R:通信なし：通信が切れている:切る前=$B1 切った後=$B2" >> "$OR"
+launch_off() { SIMCTL_CHILD_NSUnbufferedIO=YES xcrun simctl launch --terminate-running-process --stdout="$1" --stderr="$1" "$UDID" "$BUNDLE"; }
+O1="$OUT/off-log1.txt"; : > "$O1"; launch_off "$O1"; CUR="$O1"; SEEN=0; END=$((SECONDS+165))
+while [ $SECONDS -lt $END ]; do
+  sleep 0.5; LINES=$(grep -a -o 'MSELF:.*' "$CUR" | tail -n +$((SEEN+1))); [ -z "$LINES" ] && continue
+  while IFS= read -r L; do
+    SEEN=$((SEEN+1)); echo "$L"
+    case "$L" in
+      MSELF:SHOT:*) xcrun simctl io "$UDID" screenshot "$OUT/${L#MSELF:SHOT:}.png" >/dev/null 2>&1 ;;
+      MSELF:RESULT:*) echo "$L" >> "$OR" ;;
+      MSELF:NEXT) sleep 5; CUR="$OL"; SEEN=0; launch_off "$OL"; break ;;
+      MSELF:DONE) END=0 ;;
+    esac
+  done <<< "$LINES"
+done
+B3=$(net); [ "$B3" = つながらない ] && R=PASS || R=FAIL
+echo "MSELF:RESULT:$R:通信なし：最後まで切れたまま:$B3" >> "$OR"
+sudo pfctl -q -d; kill $GUARD 2>/dev/null
+grep -a -q 'MSELF:DONE' "$OL" || echo 'MSELF:RESULT:FAIL:通信なし：最後まで進まなかった:' >> "$OR"
+cat "$OR" | tee -a "$OUT/results.txt"
