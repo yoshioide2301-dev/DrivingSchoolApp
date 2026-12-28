@@ -3112,7 +3112,15 @@
   function startHonmen(kind, avoidIds) {
     var pool = hnKindPool(kind), done = getProgress(), avoid = avoidIds || []; if (!pool.length) return;
     var rank = function (q) { return (avoid.indexOf(q.id) >= 0 ? 2 : 0) + (done[q.id] ? 1 : 0); };
-    var picked = shuffle(pool).sort(function (a, b) { return rank(a) - rank(b); }).slice(0, SESSION_SIZE);
+    var order = shuffle(pool).sort(function (a, b) { return rank(a) - rank(b); }), picked = order.slice(0, SESSION_SIZE);
+    // ひっかけは×が多い（○24・×49）。「どうせ×」にならないよう、1問ずつ○か×かを半々で決めてから選ぶ
+    if (kind === 'hikkake') {
+      picked = [];
+      while (picked.length < SESSION_SIZE && order.length) {
+        var want = Math.random() < 0.5 ? 0 : 1, at = order.findIndex(function (q) { return q.correct === want; });
+        picked.push(order.splice(at < 0 ? 0 : at, 1)[0]);
+      }
+    }
     startSession(0); if (!state.session) return;
     state.session.questions = shuffle(picked).map(function (q, idx) { return Object.assign({}, q, withShuffledChoices(q), { _instanceKey: q.id + '_' + idx }); });
     state.session.hn = kind; saveProgress(); render(); window.scrollTo(0, 0);
