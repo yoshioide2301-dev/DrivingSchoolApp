@@ -1,0 +1,6 @@
+// 本免の解説アニメで、絵が動いていない時間を調べる：node tools/honmen-anime-still.cjs <出力 JSON> <ID…>（0.1秒きざみ、場面の時刻。1＝次のコマと同じ絵）。anime-telop-voice.cjs が STILL=<出力> で読み、声も動きも無い時間を詰める
+const pw=require('playwright'),fs=require('fs');const [,,O,...ids]=process.argv,Q=f=>fs.readFileSync(__dirname+'/../questions/'+f,'utf8');
+(async()=>{const b=await pw.chromium.launch({channel:'chrome'}),out={};const work=ids.slice();
+await Promise.all([0,1,2,3].map(async()=>{const p=await b.newPage();await p.setContent('<div id="d" style="width:325px"></div>');await p.addScriptTag({content:'var ANIME_SCENES={},FIGURES={};'});for(const f of['anime-core.js','honmen-anime-kit.js',process.env.ANIME_FILE||'honmen-anime.js'])await p.addScriptTag({content:Q(f)});
+for(let id;id=work.shift();)out[id]=await p.evaluate(id=>{const s=JSON.parse(JSON.stringify(ANIME_SCENES[id]));s.a=Object.assign({},ANIME_SCENES[id].a);delete s.a.tmap;const d=document.getElementById('d');d.innerHTML='';const A=AnimeCore.mount(d,'',s,'a'),r=[];let last=null;for(let i=0;i<=Math.round(s.a.dur*10);i++){A.seek(i/10);const h=d.innerHTML;if(last!==null)r.push(h===last?1:0);last=h}return r},id)}));
+await b.close();fs.writeFileSync(O,JSON.stringify(out));console.log(Object.keys(out).length,'問を調べた')})();

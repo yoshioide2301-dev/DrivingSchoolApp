@@ -3,7 +3,7 @@
 // 声が出ている時間よりテロップの時間が短い場面は、その場面だけゆっくり再生する（scene.a.tmap に書く。cockpit.js が読む）。
 // 使い方: node tools/anime-telop-voice.cjs <場面の JSON> … → audio/anime/<ID>.m4a と JSON の a.tmap
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
-const OUT = path.join(__dirname, '..', 'audio', 'anime'), VV = 'http://127.0.0.1:50021', SPEAKER = 8, SPEED = 1.15, GAP = 0.25;
+const OUT = path.join(__dirname, '..', 'audio', 'anime'), VV = 'http://127.0.0.1:50021', SPEAKER = 8, SPEED = 1.15, GAP = 0.25, KEEP = 0.45, STILL = process.env.STILL ? JSON.parse(fs.readFileSync(process.env.STILL, 'utf8')) : {};
 const say = s => s.replace(/^[❶-❿]\s*/, '').replace(/\n/g, '、').replace(/（/g, '、').replace(/）/g, '').replace(/^×\s*/, 'バツ、')
   .replace(/(\d+(?:\.\d+)?)m/g, '$1メートル').replace(/km\/h/g, 'キロ').replace(/＝/g, '、つまり').replace(/幅/g, 'ハバ').replace(/黄色/g, 'きいろ').replace(/内輪差/g, 'ナイリンサ').replace(/原動機付自転車/g, "原動機つき自転車").replace(/床板/g, 'ゆかいた').replace(/路端/g, 'ロタン').replace(/灯火/g, '灯下').replace(/霧灯/g, 'むとう').replace(/止まれる/g, 'トマレル').replace(/全体が入れる/g, '全体がはいれる').replace(/。$/, '');
 (async () => {
@@ -33,6 +33,15 @@ const say = s => s.replace(/^[❶-❿]\s*/, '').replace(/\n/g, '、').replace(/�
     segs.forEach((s, i) => {
       T += s.t - prev; prev = s.t; s.T = T; tmap.push([+T.toFixed(3), s.t]);
       const next = i + 1 < segs.length ? segs[i + 1].t : dur, sceneLen = next - s.t, playLen = Math.max(sceneLen, s.len + GAP);
+      // 12/28 あなたの指摘（HP-24「間が空きすぎている部分が何箇所かある」）：声が終わって KEEP 秒たった後は、絵も動いていない時間（STILL＝honmen-anime-still.cjs の出力）を飛ばす。動いている所の速さは変えない。最後の帯はそのまま
+      if (STILL[sc.id] && i + 1 < segs.length && sceneLen > s.len + KEEP + 0.1) {
+        let a = s.t + s.len + KEEP; T += a - s.t; tmap.push([+T.toFixed(3), +a.toFixed(3)]);
+        for (let k = Math.ceil(a * 10 - 1e-6); k <= Math.round(next * 10); k++) { // [k/10, (k+1)/10] が静止なら飛ばす
+          if (k * 1 < next * 10 - 1e-6 && STILL[sc.id][k]) { if (k / 10 > a) { T += k / 10 - a; tmap.push([+T.toFixed(3), k / 10]); } let e = k; while (e < next * 10 - 1e-6 && STILL[sc.id][e]) e++; a = Math.min(e / 10, next); T += 0.001; tmap.push([+T.toFixed(3), +a.toFixed(3)]); k = e - 1; }
+        }
+        if (next > a) { T += next - a; tmap.push([+T.toFixed(3), next]); }
+        prev = next; return;
+      }
       T += playLen; prev = next; tmap.push([+T.toFixed(3), next]);
     });
     const tm = tmap.filter((p, i) => i === 0 || p[0] !== tmap[i - 1][0]);

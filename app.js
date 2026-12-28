@@ -25,13 +25,16 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.9.12"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
+  var APP_VERSION = "1.9.13"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   // 12/25 あなたの OK（GPT 依頼351・Gemini の案）：項目ごとに対象の印を付け、アプリの中では今の端末に当てはまる本体の変更だけを出す。
   //   文字列＝共通の本体の変更／{ t: 文, os: "ios" か "android" }＝その端末だけ／{ t: 文, store: true }＝ストアの掲載だけ（アプリの中には出さない）。
   //   出す項目が1つも無い版は、版ごと出さない。App Store を Google Play に機械的に置き換えない。
   // 1.9.x は本免の開発版だけ。2.0.0 にするときに外す
   var UPDATES = [
+    { v: "1.9.13", date: "2026年12月", point: "本免の開発版です。解説アニメの声の間を詰め、高速道路の合流のアニメに、加速車線の終わりの場面を足しました。", items: [
+      ["その他", ["開発版の確認用です。設定の一番下「この版の確認」の一番上に「今回の直し」を置きました。これまでに付けた OK と指摘は、そのまま残ります。"]]
+    ] },
     { v: "1.9.12", date: "2026年12月", point: "本免の開発版です。本免の問題を、1問ずつ解いて確認できるようにしました。", items: [
       ["その他", ["開発版の確認用です。設定の一番下「この版の確認」から、問題を続けて解き、解説の下で OK と指摘を付けられます。"]]
     ] },
@@ -3332,15 +3335,18 @@
   if (typeof HONMEN_HAZARD !== "undefined" && HONMEN_HAZARD.length) {
     var hzFix = {}; HONMEN_HAZARD.forEach(function (h) { if (animeScene(h.id)) hzFix[h.id] = "答え合わせの「解説アニメ」が動き、「声つきで見る」で動きと声が合う"; }); ["HZ-002", "HZ-010"].forEach(function (k) { if (hzFix[k]) hzFix[k] = "答え合わせの絵が見本の右の案になっている。" + hzFix[k]; });   // 1.9.10：解説アニメの入った場面（動画は 12/27 にあなたが OK）
     // 12/28 1.9.12 あなたの指摘：確認は模試の形にせず、仮免と同じく1問ずつ OK と指摘を付ける（ルールブック 29）。4つ目は組の印（2t＝第2回の文章、2h＝第2回の危険予測…）
-    DEV_REVIEW.v = "1.9.12 本免を1問ずつ"; DEV_REVIEW.key = "honmen-1by1"; DEV_REVIEW.items = [];
-    DEV_REVIEW.groups = [["2t", "第2回の文章問題", true], ["2h", "第2回の危険予測"], ["etc", "ホームと履歴"], ["1t", "第1回の文章問題（あとでよい）", true], ["1h", "第1回の危険予測（あとでよい）"]];
+    DEV_REVIEW.v = "1.9.13 本免を1問ずつ"; DEV_REVIEW.key = "honmen-1by1"; DEV_REVIEW.items = [];
+    DEV_REVIEW.groups = [["fix", "今回の直し（アニメ2問・文の案10問）", true], ["2t", "第2回の文章問題", true], ["2h", "第2回の危険予測"], ["etc", "ホームと履歴"], ["1t", "第1回の文章問題（あとでよい）", true], ["1h", "第1回の危険予測（あとでよい）"]];
+    // 12/29 1.9.13：直した問題は一番上の組へ移し、印を新しく付け直す（@13）。ほかの問題の印と指摘は前の版から引き継ぐ
+    var rvFix = { "HP-24": "声の間を詰めた", "HD67-22": "加速車線が斜めに終わる場面を足した", "HP-04": "根拠", "HP-03": "問題と解説", "HD67-28": "問題と解説", "HP-14": "問題", "HP-09": "問題と解説", "HD4-02": "根拠", "HD5-40": "根拠", "HP-26": "解説", "HD67-15": "解説", "HD67-19": "解説" };
+    Object.keys(rvFix).forEach(function (id, i, a) { var q = hmText(id); if (q) DEV_REVIEW.items.push(["hq-" + id + "@13", "【今回の直し】" + (i + 1) + "／" + a.length + "　" + id + "（" + (i < 2 ? "アニメ：" : "文の案：") + rvFix[id] + "）" + q.question.slice(0, 24) + "…", id, "fix"]); });
     var rvSet = function (s) {
-      s.text.forEach(function (id, i) { var q = hmText(id); if (!q) return; DEV_REVIEW.items.push(["hq-" + id, "【本免 第" + s.n + "回】" + (i + 1) + "／" + s.text.length + "　" + id + "（" + (animeScene(id) ? "アニメ" : figureHtml(q) ? "図" : "文字だけ") + "）" + q.question.slice(0, 24) + "…", id, s.n + "t"]); });
+      s.text.forEach(function (id, i) { var q = hmText(id); if (!q || rvFix[id]) return; DEV_REVIEW.items.push(["hq-" + id, "【本免 第" + s.n + "回】" + (i + 1) + "／" + s.text.length + "　" + id + "（" + (animeScene(id) ? "アニメ" : figureHtml(q) ? "図" : "文字だけ") + "）" + q.question.slice(0, 24) + "…", id, s.n + "t"]); });
       s.hazard.forEach(function (id, i) { DEV_REVIEW.items.push(["hz-" + id, "【本免 第" + s.n + "回】危険予測 " + (i + 1) + "／" + s.hazard.length + "　" + id + "：" + (hzFix[id] || "答え合わせの絵と文が合っている"), "@hz:" + id, s.n + "h"]); });
     };
     var rvBy = function (n) { hmSets().forEach(function (s) { if (s.n === n) rvSet(s); }); };
     rvBy(2);
-    DEV_REVIEW.items.push(["home", "【本免のホーム】上の切り替えで本免にすると、今日の5問・本免模試・危険予測・ひっかけ問題が並ぶ", null, "etc"], ["hist", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.12、その下が 1.9.11、1.9.10", null, "etc"]);
+    DEV_REVIEW.items.push(["home", "【本免のホーム】上の切り替えで本免にすると、今日の5問・本免模試・危険予測・ひっかけ問題が並ぶ", null, "etc"], ["hist@13", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.13、その下が 1.9.12、1.9.11", null, "etc"]);
     rvBy(1);
   }
   var DEV_REVIEW_KEY = "michito_dev_review_" + (DEV_REVIEW.key || DEV_REVIEW.v) + (IS_ANDROID ? "and" : "a");
@@ -3351,7 +3357,7 @@
     var hq = DEV_REVIEW.items.filter(function (it) { return it[0].indexOf("hq-") === 0; });
     if (hq.length) lines.push("本免：OK " + hq.filter(function (it) { return (g[it[0]] || {}).ok; }).length + "／" + hq.length + "問・指摘 " + hq.filter(function (it) { return (g[it[0]] || {}).note; }).length + "問（まだの問題は書きません）");
     DEV_REVIEW.items.forEach(function (it, i) { var r = g[it[0]] || {}; if (it[0].indexOf("hq-") === 0 && !r.ok && !r.note) return; if (DEV_REVIEW.groups && r.ok && !r.note) return; lines.push((i + 1) + ". " + (r.ok ? "OK" : (r.note ? "指摘" : "未")) + "｜" + it[1] + (r.note ? "\n   → " + r.note : "")); });
-    if (DEV_REVIEW.groups) { var okIds = DEV_REVIEW.items.filter(function (it) { var r = g[it[0]] || {}; return r.ok && !r.note; }).map(function (it) { return it[0].replace(/^h[qz]-/, ''); }); if (okIds.length) lines.push("OK（" + okIds.length + "）：" + okIds.join(" ")); }
+    if (DEV_REVIEW.groups) { var okIds = DEV_REVIEW.items.filter(function (it) { var r = g[it[0]] || {}; return r.ok && !r.note; }).map(function (it) { return it[0].replace(/^h[qz]-|@\d+$/g, ''); }); if (okIds.length) lines.push("OK（" + okIds.length + "）：" + okIds.join(" ")); }
     return lines.join("\n");
   }
   function devReviewHtml() {

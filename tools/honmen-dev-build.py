@@ -103,6 +103,11 @@ if '--old' not in sys.argv and os.path.exists(_ov):
         before = '\n\n【開発版だけ】直す前も解説の文は同じ' if x['note'] and not x.get('r2') else '\n\n【開発版だけ・直す前】' + ('\n問題：' + x['q0'] if x['q0'] != x['q1'] else '') + '\n解説：' + x['e0']
         q['question'] = x['q1']
         q['explanation'] = (x['e1'] if not x['note'] or x.get('r2') else x['e0']) + tail + ('\n【開発版だけ・直す案】' + x['note'] if x['note'] else '') + before
+        # 12/29 1.9.13：根拠の欄の直し（r0→r1）と、直す理由（why）。変わった所だけを「直す前」に出す
+        if 'why' in x:
+            if q['ref'] != x['r0']: sys.exit(x['id'] + ' の今の根拠が案の表と違う')
+            q['ref'] = x['r1']
+            q['explanation'] = x['e1'] + tail + '\n\n【開発版だけ・直した理由】' + x['why'] + '\n【開発版だけ・直す前】' + ('\n問題：' + x['q0'] if x['q0'] != x['q1'] else '') + ('\n解説：' + x['e0'] if x['e0'] != x['e1'] else '') + ('\n根拠：' + x['r0'] if x['r0'] != x['r1'] else '')
         FIX.append(x['id'])
     # 12/21 第2版：あなたの指摘で直した問題（r2）があれば、確認の一覧はその問題だけ
     if any(x.get('r2') for x in json.load(open(_ov, encoding='utf-8'))): FIX = [x['id'] for x in json.load(open(_ov, encoding='utf-8')) if x.get('r2')]

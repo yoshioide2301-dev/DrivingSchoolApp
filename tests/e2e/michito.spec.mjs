@@ -598,17 +598,22 @@ test('25 本免の確認：第2回の95問を1問ずつ解き、OK と指摘が�
   await dev(page);
   await expect(page.locator('.dev-review [data-action="hm-setup"]')).toHaveCount(0);   // 模試の形は確認に使わない
   const keys = await page.locator('.dev-review-list [data-rv-ok]').evaluateAll(x => x.map(e => e.dataset.rvOk));
-  expect(keys.slice(0, 95)).toEqual([...m.text].map(x => 'hq-' + x).concat([...m.hazard].map(x => 'hz-' + x)));
+  // 12/29 1.9.13：直した12問は一番上の「今回の直し」へ移り、下の組からは外れる（印は @13 で付け直し）
+  const fix = keys.filter(k => k.endsWith('@13') && k.startsWith('hq-')).map(k => k.slice(3, -3)); expect(fix.length).toBe(12); expect(keys.slice(0, 12)).toEqual(fix.map(x => 'hq-' + x + '@13'));
+  m.text = [...m.text].filter(x => !fix.includes(x)); const nT = m.text.length;
+  expect(keys.slice(12, 12 + nT + 5)).toEqual(m.text.map(x => 'hq-' + x).concat([...m.hazard].map(x => 'hz-' + x)));
   expect(keys.filter(k => /^h[qz]-/.test(k)).length).toBe(190);
   await page.locator('[data-action="dev-real-flow"][data-set="2t"]').tap();
-  await expect(page.locator('.dev-real-progress:visible')).toContainText('全90問のうち 1問目');
+  await expect(page.locator('.dev-real-progress:visible')).toContainText(`全${nT}問のうち 1問目`);
   expect(await id()).toBe(m.text[0]); await toExplain(); await page.locator('[data-rv-ok]:visible').tap(); await next();
   expect(await id()).toBe(m.text[1]); await toExplain(); await page.locator('[data-rv-note]:visible').fill('試しの指摘'); await next();
   expect(await id()).toBe(m.text[2]); await toExplain();   // 3問目は何も付けずにやめる
   await page.reload(); await settings(page);
-  await expect(page.locator('[data-set="2t"]')).toContainText('続きから解く（あと88問）');
+  await expect(page.locator('[data-set="2t"]')).toContainText(`続きから解く（あと${nT - 2}問）`);
   const g = await saved(); expect(g['hq-' + m.text[0]].ok).toBe(true); expect(g['hq-' + m.text[1]].note).toBe('試しの指摘');
   await page.locator('[data-set="2t"]').tap(); expect(await id()).toBe(m.text[2]); await expect(page.locator('.dev-real-progress:visible')).toContainText('3問目');
+  // 今回の直し：12問が続けて解け、直す前の文と印の欄が出る
+  await page.reload(); await settings(page); await page.locator('[data-set="fix"]').tap(); expect(await id()).toBe(fix[0]); await toExplain(); await page.locator('[data-rv-ok]:visible').tap(); expect((await saved())['hq-' + fix[0] + '@13'].ok).toBe(true);
   // 危険予測：答え合わせの下にも OK と指摘、次の場面へ
   await page.reload(); await settings(page); await page.locator(`[data-action="dev-hazard"][data-hz="${m.hazard[0]}"]`).tap();
   for (let k = 0; k < 3; k++) await page.locator(`[data-action="hz-pick"][data-k="${k}"][data-v="1"]`).tap();
@@ -619,5 +624,5 @@ test('25 本免の確認：第2回の95問を1問ずつ解き、OK と指摘が�
   await page.reload(); await settings(page);
   await page.evaluate(() => { window.__tx = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: t => { window.__tx = t; return Promise.resolve(); } } }); });
   await page.locator('[data-action="dev-review-copy"]').tap(); const tx = await page.evaluate(() => window.__tx);
-  expect(tx).toContain('試しの指摘'); expect(tx).toContain(m.text[1]); expect(tx).toContain('場面の指摘'); expect(tx).toContain('OK（1）：' + m.text[0]);
+  expect(tx).toContain('試しの指摘'); expect(tx).toContain(m.text[1]); expect(tx).toContain('場面の指摘'); expect(tx).toMatch(new RegExp('OK（2）：.*' + m.text[0]));
 });
