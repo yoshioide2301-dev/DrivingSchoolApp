@@ -711,7 +711,7 @@
   }
   function viewHazard() {
     var hz = state.hz, h = hazardScene(hz && hz.id); if (!h) return '<div class="screen">' + topBackHtml("open-settings") + '<p>場面が見つかりません</p></div>';
-    var html = '<div class="screen screen--hazard">' + topBackHtml("open-settings") + '<div class="hz">';
+    var html = '<div class="screen screen--hazard">' + topBackHtml(hz.practice ? "go-home" : "open-settings") + '<div class="hz">';
     if (!hz.done) {
       html += '<div class="hz-h"><span>危険予測</span><span>1場面・3問・2点</span></div>';
       html += '<div class="hz-im"><div class="hz-im-in"><img src="' + h.qImg + '" alt="" style="width:400px"></div></div><div class="hz-p">';
@@ -722,13 +722,13 @@
         html += '</div></div>';
       });
       var all = hz.ans.every(function (a) { return a !== null; });
-      html += '<button class="hz-bt" data-action="hz-check"' + (all ? '' : ' disabled') + '>' + (all ? '答え合わせ' : '3つ答えて 答え合わせ') + '</button></div>';
+      html += '<button class="hz-bt" data-action="hz-check"' + (all ? '' : ' disabled') + '>' + (all ? '答え合わせ' : '3つ答えて 答え合わせ') + '</button>' + (hz.practice ? '<p class="settings-note">' + HN_NOTE + '</p>' : '') + '</div>';
     } else {
       var right = h.a.map(function (a, k) { return hz.ans[k] === a.ok; }), allOk = right.every(Boolean);
       html += '<div class="hz-h"><span>答え合わせ</span><span>3問とも正解で2点</span></div>';
       html += '<div class="hz-score' + (allOk ? ' is-ok' : '') + '">' + (allOk ? '3問とも正解：2点' : '正解 ' + right.filter(Boolean).length + '／3問：0点') + '<small>本番の決まり：3つ全部正しくて2点（1つでもまちがうと0点）</small></div>';
       html += hazardAnswerHtml(h, hz.ans);
-      html += '<button class="btn-pill btn-pill--wide" data-action="hz-retry">もう一度解く</button><button class="btn-pill btn-pill--wide" data-action="dev-review-back">確認の一覧へ戻る</button></div>';
+      html += '<button class="btn-pill btn-pill--wide" data-action="hz-retry">もう一度解く</button>' + (hz.practice ? '<button class="btn-pill btn-pill--wide" data-action="hz-practice">次の場面へ</button>' : '<button class="btn-pill btn-pill--wide" data-action="dev-review-back">確認の一覧へ戻る</button>') + '</div>';
     }
     return html + '</div></div>';
   }
@@ -1005,7 +1005,7 @@
   function examCardHtml(t) {
     // 12/5 写真の点検：横長の札は SE で挨拶の「す。」に重なった → 2段の小さな四角（上に小さく・下に大きく）にして幅を半分に
     var e = examGet(t), nm = EXAM_TYPES[t].name, left = examDaysLeft(e.date), act = "exam-open", sm, big, label, cls = "exam-chip";
-    if (e.result === "pass") { sm = "仮免"; big = "合格 🎉"; label = nm + "　合格。試験の日の画面を開く"; cls += " exam-chip--pass"; }
+    if (e.result === "pass") { sm = t === "honmen" ? "本免" : "仮免"; big = "合格 🎉"; label = nm + "　合格。試験の日の画面を開く"; cls += " exam-chip--pass"; }
     else if (left === null) { sm = EXAM_ICON; big = "試験日"; label = nm + "の日を入れる"; }
     else if (left > 0) { sm = "あと "; big = '<strong class="exam-chip-days">' + left + "</strong> 日"; label = nm + "まで あと" + left + "日。日を変える"; }
     else if (left === 0) { sm = "今日が"; big = "試験"; label = "今日は" + nm + "の日。日を変える"; }
@@ -1241,7 +1241,7 @@
     var ids = getLocal(STORAGE_KEYS.MISTAKES, []);
     if (!Array.isArray(ids)) return [];
     var valid = {};
-    getReviewedQuestions().forEach(function (q) { valid[q.id] = true; });
+    stagePool().forEach(function (q) { valid[q.id] = true; });
     return ids.filter(function (id) { return valid[id]; });
   }
   function addMistakeIds(newIds) {
@@ -1258,7 +1258,7 @@
   // 間違い問題の一覧を、保存された問題IDから作る（一覧を開いた時点の内容。正解したものは「クリア」と表示）
   function buildMistakeView() {
     var byId = {};
-    getReviewedQuestions().forEach(function (q) { byId[q.id] = q; });
+    stagePool().forEach(function (q) { byId[q.id] = q; });
     var list = getMistakeIds().map(function (id, i) {
       var q = byId[id];
       return { questionId: q.id, id: q.id, type: q.type, question: q.question, choices: q.choices, correct: q.correct,
@@ -1296,7 +1296,7 @@
     var saved = getLocal(STORAGE_KEYS.SESSION, null);
     if (!saved || saved.schemaVersion !== 1 || !saved.session) return null;
     var s = saved.session;
-    var pool = getReviewedQuestions();
+    var pool = s.hn ? hnPool() : getReviewedQuestions();
     if (typeof s.sessionId !== "string" || !Number.isFinite(s.startTime) ||
         !Array.isArray(s.questions) || !s.questions.length || s.questions.length > MAX_SAVED_SESSION ||
         !Number.isInteger(s.currentIndex) || s.currentIndex < 0 || s.currentIndex >= s.questions.length ||
@@ -1423,7 +1423,7 @@
       // (正式問題投入後、間違い履歴の永続化を追加予定)
       mistakeTotal: mistakes.length, // 復習の進捗表示用（正解して一覧から消えても変化しない当初件数）
       mistakeAll: mistakes.slice(), // 一覧表示用（クリア済みも「クリア」として表示する）
-      kyoshu: s.kyoshu || 0, animeOnly: !!s.animeOnly,
+      kyoshu: s.kyoshu || 0, animeOnly: !!s.animeOnly, hn: s.hn || null,
       questionIds: s.questions.map(function (q) { return q.id; }), // 「同じ範囲でもう5問」で重ならないように
       askReminder: shouldAskReminder(),
       offerGuide: !!getLocal(FIRST_GUIDE_OFFER_KEY, false)
@@ -1527,14 +1527,14 @@
   // ---------- ① HOME ----------
 
   function viewHome() {
-    var remaining = getMistakeIds().length;
+    var remaining = getMistakeIds().length, hon = isHonmen();
 
     var html =
       '<header class="home-header">' +
       '<div class="brand">' +
       appIconSvg("app-icon") +
       '<div class="brand-text"><div class="brand-name">ミチト</div><div class="brand-tagline">今日も、少しずつ。</div></div>' +
-      "</div>" +
+      "</div>" + stageSwitchHtml() +
       '<button class="icon-btn" data-action="open-settings" aria-label="設定">' +
       ICONS.gear +
       "</button>" +
@@ -1546,7 +1546,7 @@
     html +=
       '<section class="home-hero">' +
       sceneSvg("hero") +
-      examCardHtml("karimen") +
+      examCardHtml(hon && EXAM_TYPES.honmen ? "honmen" : "karimen") +
       '<h1 class="home-greeting">' + greetingText() + '<br>今日も少しだけ進もう。</h1>' +
       streakHtml() +
       "</section>";
@@ -1560,19 +1560,20 @@
       '<h2 class="today-card-title"><span class="today-card-icon">' +
       ICONS.target +
       "</span>今日の5問</h2>" +
-      '<p class="today-card-sub">習った範囲を選んで、5問ずつ。</p>' +
+      '<p class="today-card-sub">' + (hon ? "高速道路・二輪車なども、選んで5問。" : "習った範囲を選んで、5問ずつ。") + '</p>' +
       '<button class="btn-pill" data-action="open-start">はじめる <span aria-hidden="true">→</span></button>' +
-      (savedSession() || devLayoutLinks() ? '<button class="text-link card-link" data-action="resume-session">途中の5問の続きから再開</button>' : "") +
+      ((savedSession() && !!savedSession().hn === hon) || devLayoutLinks() ? '<button class="text-link card-link" data-action="resume-session">途中の5問の続きから再開</button>' : "") +
       "</div>" +
       "</section>";
 
-    html += homeProgressEntry();
+    if (hon) html += honmenCardsHtml();
+    else { html += homeProgressEntry();
     html += '<section class="today-card today-card--more"><div class="today-card-scene">' + sceneSvg("goal") + '</div>' +
       '<div class="today-card-body"><h2 class="today-card-title"><span class="kp-entry-icon">' + ICONS.timer + '</span>仮免模試</h2>' +
       '<p class="today-card-sub">50問・30分。終わってから採点・復習。</p>' +
       '<button class="btn-pill" data-action="mock-open">模試に挑戦 <span aria-hidden="true">→</span></button>' +
       (state.exam ? '<button class="text-link card-link" data-action="mock-resume">模試の続きへ（時間は進みます）</button>' : '') +
-      (getLocal(MOCK_RESULT_KEY,null) || devLayoutLinks() ? '<button class="text-link card-link" data-action="mock-result">前回の模試結果</button>' : '') + '</div></section>';
+      (getLocal(MOCK_RESULT_KEY,null) || devLayoutLinks() ? '<button class="text-link card-link" data-action="mock-result">前回の模試結果</button>' : '') + '</div></section>'; }
     html += '</div><div class="home-side">';
 
     html += '<nav class="menu-list">';
@@ -1584,6 +1585,7 @@
       "もう一度、一緒にやってみよう。",
       remaining > 0 ? '<span class="menu-badge">' + remaining + "</span>" : ""
     );
+    if (hon) html += '<button class="menu-item" data-action="start-hn" data-kind="anime"><span class="menu-icon menu-icon--green">▶</span><span class="menu-body"><span class="menu-title">アニメ動画で学ぶ</span><span class="menu-sub">' + hnKindPool("anime").length + '問から5問・正しい動きを動画で。</span></span></button>';
     html += menuItemHtml("open-signs", "menu-icon--blue", ICONS.sign, "標識一覧", "203種類の標識と、法令が定める意味。", "");
     if (TIPS().pairs.length) {
       var weakPairs = tipsWeakIds().length;
@@ -1821,6 +1823,7 @@
   // ---------- ② 今日の10問（開始） ----------
 
   function viewStart() {
+    if (isHonmen()) return viewStartHonmen();
     var prog = {};
     chapterProgress().forEach(function (c) { prog[c.kyoshu] = c; });
     var html = '<div class="screen screen--start screen--chapters">' +
@@ -1882,7 +1885,7 @@
       '<div class="quiz-progress">' +
       devRealProgressHtml() +
       '<div class="question-position">第' + (s.currentIndex + 1) + '問 <span>／全' + s.questions.length + '問</span></div>' +
-      '<div class="quiz-progress-label">' + escapeHtml(s.kyoshu ? "教習番号" + s.kyoshu : "今日の5問") + '<span class="quiz-progress-count">' +
+      '<div class="quiz-progress-label">' + escapeHtml(s.hn ? hnLabel(s.hn) : s.kyoshu ? "教習番号" + s.kyoshu : "今日の5問") + '<span class="quiz-progress-count">' +
       (s.currentIndex + 1) +
       " / " +
       s.questions.length +
@@ -1995,7 +1998,7 @@
       '<section class="panel"><h2 class="explain-label">設問</h2><p class="question-text">' + furiganaHtml(q, "question") + '</p></section>' +
       '<h1 class="screen-title screen-title--left">解説</h1>' +
       '<div class="split-layout split-layout--explain">' +
-      explanationBodyHtml(q, isCorrect, s.selectedIndex) +
+      hikkakeTagHtml(q) + explanationBodyHtml(q, isCorrect, s.selectedIndex) +
       "</div>" +
       '<div class="pager">' +
       '<button class="pager-btn" data-action="back-to-verdict">' +
@@ -2236,8 +2239,8 @@
     var mistakeCount = data.mistakes.length;
 
     var html = '<div class="screen screen--result">';
-    html += '<h1 class="result-heading">今日の5問 終了！</h1>';
-    html += '<p class="result-chapter">' + escapeHtml(chapterLabel(data.kyoshu)) + '</p>';
+    html += '<h1 class="result-heading">' + (data.hn === "hikkake" ? "ひっかけ問題" : "今日の5問") + ' 終了！</h1>';
+    html += '<p class="result-chapter">' + escapeHtml(data.hn ? hnLabel(data.hn) : chapterLabel(data.kyoshu)) + '</p>';
     html += ringHtml(s.correctCount, s.count, "ring--result");
     html += '<div class="result-accuracy">正答率 ' + s.accuracy + "%</div>";
     html += '<p class="result-time">学習時間 ' + timeText + "</p>";
@@ -2314,7 +2317,7 @@
 
     if (total === 0) {
       html +=
-        '<div class="panel"><div class="empty-state">間違えた問題はありません。<br>「今日の5問」や「仮免模試」で間違えた問題が、ここにたまります。</div></div>';
+        '<div class="panel"><div class="empty-state">間違えた問題はありません。<br>' + (isHonmen() ? '「今日の5問」や「ひっかけ問題」で間違えた問題が、ここにたまります。' : '「今日の5問」や「仮免模試」で間違えた問題が、ここにたまります。') + '</div></div>';
       html += michitoTalkHtml("", "まずは今日の5問から。\n一緒に始めましょう。");
       html += backHomeButtonHtml();
       html += "</div>";
@@ -3072,6 +3075,93 @@
   // 本番の形：文章90問×1点＋イラストの危険予測5場面×2点（3問とも正しいときだけ）、50分、100点満点の90点以上（警察庁 丁運発第46号・施行規則第25条、都道府県警察の案内）
   var HM_KEY = 'michito_honmen_mock_session', HM_RESULT_KEY = 'michito_honmen_mock_results', HM_MS = 3000000, HM_TEXT = 90, HM_ALL = 95;
   var HM_CHAPTERS = { '1': '共通の心得', '4': '運転する前の心得', '5': '運転の方法', '6': '危険な場所などでの運転', '7': '高速道路での走行', '8': '二輪車の運転の方法', '10': '事故・故障・災害', '11': '所有者などの心得' };
+  // ---------- 12/28 本免のホーム（あなたの決定）：今日の5問・本免模試・危険予測・ひっかけ問題 ----------
+  // 練習は本免模試と同じ問題から出す（マスターは1つ）。データが無い版（仮免だけの版）では切り替えごと出さない
+  var STAGE_KEY = 'michito_stage', HZ_PRACTICE_KEY = 'michito_hz_practice', hnCache = null;
+  function honmenReady() { return hmSets().length > 0; }
+  function stage() {
+    if (!honmenReady()) return 'karimen';
+    var v = getLocal(STAGE_KEY, null);
+    return v === 'karimen' || v === 'honmen' ? v : (examGet('karimen').result === 'pass' ? 'honmen' : 'karimen');
+  }
+  function isHonmen() { return stage() === 'honmen'; }
+  function hnPool() {
+    if (hnCache) return hnCache;
+    var by = {}, seen = {}; if (!honmenReady()) return [];
+    getReviewedQuestions().concat(HONMEN_DEV).forEach(function (q) { by[q.id] = q; });
+    return hnCache = [].concat.apply([], hmSets().map(function (x) { return x.text; })).filter(function (id) { return by[id] && !seen[id] && (seen[id] = true); }).map(function (id) { return by[id]; });
+  }
+  function stagePool() { return isHonmen() ? hnPool() : getReviewedQuestions(); }
+  function hikkakeTags() { return typeof HONMEN_HIKKAKE === 'undefined' ? {} : HONMEN_HIKKAKE; }
+  // 2問しかない「所有者などの心得」は、事故・故障と1つにまとめる
+  var HN_CHAPTERS = [['1', '共通の心得'], ['4', '運転する前の心得'], ['5', '運転の方法'], ['6', '危険な場所などでの運転'], ['7', '高速道路での走行'], ['8', '二輪車の運転の方法'], ['10', '事故・故障・車の持ち主']];
+  function hnChapter(id) { var c = hmChapter(id); return c === '11' ? '10' : c; }
+  function hnKindPool(kind) {
+    return hnPool().filter(function (q) {
+      if (kind === 'anime') return !!animeScene(q.id);
+      if (kind === 'hikkake') return !!hikkakeTags()[q.id];
+      return kind === 'all' || kind === 'ch' + hnChapter(q.id);
+    });
+  }
+  function hnLabel(kind) {
+    if (kind === 'anime') return 'アニメ動画で学ぶ';
+    if (kind === 'hikkake') return 'ひっかけ問題';
+    var c = HN_CHAPTERS.filter(function (x) { return 'ch' + x[0] === kind; })[0];
+    return c ? c[1] : '全部の範囲';
+  }
+  function startHonmen(kind, avoidIds) {
+    var pool = hnKindPool(kind), done = getProgress(), avoid = avoidIds || []; if (!pool.length) return;
+    var rank = function (q) { return (avoid.indexOf(q.id) >= 0 ? 2 : 0) + (done[q.id] ? 1 : 0); };
+    var picked = shuffle(pool).sort(function (a, b) { return rank(a) - rank(b); }).slice(0, SESSION_SIZE);
+    startSession(0); if (!state.session) return;
+    state.session.questions = shuffle(picked).map(function (q, idx) { return Object.assign({}, q, withShuffledChoices(q), { _instanceKey: q.id + '_' + idx }); });
+    state.session.hn = kind; saveProgress(); render(); window.scrollTo(0, 0);
+  }
+  var HN_NOTE = '練習には、本免模試と同じ問題が入っています。初めての問題で実力を試したい方は、先に模試をどうぞ。';
+  function hikkakeTagHtml(q) {
+    var s = state.session, t = s && s.hn === 'hikkake' && hikkakeTags()[q.id];
+    return t ? '<p class="hikkake-tag" data-testid="hikkake-tag"><span>ここに注目</span>' + escapeHtml(t) + '</p>' : '';
+  }
+  // 危険予測の練習：まだ解いていない場面から順に1つずつ
+  function hazardIds() { return [].concat.apply([], hmSets().map(function (x) { return x.hazard; })).filter(function (id, i, a) { return a.indexOf(id) === i && hazardScene(id); }); }
+  function openHazardPractice() {
+    var ids = hazardIds(), p = getLocal(HZ_PRACTICE_KEY, {}) || {}, last = state.hz && state.hz.id; if (!ids.length) return;
+    var t = function (id) { return p[id] && p[id].t || 0; };
+    var next = ids.filter(function (id) { return id !== last || ids.length === 1; }).sort(function (a, b) { return t(a) - t(b) || ids.indexOf(a) - ids.indexOf(b); })[0];
+    state.hz = { id: next, ans: [null, null, null], done: false, practice: true };
+    state.view = 'hazard'; render(); window.scrollTo(0, 0);
+  }
+  function saveHazardPractice() {
+    var h = hazardScene(state.hz.id), p = getLocal(HZ_PRACTICE_KEY, {}); if (!p || typeof p !== 'object' || Array.isArray(p)) p = {};
+    p[h.id] = { ok: h.a.every(function (a, k) { return state.hz.ans[k] === a.ok; }), t: Date.now() };
+    if (!setLocal(HZ_PRACTICE_KEY, p)) state.storageWarning = true;
+  }
+  // 切り替え H2（12/11 あなたの決定）：道路標識の青、光るのは今の段階だけ
+  function stageSwitchHtml() {
+    if (!honmenReady()) return '';
+    var up = function (d) { return '<i aria-hidden="true"><svg viewBox="0 0 9 11"><path transform="rotate(' + d + ' 4.5 5.5)" d="M4.5 0 9 5H6v6H3V5H0z"/></svg></i>'; };
+    var now = examGet('karimen').result === 'pass' ? 'honmen' : 'karimen', cur = stage();
+    var b = function (k, label, en) { return '<button data-action="stage" data-stage="' + k + '" data-testid="stage-' + k + '" aria-pressed="' + (cur === k) + '" class="' + (cur === k ? 'on' + (now === k ? ' glow' : '') : '') + '"><b>' + label + '</b><small>' + en + '</small></button>'; };
+    return '<div class="stage-sw" role="group" aria-label="仮免と本免の切り替え">' + b('karimen', up(-40) + '仮免', 'Karimen') + b('honmen', '本免' + up(40), 'Honmen') + '</div>';
+  }
+  var ICON_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var ICON_Q = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3M12 18.5v.01"/></svg>';
+  function hnCardHtml(action, scene, icon, title, sub, btn, extra) {
+    return '<section class="today-card today-card--more"><div class="today-card-scene">' + sceneSvg(scene) + '</div><div class="today-card-body"><h2 class="today-card-title"><span class="kp-entry-icon">' + icon + '</span>' + title + '</h2><p class="today-card-sub">' + sub + '</p><button class="btn-pill" ' + action + '>' + btn + ' <span aria-hidden="true">→</span></button>' + (extra || '') + '</div></section>';
+  }
+  function honmenCardsHtml() {
+    var html = hnCardHtml('data-action="hm-setup"', 'goal', ICONS.timer, '本免模試', '95問・50分。本番と同じ形で2回分。', '模試に挑戦', state.hm ? '<button class="text-link card-link" data-action="hm-resume">模試の続きへ（時間は進みます）</button>' : '');
+    if (hazardIds().length) html += hnCardHtml('data-action="hz-practice"', 'card', ICON_EYE, '危険予測', '運転席から見た場面を、1つずつ。', '1場面とく');
+    if (hnKindPool('hikkake').length >= SESSION_SIZE) html += hnCardHtml('data-action="start-hn" data-kind="hikkake"', 'card', ICON_Q, 'ひっかけ問題', '読み違えやすい問題だけを、まぜて5問。', '5問とく');
+    return html;
+  }
+  function viewStartHonmen() {
+    var item = function (kind, icon, cls, title, extra) { var n = hnKindPool(kind).length; return n ? '<button class="menu-item' + (extra || '') + '" data-action="start-hn" data-kind="' + kind + '"><span class="menu-icon ' + cls + ' chapter-no" aria-hidden="true">' + icon + '</span><span class="menu-body"><span class="menu-title">' + title + '</span><span class="menu-sub">' + n + '問から5問</span></span><span class="menu-chevron" aria-hidden="true">›</span></button>' : ''; };
+    return '<div class="screen screen--start screen--chapters">' + topBackHtml('go-home') + '<h1 class="screen-title">今日の5問</h1><p class="screen-lead">本免の、どの範囲を解く？</p><nav class="menu-list chapter-list">' +
+      item('anime', '▶', 'menu-icon--green', 'おすすめ　アニメ動画で学ぶ', ' menu-item--anime') +
+      HN_CHAPTERS.map(function (c, i) { return item('ch' + c[0], i + 1, 'menu-icon--blue', escapeHtml(c[1])); }).join('') +
+      item('all', '全', 'menu-icon--green', '全部の範囲から') + '</nav><p class="settings-note">' + HN_NOTE + '</p></div>';
+  }
   function hmSets() { return typeof HONMEN_MOCK === "undefined" || typeof HONMEN_DEV === "undefined" || typeof HONMEN_SLOTS === "undefined" ? [] : HONMEN_MOCK; }
   function hmText(id) { return getReviewedQuestions().concat(HONMEN_DEV).filter(function (q) { return q.id === id; })[0] || null; }
   function hmStamp(id, i) { if (i < HM_TEXT) { var q = hmText(id); return q ? mockStamp(q) : ''; } var h = hazardScene(id); return h ? JSON.stringify([h.id, h.st, h.q, h.a]) : ''; }
@@ -3364,8 +3454,9 @@
     if (action === 'dev-first-run') { setLocal(FIRST_GUIDE_OFFER_KEY, true); startAnimeSession(); if (state.session) { state.session.firstRun = true; saveProgress(); render(); } return; } // 開発版：記録を消さずに初めての人の流れを試す
     if (action === 'dev-hazard') { state.hz = { id: target.getAttribute('data-hz'), ans: [null, null, null], done: false }; state.devReviewKey = 'hz-' + state.hz.id; state.view = 'hazard'; render(); window.scrollTo(0, 0); return; }
     if (action === 'hz-pick') { state.hz.ans[+target.getAttribute('data-k')] = target.getAttribute('data-v') === '1'; render({ keepScroll: true }); return; }
-    if (action === 'hz-check') { if (state.hz.ans.every(function (a) { return a !== null; })) { state.hz.done = true; render(); window.scrollTo(0, 0); } return; }
-    if (action === 'hz-retry') { state.hz = { id: state.hz.id, ans: [null, null, null], done: false }; render(); window.scrollTo(0, 0); return; }
+    if (action === 'hz-check') { if (state.hz.ans.every(function (a) { return a !== null; })) { state.hz.done = true; if (state.hz.practice) saveHazardPractice(); render(); window.scrollTo(0, 0); } return; }
+    if (action === 'hz-practice') { openHazardPractice(); return; }
+    if (action === 'hz-retry') { state.hz = { id: state.hz.id, ans: [null, null, null], done: false, practice: state.hz.practice }; render(); window.scrollTo(0, 0); return; }
     if (action === 'dev-pass-preview') { state.examType = 'karimen'; state.view = 'examPass'; render(); return; }
     if (action === 'dev-result-preview') { state.lastSession = { summary: { count: 5, correctCount: 5, accuracy: 100, durationSec: 95 }, mistakes: [], kyoshu: null, surveySubmitted: false, devPreview: true }; state.view = 'result'; render(); return; }
     if (action === 'dev-notify-test' || action === 'dev-notify-pending') {
@@ -3436,6 +3527,12 @@
       case "start-anime":
         startAnimeSession();
         break;
+      case "stage":
+        setLocal(STAGE_KEY, target.getAttribute("data-stage") === "honmen" ? "honmen" : "karimen"); state.mistakeView = null; render({ keepScroll: true });
+        break;
+      case "start-hn":
+        startHonmen(target.getAttribute("data-kind"));
+        break;
       case "open-start":
         openStart();
         break;
@@ -3457,7 +3554,8 @@
         break;
       case "start-same-chapter":
         if (state.devRealFlow && isDevMode()) { devRealFlow(true); break; }
-        if (state.lastSession && state.lastSession.animeOnly) startAnimeSession();
+        if (state.lastSession && state.lastSession.hn) startHonmen(state.lastSession.hn, state.lastSession.questionIds);
+        else if (state.lastSession && state.lastSession.animeOnly) startAnimeSession();
         else if (state.lastSession) startSession(state.lastSession.kyoshu || 0, state.lastSession.questionIds);
         else openStart();
         break;

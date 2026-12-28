@@ -2728,3 +2728,26 @@ a.btn-pill { text-decoration: none; }
 .fit-6 .today-card{margin-top:4px}
 .fit-6 .today-card-body{padding-top:4px;padding-bottom:5px}
 .fit-6 .today-card .card-link{padding-top:2px;padding-bottom:6px}
+
+/* 12/28 本免のホーム：仮免・本免の切り替え H2（12/11 あなたの決定。青＝道路標識の色）と、ひっかけの札 */
+.stage-sw { flex: 0 0 auto; display: flex; gap: 2px; margin: 0 auto; padding: 1px; border-radius: 12px; background: #E3EBF5; border: 1px solid rgba(10,25,47,.18); }
+.stage-sw button { position: relative; overflow: hidden; min-width: 0; height: 44px; padding: 0 5px; margin: 0; border: 0; background: none; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; color: #3E556B; line-height: 1; cursor: pointer; }
+.stage-sw b { display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.stage-sw i { display: inline-flex; width: 9px; height: 11px; } .stage-sw i svg { width: 9px; height: 11px; fill: currentColor; }
+.stage-sw small { font-size: 9px; font-weight: 700; letter-spacing: .03em; margin-top: 3px; font-family: "Helvetica Neue", Arial, sans-serif; }
+.stage-sw .on { color: #fff; background: linear-gradient(#3479CC, #2160B0); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.9), 0 2px 6px rgba(0,0,0,.28); }
+.stage-sw .glow::after { content: ""; position: absolute; inset: -2px; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); transform: translateX(-120%); animation: stage-shine 6s ease-in-out infinite; }
+.stage-sw .glow::before { content: ""; position: absolute; top: 4px; right: 5px; width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 2px rgba(255,255,255,.8); opacity: 0; animation: stage-dot 6s ease-in-out infinite; }
+@keyframes stage-shine { 0%, 73% { transform: translateX(-120%); } 88%, 100% { transform: translateX(120%); } }
+@keyframes stage-dot { 0%, 82% { opacity: 0; transform: scale(.4); } 88% { opacity: 1; transform: scale(1); } 97%, 100% { opacity: 0; transform: scale(.4); } }
+@media (max-width: 380px) { .stage-sw i { display: none; } }
+@media (prefers-reduced-motion: reduce) { .stage-sw .glow::after, .stage-sw .glow::before { animation: none; } }
+:root[data-theme="yoru"] .stage-sw { background: #0F2440; border-color: rgba(255,255,255,.18); }
+:root[data-theme="yoru"] .stage-sw button:not(.on) { color: #B9C8D6; }
+.hikkake-tag { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: #FFF3CC; color: #3A2A00; font-weight: 800; }
+.hikkake-tag span { flex: none; padding: 4px 9px; border-radius: 8px; background: #3A2A00; color: #FFF3CC; font-size: .8em; }
+.home-header:has(.stage-sw) { gap: 8px; } .home-header:has(.stage-sw) .brand { flex: 0 1 auto; min-width: 0; gap: 8px; }
+.home-header:has(.stage-sw) .brand-name, .home-header:has(.stage-sw) .brand-tagline { white-space: nowrap; }
+@media (max-width: 389px) { .home-header:has(.stage-sw) .brand-tagline { letter-spacing: 0; font-size: 11px; } }
+@media (max-width: 350px) { .home-header:has(.stage-sw) .brand-tagline { display: none; } .home-header:has(.stage-sw) .brand-name { font-size: 18px; letter-spacing: 0; } }
+.kp-entry-icon svg[stroke="currentColor"] { color: #fff; }
