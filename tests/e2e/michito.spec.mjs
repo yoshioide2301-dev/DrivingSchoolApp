@@ -442,12 +442,12 @@ test('21 本免の開発版：1問ずつ確認（本番の流れで解くと本�
   const animeH = honmen.filter(q => ac.s[q.id] && okDone.indexOf(q.id) < 0);
   expect(animeH.length).toBeGreaterThan(0);
   await expect(page.locator('[data-rv-ok^="hq-"]')).toHaveCount(animeH.length);
-  // 12/28 100項目を全部並べると高さが約3万になり、GitHub の WebKit では画面が動かずボタンを押せない（配る版の一覧には出ない）。数えた後は、先頭の5項目だけ表示して本物のタップを続ける
-  await page.addStyleTag({ content: '.dev-review-item:nth-child(n+6){display:none}' });
   // 12/13 あなたの指摘：本免の「見る」で『見つからない番号』になり解けなかった
   await page.locator(`[data-rv-key="hq-${animeH[0].id}"]`).first().click();
   await expect(page.locator('.screen-lead').first()).not.toContainText('見つからない');
   await expect(page.locator('.screen-lead').first()).toContainText('1問');
+  // 12/28 GitHub（Linux）の WebKit だけ、長い画面の途中を押して次へ進むとスクロールの上限が前の画面のまま残る（1.9.10 でも同じ。Windows の WebKit と、あなたの iPhone では起きていない）→読み込み直してから続ける
+  await page.reload();
   // 開発モードは入ったまま（5回押すと切れる）。設定を開き直すだけ
   await settings(page); await expect(page.locator('.dev-panel')).toBeVisible();
   await page.locator('[data-action="dev-real-flow"]').first().click();
