@@ -1,10 +1,29 @@
 // Android だけの橋渡し（A7・A9、12/22）。native-bootstrap.js より先に読み込まれ、app.js が Android と分かるように印を付ける
 import {Capacitor} from '@capacitor/core';
 import {App} from '@capacitor/app';
+import {Share} from '@capacitor/share';
+import {AppUpdate} from '@capawesome/capacitor-app-update';
 if(Capacitor.getPlatform()==='android'){
   window.michitoPlatform='android';
   // 12/25 Galaxy の確認：開発版（ミチト開発）は Google Play のページも .dev の方へ（本番の jp.zglab.michito は公開前で「アイテムは見つかりませんでした」になる）
   window.michitoAndroidPkg=__MICHITO_DEV__?'jp.zglab.michito.dev':'jp.zglab.michito';
+  // 12/27 Galaxy の確認：Android の中には navigator.share が無く、代わりの「写す」も断られて URL だけが出ていた（その下の「応援する」が押され、Google Play が開いた）。
+  // iPhone と同じく、端末の共有先を選ぶ画面を出す
+  Object.defineProperty(navigator,'share',{configurable:true,value:d=>Share.share({title:d.title,text:d.text,url:d.url,dialogTitle:'ミチトを仲間に教える'})});
+  // 12/27 あなたの依頼：開発版は Play ストアを開かずに更新できるように。新しい版が届いていたら上に帯を出し、押すと Google Play の更新の画面が出る（開発版だけ）
+  if(__MICHITO_DEV__){
+    App.getInfo().then(i=>{window.michitoBuild=i.build;}).catch(()=>{});
+    const bar=n=>{
+      let b=document.getElementById('dev-update-bar'); if(b)return;
+      b=document.createElement('button');b.id='dev-update-bar';b.type='button';b.textContent='ミチト開発に新しい版'+(n?'（版'+n+'）':'')+'があります。押して更新';
+      b.style.cssText='position:fixed;left:12px;width:calc(100% - 24px);box-sizing:border-box;top:calc(env(safe-area-inset-top,0px) + 36px);z-index:9999;min-height:56px;padding:12px 16px;border:0;border-radius:16px;background:#FFD84D;color:#10233A;font:700 17px/1.4 sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35)';
+      b.addEventListener('click',()=>{b.disabled=true;AppUpdate.performImmediateUpdate().catch(()=>AppUpdate.openAppStore({androidPackageName:window.michitoAndroidPkg}).catch(()=>{})).finally(()=>{b.remove();});});
+      document.body.append(b);
+    };
+    window.michitoUpdateBar=bar;   // 点検で帯の見え方を確かめるため
+    const look=()=>AppUpdate.getAppUpdateInfo().then(i=>{window.michitoUpdateInfo=i;if((i.updateAvailability===2||i.updateAvailability===3)&&i.immediateUpdateAllowed!==false)bar(i.availableVersionCode);}).catch(e=>{window.michitoUpdateInfo={error:String(e&&e.message||e)};});
+    look();App.addListener('resume',look);
+  }
   // A7：端末の戻る操作（ジェスチャー・3ボタン・予測型の戻る）。ホームではアプリを閉じる。それ以外は画面の「戻る」と同じ
   App.addListener('backButton',()=>{
     let handled=false;

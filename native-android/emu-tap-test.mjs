@@ -17,7 +17,7 @@ async function connect() {
   const webview = await device.webView({ pkg: PKG }, { timeout: 90000 });
   page = await webview.page();
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push('console: ' + m.text()); });
+  /* Failed to bind to the service：点検用の端末（google_apis）に Play ストアが無いため、更新の有無を聞けないという返事 */ page.on('console', m => { if (m.type() === 'error' && !/favicon|404|Share canceled|Failed to bind to the service/.test(m.text())) errors.push('console: ' + m.text()); });
 }
 async function launch() {
   wvCache = null;
@@ -169,6 +169,39 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
       await device.shell(`am force-stop ${PKG}`); await sleep(1500); await launch(); await waitVisible('[data-action="open-settings"]', 60000);
     }
     return bad.length ? bad.join(' / ') : true;
+  });
+  // 12/27 Galaxy の確認（版18）で2つとも「出ませんでした」。それまで、この2つを本物のタップで押す点検が無かった
+  await check('12 仲間に教える：押すと共有先を選ぶ画面が出て、文とリンクが渡る（URL だけの帯は出ない）', async () => {
+    if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
+    await waitVisible('[data-action="share-app"]');
+    await device.shell('logcat -c');
+    await tap('[data-action="share-app"]'); await sleep(3000); await shot('share-sheet');
+    const lg = (await device.shell('logcat -d')).toString().split('\n').filter(l => /START u0/.test(l)).slice(-10).join('\n');
+    const toast = await page.evaluate(() => (document.getElementById('toast') || {}).textContent || '');
+    await device.shell('uiautomator dump /sdcard/share.xml'); const xml = (await device.shell('cat /sdcard/share.xml')).toString();
+    fs.writeFileSync(`${OUT}/share-app.txt`, lg + '\n---\n' + toast + '\n---\n' + xml);
+    await device.shell('input keyevent 4'); await sleep(1500);
+    if (toast) return '帯が出た：' + toast;
+    if (!/CHOOSER/.test(lg)) return '共有先を選ぶ画面を開く命令が無い：' + (lg.slice(-200) || '記録なし');
+    if (!/500問すべて無料/.test(xml) || !/get\.html\?from=share/.test(xml)) return '共有の画面に、紹介の文かリンクが見えない';
+    return await visible('[data-action="share-app"]') ? true : '戻ったあとホームに戻らない';
+  });
+  await check('14 新しい版の帯：調べても落ちず、帯が画面の中に読める大きさで出る（更新そのものは Play から入れた端末でだけ試せる）', async () => {
+    await page.waitForFunction(() => window.michitoUpdateInfo && window.michitoBuild, null, { timeout: 15000 });
+    const info = await page.evaluate(() => JSON.stringify([window.michitoUpdateInfo, window.michitoBuild]));
+    fs.writeFileSync(`${OUT}/update-info.txt`, info);
+    const r = await page.evaluate(() => { const o = document.getElementById('dev-update-bar'); if (o) o.remove(); window.michitoUpdateBar('99'); const b = document.getElementById('dev-update-bar'), q = b.getBoundingClientRect(); return { t: b.textContent, l: q.left, r: q.right, y: q.top, h: q.height, w: innerWidth }; });
+    await page.waitForTimeout(1200); await shot('update-bar'); await page.evaluate(() => document.getElementById('dev-update-bar').remove());
+    return r.l >= 0 && r.r <= r.w && r.y >= 0 && r.h >= 48 && /版99/.test(r.t) ? true : JSON.stringify(r);
+  });
+  await check('13 応援する：押すと Google Play のページ（この版のアプリ）を開く命令が出る', async () => {
+    await device.shell('logcat -c');
+    await tap('[data-testid="review-link-home"]'); await sleep(4000); await shot('cheer');
+    const lg = (await device.shell('logcat -d')).toString().split('\n').filter(l => /START u0|play\.google|ActivityNotFound|No Activity/.test(l)).slice(-20).join('\n');
+    const focus = (await device.shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"')).toString();
+    fs.writeFileSync(`${OUT}/cheer.txt`, lg + '\n---\n' + focus);
+    await device.shell(`am force-stop ${PKG}`); await sleep(1500); await launch(); await waitVisible('[data-action="open-settings"]', 60000);
+    return /START u0[^\n]*play\.google\.com/.test(lg) ? true : '開く命令の記録が無い：' + (lg.slice(-200) || '記録なし');
   });
   await check('10 ホームで端末の「戻る」を押すとアプリが閉じる（落ちない）', async () => {
     if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
