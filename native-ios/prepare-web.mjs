@@ -8,6 +8,7 @@ mkdirSync('www/guide',{recursive:true});for(const f of readdirSync('../guide'))c
 mkdirSync('www/audio/anime',{recursive:true});for(const f of readdirSync('../audio/anime'))if(f.endsWith('.m4a'))copyFileSync('../audio/anime/'+f,'www/audio/anime/'+f);  // 1.2.5 🔊 の声
 mkdirSync('www/images/hazard',{recursive:true});for(const f of readdirSync('../images/hazard'))copyFileSync('../images/hazard/'+f,'www/images/hazard/'+f);  // 12/25 本免の危険予測の絵
 for(const file of files)copyFileSync('../'+file,'www/'+file);
+if(process.env.MICHITO_DEV==='1'&&/^\d+$/.test(process.env.BUILD_NUMBER||''))writeFileSync('www/app.js',readFileSync('www/app.js','utf8')+'\nwindow.michitoBuild="'+process.env.BUILD_NUMBER+'";\n');  // 12/28 開発版だけ：確認メールの題に組み立ての番号を入れる
 // 12/11 index.html が読むファイルが写す一覧から漏れたら止める（本免の問題が iPhone で0問になった反省）
 for(const m of readFileSync('../index.html','utf8').matchAll(/<script src="([^"]+)"/g))if(m[1]!=='app.js'&&!files.includes(m[1])&&!m[1].startsWith('http'))throw new Error('写す一覧に無い：'+m[1]);
 let html=readFileSync('../index.html','utf8').replace('<script src="app.js"></script>','<script type="module" src="native-bootstrap.js"></script>');

@@ -25,13 +25,16 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.9.10"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
+  var APP_VERSION = "1.9.11"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   // 12/25 あなたの OK（GPT 依頼351・Gemini の案）：項目ごとに対象の印を付け、アプリの中では今の端末に当てはまる本体の変更だけを出す。
   //   文字列＝共通の本体の変更／{ t: 文, os: "ios" か "android" }＝その端末だけ／{ t: 文, store: true }＝ストアの掲載だけ（アプリの中には出さない）。
   //   出す項目が1つも無い版は、版ごと出さない。App Store を Google Play に機械的に置き換えない。
   // 1.9.x は本免の開発版だけ。2.0.0 にするときに外す
   var UPDATES = [
+    { v: "1.9.11", date: "2026年12月", point: "本免の開発版です。本免模試の文章問題の解説に、アニメ動画と図を入れました。", items: [
+      ["その他", ["開発版の確認用です。ホームの上で仮免と本免を切り替えられます。本免のホームに、今日の5問・本免模試・危険予測・ひっかけ問題を並べました。"]]
+    ] },
     { v: "1.9.10", date: "2026年12月", point: "本免の開発版です。本番と同じ形の本免模試（95問・50分）を2回分と、危険予測の答え合わせに動く解説アニメを入れました。仮免の 1.2.17〜1.2.20 の改善も入れました。", items: [
       ["その他", ["開発版の確認用です。ホームの一番下の3つのボタン、仮免模試のカードの余白とゴールの旗、ホームの3枚のカードの収まり方、アップデートの履歴の出し方を、仮免の版と同じにしました。"]]
     ] },
@@ -3324,9 +3327,11 @@
   // 12/25 1.9.6：本免の危険予測6場面を確かめる版。確認の一覧をこの6場面だけにする（1.9.5 のアニメは 12/24 21:38 にあなたが OK）
   if (typeof HONMEN_HAZARD !== "undefined" && HONMEN_HAZARD.length) {
     var hzFix = {}; HONMEN_HAZARD.forEach(function (h) { if (animeScene(h.id)) hzFix[h.id] = "答え合わせの「解説アニメ」が動き、「声つきで見る」で動きと声が合う"; }); ["HZ-002", "HZ-010"].forEach(function (k) { if (hzFix[k]) hzFix[k] = "答え合わせの絵が見本の右の案になっている。" + hzFix[k]; });   // 1.9.10：解説アニメの入った場面（動画は 12/27 にあなたが OK）
-    DEV_REVIEW.v = "1.9.10 解説アニメと本免模試"; DEV_REVIEW.items = [["hist", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.10、その下が 1.9.9、1.9.8", null]];
-    HONMEN_HAZARD.forEach(function (h) { if (!hzFix[h.id]) return; DEV_REVIEW.items.push(["hz-" + h.id, "【本免・危険予測】" + h.id + "：「解く」で答え合わせまで進む。" + hzFix[h.id], "@hz:" + h.id]); });
-    if (hmSets().length) hmSets().forEach(function (s) { DEV_REVIEW.items.push(["hm-" + s.n, "【本免模試】第" + s.n + "回：95問を解いて採点。点数・危険予測の2点・まちがえた問題の復習が合っている（途中で閉じても続きから解ける）", "@hmock"]); });
+    DEV_REVIEW.v = "1.9.11 本免模試のアニメと図"; DEV_REVIEW.items = [];
+    // 12/28 1.9.11：第1回の文字だけの版は 12/27 にあなたが解き終えた。第2回を先に、第1回は絵の入った解説の見返し
+    if (hmSets().length) hmSets().slice().sort(function (a, b) { return b.n - a.n; }).forEach(function (s) { DEV_REVIEW.items.push(["hm-" + s.n, s.n === 2 ? "【本免模試】第2回：95問を解いて採点。解説のアニメ動画と図が、問題と合っている（途中で閉じても続きから解ける）" : "【本免模試】第" + s.n + "回：解説にアニメ動画と図が入った（あとで見返すだけでよい）", "@hmock"]); });
+    DEV_REVIEW.items.push(["home", "【本免のホーム】上の切り替えで本免にすると、今日の5問・本免模試・危険予測・ひっかけ問題が並ぶ", null], ["hist", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.11、その下が 1.9.10、1.9.9", null]);
+    HONMEN_HAZARD.forEach(function (h) { if (!hzFix[h.id]) return; DEV_REVIEW.items.push(["hz-" + h.id, "【本免・危険予測】" + h.id + "（模試で見たら、ここは見なくてよい）：" + hzFix[h.id], "@hz:" + h.id]); });
   }
   var DEV_REVIEW_KEY = "michito_dev_review_" + DEV_REVIEW.v + (IS_ANDROID ? "and" : "a");
   var DEV_REVIEW_TAG = IS_ANDROID ? "【Android】" : "【iOS】"; // 12/25 あなたの依頼：確認のメールの題の最後に、iOS か Android かを付ける
