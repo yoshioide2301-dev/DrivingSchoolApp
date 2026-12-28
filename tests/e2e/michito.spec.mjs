@@ -420,6 +420,7 @@ test('20 初めて開いた人：使い方を先に出さずアニメ動画の1�
 const hctx = {}; vm.runInNewContext(fs.readFileSync('questions/honmen-dev.js', 'utf8') + ';this.all=HONMEN_DEV;this.slots=HONMEN_SLOTS', hctx);
 const honmen = Array.from(hctx.all);
 test('21 本免の開発版：1問ずつ確認（本番の流れで解くと本免の1問目、解説に引用と OK・指摘の欄）', async ({ page }) => {
+  test.setTimeout(180000);   // 12/28 本免のアニメが100問になり、GitHub の遅い機械では一覧（100項目）の処理が60秒に収まらない
   // 12/13 あなたの依頼：章ごとの「解く」をやめ、196問を1問ずつの確認の項目にした
   expect(new Set(honmen.map(q => q.id)).size).toBe(honmen.length);
   expect(honmen.every(q => (q.correct === 0 || q.correct === 1) && q.ref && q.quote)).toBe(true);
