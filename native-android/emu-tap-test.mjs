@@ -6,7 +6,9 @@ import { _android } from 'playwright';
 import fs from 'node:fs';
 
 const PKG = process.env.PKG || 'jp.zglab.michito';
-const OUT = 'out';
+// 12/28：OFFLINE=1 で、機内モードのまま初回の起動から5問・開き直し・模試まで通す（ストアに「通信がなくても使える」と書く前の点検）
+const OFF = process.env.OFFLINE === '1';
+const OUT = OFF ? 'out/offline' : 'out';
 fs.mkdirSync(OUT, { recursive: true });
 const results = [];
 const errors = [];
@@ -60,6 +62,7 @@ async function tap(sel) {
   await sleep(600);
 }
 async function check(name, fn) {
+  if (OFF && !/^(0|1|2|3|4|5|8|9|9c|11) /.test(name)) return;
   try { const ok = await fn(); results.push([ok === true ? '○' : '×', name, ok === true ? '' : String(ok || '')]); }
   catch (e) { results.push(['×', name, (e.message || String(e)).split('\n')[0].slice(0, 200)]); }
 }
@@ -71,6 +74,12 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
   [device] = await _android.devices();
   if (!device) throw new Error('エミュレーターが見つからない');
   await device.shell(`pm clear ${PKG}`);
+  if (OFF) await check('0 機内モードになり、外と通信できない', async () => {
+    await device.shell('cmd connectivity airplane-mode enable'); await device.shell('svc wifi disable'); await device.shell('svc data disable'); await sleep(4000);
+    const on = (await device.shell('settings get global airplane_mode_on')).toString().trim(), png = (await device.shell('ping -c 1 -W 3 8.8.8.8 2>&1; echo rc=$?')).toString();
+    fs.writeFileSync(`${OUT}/network.txt`, on + '\n' + png);
+    return on === '1' && !/ 0% packet loss/.test(png) ? true : '通信が切れていない：' + on + ' ' + png.slice(-120);
+  });
   await launch();
 
   let sawAnime = false;
@@ -140,6 +149,14 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     for (let i = 0; i < 80 && !(await visible('.screen--result')); i++) await step();
     await shot('result-2');
     return (await visible('.screen--result')) ? true : '結果の画面まで進めない';
+  });
+  if (OFF) await check('9c 仮免模試：始めて答え、採点の結果まで出る', async () => {
+    if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
+    await tap('[data-action="mock-open"]'); await waitVisible('[data-action="mock-start"]'); await tap('[data-action="mock-start"]');
+    if (!(await waitVisible('[data-action="mock-answer"]'))) return '模試の問題が出ない';
+    await tap('[data-action="mock-answer"]'); await shot('mock');
+    page.once('dialog', d => d.accept()); await tap('[data-action="mock-finish"]'); await sleep(1500); await shot('mock-result');
+    return await page.evaluate(() => document.body.innerText.includes('仮免模試 結果')) ? true : '結果の画面が出ない';
   });
   // 12/26：端末の「文字サイズ」を変えても、最初の画面で仮免模試のカードが下のタブに隠れない（Galaxy S10+ と同じ画面の大きさで測る）
   // 「前回の模試結果」は、模試を1回採点して出した状態で確かめる
