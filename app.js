@@ -34,7 +34,7 @@
   var UPDATES = [
     { v: "1.9.16", date: "2026年12月", point: "本免の開発版です。解説のアニメを増やし、本免模試で間違えた問題を解き直せるようにしました。", items: [
       ["追加", ["本免模試で間違えた問題が、「間違い問題」に入ります。模試を解いた日も、学んだ日に数えます。"]],
-      ["改善", ["解説のアニメを23問増やしました。", "解説のアニメの絵を見やすくし、声の間を短くしました。", "本免のホームと学習履歴を、見やすく整えました。"]],
+      ["改善", ["解説のアニメを23問増やしました。", "解説のアニメの絵を見やすくし、声の間を短くしました。", "本免のホームに「あなたの現在地」を加え、ホームと学習履歴を見やすく整えました。"]],
       ["その他", ["開発版の確認用です。これまでに付けた OK と指摘は、そのまま残ります。"]]
     ] },
     { v: "1.9.15", date: "2026年12月", point: "本免の開発版です。解説の図を、声に合わせて順に見せるアニメにしました。", items: [
@@ -539,7 +539,9 @@
   }
 
   // 空・山・街・丘・道路の風景。variant: "hero"（HOME上部） / "card"（今日の10問カード） / "ground"（画面下部）
-  function sceneSvg(variant) {
+  // big：本免のホーム（カードが5枚で低い）だけ、印を足もとを動かさずに大きくする
+  function sceneSvg(variant, big) {
+    var grow = function (x, y, k, s) { return big && s ? '<g class="scene-mark" transform="translate(' + x + ' ' + y + ') scale(' + k + ') translate(' + -x + ' ' + -y + ')">' + s + '</g>' : s; };
     var id = "sc" + ++svgSeq;
     var city =
       variant === "hero"
@@ -598,14 +600,29 @@
           '<path d="M263 100 h22 v14 h-22z" fill="#fff" stroke="#5D6B79" stroke-width="1.2"/>' +
           '<path d="M263 100h5.5v3.5h-5.5zM274 100h5.5v3.5h-5.5zM268.5 103.5h5.5v3.5h-5.5zM279.5 103.5h5.5v3.5h-5.5zM263 107h5.5v3.5h-5.5zM274 107h5.5v3.5h-5.5zM268.5 110.5h5.5v3.5h-5.5zM279.5 110.5h5.5v3.5h-5.5z" fill="#0A192F"/>'
         : "") +
-      (variant === "map"
+      grow(232, 147, 1.4, variant === "map"
         ? '<ellipse cx="232" cy="147" rx="11" ry="3.5" fill="#000" opacity="0.15"/>' +
           '<path d="M232 146 C224 134 216 126 216 116 A16 16 0 0 1 248 116 C248 126 240 134 232 146Z" fill="#0A8F9A" stroke="#fff" stroke-width="2"/>' +
           '<circle cx="232" cy="116" r="6" fill="#fff"/>'
         : "") +
+      grow(232, 147, 1.4, sceneMark(variant)) +
       "</svg>"
     );
   }
+  // 本免のカードの印（道路に立つ小さな物）。足もとは (232,146) で、現在地のピンと同じ場所・同じ高さ
+  var SCENE_MARKS = {
+    flag: '<ellipse cx="224" cy="147" rx="8" ry="2.8" fill="#000" opacity="0.16"/><path d="M223 146V100" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/><path d="M223 146V100" stroke="#5D6B79" stroke-width="2.6" stroke-linecap="round"/><path d="M224 100h26v16.500h-26z" fill="#fff" stroke="#5D6B79" stroke-width="1.200"/>' +
+      '<path d="M224 100h6.500v4.125h-6.500zM237 100h6.500v4.125h-6.500zM230.500 104.125h6.500v4.125h-6.500zM243.500 104.125h6.500v4.125h-6.500zM224 108.250h6.500v4.125h-6.500zM237 108.250h6.500v4.125h-6.500zM230.500 112.375h6.500v4.125h-6.500zM243.500 112.375h6.500v4.125h-6.500z" fill="#0A192F"/>',
+    // 三角コーン：この先に気をつける所がある（12/30 GPT・Gemini とも、名前を伏せた4案の採点で1位）
+    cone: '<ellipse cx="232" cy="147" rx="15" ry="3.6" fill="#000" opacity="0.16"/><path d="M229 104h6l9 38h-24Z" fill="#E07B28" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="M226.700 114h10.600l2.100 9h-14.800Z" fill="#fff"/><path d="M223 130h18l1.700 7h-21.400Z" fill="#fff"/><rect x="215" y="141" width="34" height="5.500" rx="2" fill="#C9651A" stroke="#fff" stroke-width="1.400"/>',
+    // 二方向の道しるべ：どちらが正しいかを見分ける
+    guide: '<ellipse cx="232" cy="147" rx="10" ry="3.200" fill="#000" opacity="0.16"/><rect x="230" y="104" width="4" height="42.500" rx="2" fill="#F4F7FA" stroke="#5D6B79" stroke-width="1"/>' +
+      '<path d="M220 101h25l11 7-11 7h-25a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2Z" fill="#2160B0" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/>' +
+      '<path d="M244 118h-25l-11 7 11 7h25a2 2 0 0 0 2-2v-10a2 2 0 0 0-2-2Z" fill="#3479CC" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/>'
+  };
+  var SCENE_PICK = { hazard: "cone", trick: "guide", flag: "flag" };
+  function sceneMark(variant) { return SCENE_PICK[variant] ? SCENE_MARKS[SCENE_PICK[variant]] : ""; }
 
   // 寄り添うキャラクター（キャップ・パーカー・リュックの青年）
   function characterSvg(cls) {
@@ -1155,25 +1172,27 @@
   }
   // 次にやることを1つだけ、大きく示す（ホームと学習履歴で共通）。何も解いていなければ空
   function progressFocusHtml(list) {
-    var weak = weakestChapter(list);
+    var hon = !!(list[0] && list[0].kind), weak = weakestChapter(list);
+    var nameOf = function (c) { return hon ? c.name : "教習番号" + c.kyoshu + "　" + c.name; };
+    var goBtn = function (c) { return '<button class="btn-pill btn-pill--block kp-focus-btn" ' + (hon ? 'data-action="start-hn" data-kind="' + c.kind + '"' : 'data-action="start-chapter" data-kyoshu="' + c.kyoshu + '"') + '>この範囲を5問 <span aria-hidden="true">→</span></button>'; };
     var untried = list.filter(function (c) { return !c.solved; })[0];
     if (!list.some(function (c) { return c.solved; })) return "";
     var label, name, sub, btn;
     if (weak) {
       label = "いま復習したい範囲";
-      name = "教習番号" + weak.kyoshu + "　" + weak.name;
+      name = nameOf(weak);
       sub = "正解 " + progressRate(weak) + "%（解いた" + weak.solved + "問）";
-      btn = '<button class="btn-pill btn-pill--block kp-focus-btn" data-action="start-chapter" data-kyoshu="' + weak.kyoshu + '">この範囲を5問 <span aria-hidden="true">→</span></button>';
+      btn = goBtn(weak);
     } else if (untried) {
       label = "まだ解いていない範囲";
-      name = "教習番号" + untried.kyoshu + "　" + untried.name;
+      name = nameOf(untried);
       sub = "ほかの範囲は、今のところよくできています。";
-      btn = '<button class="btn-pill btn-pill--block kp-focus-btn" data-action="start-chapter" data-kyoshu="' + untried.kyoshu + '">この範囲を5問 <span aria-hidden="true">→</span></button>';
+      btn = goBtn(untried);
     } else {
       label = "どの範囲もよくできています";
-      name = "本番と同じ50問で力試し";
-      sub = "仮免模試：50問・30分。";
-      btn = '<button class="btn-pill btn-pill--block kp-focus-btn" data-action="mock-open">模試に挑戦 <span aria-hidden="true">→</span></button>';
+      name = hon ? "本番と同じ95問で力試し" : "本番と同じ50問で力試し";
+      sub = hon ? "本免模試：95問・50分。" : "仮免模試：50問・30分。";
+      btn = '<button class="btn-pill btn-pill--block kp-focus-btn" data-action="' + (hon ? "hm-setup" : "mock-open") + '">模試に挑戦 <span aria-hidden="true">→</span></button>';
     }
     return '<div class="kp-focus' + (weak ? ' kp-focus--weak' : '') + '">' + characterSvg("character kp-focus-chara") +
       '<div class="kp-focus-body"><p class="kp-focus-label">' + label + '</p><p class="kp-focus-name">' + escapeHtml(name) + '</p><p class="kp-focus-sub">' + sub + '</p></div>' + btn + '</div>';
@@ -1214,30 +1233,30 @@
   var DEV_LAYOUT_KEY = "michito_dev_layout_links";
   function devLayoutLinks() { return isDevMode() && getLocal(DEV_LAYOUT_KEY, false) === true; }
   function colsHtml(list, action) {
-    var label = list.map(function (c) { var r = progressRate(c); return "教習番号" + c.kyoshu + " " + (r === null ? "未回答" : r + "パーセント"); }).join("、");
+    var label = list.map(function (c) { var r = progressRate(c); return (c.kind ? c.name : "教習番号" + c.kyoshu) + " " + (r === null ? "未回答" : r + "パーセント"); }).join("、");
     var html = action ? '<button class="kp-cols" data-action="' + action + '" aria-label="範囲ごとの正解の割合。' + escapeHtml(label) + '。くわしく見る">' : '<div class="kp-cols" role="img" aria-label="範囲ごとの正解の割合。' + escapeHtml(label) + '">';
     list.forEach(function (c) {
       html += '<span class="kp-col kp-bar--' + progressLevel(c).cls + '"><span class="kp-col-bar"><span class="kp-fill" style="height:' + (progressRate(c) || 0) + '%"></span></span><span class="kp-col-no">' + c.kyoshu + '</span></span>';
     });
     return html + (action ? '</button>' : '</div>');
   }
-  function colsNote(any) {
-    return '<p class="kp-cols-note">' + (any ? '数字は教習番号。棒が高いほど正解が多い範囲です。' : '「今日の5問」や模試を解くと、教習番号ごとの正解の割合がここに出て、苦手な範囲が分かります。') + '</p>';
+  function colsNote(any, hon) {
+    return '<p class="kp-cols-note">' + (hon ? (any ? '数字は、下の「範囲ごとの理解度」の番号。棒が高いほど正解が多い範囲です。' : '「今日の5問」や模試を解くと、範囲ごとの正解の割合がここに出て、苦手な範囲が分かります。') : any ? '数字は教習番号。棒が高いほど正解が多い範囲です。' : '「今日の5問」や模試を解くと、教習番号ごとの正解の割合がここに出て、苦手な範囲が分かります。') + '</p>';
   }
   // ホームの入口（「今日の5問」と同じ作りのカード。10/15 本人が形B に決定）
   function homeProgressEntry() {
-    var list = chapterProgress(), weak = weakestChapter(list);
-    var sub = weak ? "いま復習したい範囲：教習番号" + weak.kyoshu + "　" + weak.name : list.some(function (c) { return c.solved; }) ? "範囲ごとの得意・苦手を見る。" : "解いた結果から、得意・苦手が分かります。";
-    return '<section class="today-card today-card--more"><div class="today-card-scene">' + sceneSvg("map") + '</div>' +
+    var hon = isHonmen(), list = hon ? hnChapterProgress() : chapterProgress(), weak = weakestChapter(list);
+    var sub = weak ? "いま復習したい範囲：" + (hon ? "" : "教習番号" + weak.kyoshu + "　") + weak.name : list.some(function (c) { return c.solved; }) ? "範囲ごとの得意・苦手を見る。" : "解いた結果から、得意・苦手が分かります。";
+    return '<section class="today-card today-card--more"><div class="today-card-scene">' + sceneSvg("map", hon) + '</div>' +
       '<div class="today-card-body"><h2 class="today-card-title"><span class="kp-entry-icon">' + ICONS.chart + '</span>あなたの現在地</h2>' +
       '<p class="today-card-sub">' + escapeHtml(sub) + '</p>' +
       '<button class="btn-pill" data-action="open-progress">見る <span aria-hidden="true">→</span></button></div></section>';
   }
   // 現在地の画面（ホームの「あなたの現在地」カードから）
   function viewProgress() {
-    var list = chapterProgress(), any = list.some(function (c) { return c.solved; });
+    var hon = isHonmen(), list = hon ? hnChapterProgress() : chapterProgress(), any = list.some(function (c) { return c.solved; });
     return '<div class="screen screen--history"><h1 class="screen-title screen-title--left">あなたの現在地</h1>' +
-      '<section class="panel">' + colsHtml(list, "") + colsNote(any) + progressFocusHtml(list) + '</section>' + chapterProgressPanel(true) + '</div>';
+      '<section class="panel">' + colsHtml(list, "") + colsNote(any, hon) + progressFocusHtml(list) + '</section>' + (hon ? hnProgressPanel() : chapterProgressPanel(true)) + '</div>';
   }
   // 学習履歴の「範囲ごとの理解度」。行を押すと、その範囲の5問を始める
   function chapterProgressPanel(noFocus) {
@@ -2894,10 +2913,15 @@
     fitHead(root);
     var cards = appEl.querySelectorAll(".today-card"), tab = document.querySelector(".tabbar");
     if (!cards.length || !tab) return;
-    var last = cards[cards.length - 1];
-    for (k = 1; k <= 6; k++) {
-      if (last.getBoundingClientRect().bottom + window.pageYOffset <= tab.getBoundingClientRect().top - 4) return;
-      root.classList.add("fit-" + k);
+    var last;
+    // 本免は5枚。いちばん詰めても入らない小さい画面では、無理に詰めず、4枚目（だめなら3枚目）までが収まる形にする
+    for (var n = cards.length; n >= Math.min(3, cards.length); n--) {
+      last = cards[n - 1];
+      for (k = 1; k <= 6; k++) root.classList.remove("fit-" + k);
+      for (k = 1; k <= 7; k++) {
+        if (last.getBoundingClientRect().bottom + window.pageYOffset <= tab.getBoundingClientRect().top - 4) return;
+        if (k < 7) root.classList.add("fit-" + k);
+      }
     }
   }
   window.addEventListener("resize", fitHome);
@@ -3150,13 +3174,15 @@
     return c ? c[1] : '全部の範囲';
   }
   // 12/29：本免のときの学習履歴。範囲・模試とも本免の分だけを出す（仮免の10の範囲や「45問 / 50問」を見せない）
-  function hnProgressPanel() {
-    var p = getProgress(), any = false;
-    var rows = HN_CHAPTERS.map(function (x) {
+  function hnChapterProgress() {
+    var p = getProgress();
+    return HN_CHAPTERS.map(function (x, i) {
       var pool = hnKindPool('ch' + x[0]), done = pool.filter(function (q) { return p[q.id]; });
-      if (done.length) any = true;
-      return { kind: 'ch' + x[0], name: x[1], count: pool.length, solved: done.length, correct: done.filter(function (q) { return p[q.id].ok; }).length };
+      return { kind: 'ch' + x[0], kyoshu: i + 1, name: x[1], count: pool.length, solved: done.length, correct: done.filter(function (q) { return p[q.id].ok; }).length };
     });
+  }
+  function hnProgressPanel() {
+    var rows = hnChapterProgress(), any = rows.some(function (c) { return c.solved; });
     var html = '<section class="panel kp-panel" data-testid="hn-progress"><h2>範囲ごとの理解度</h2><p class="chart-caption">棒の長さは、解いた問題のうち最後に正解した割合です。範囲を押すと、その範囲の5問を始めます。</p>' +
       (any ? '' : '<p class="kp-weak-note">「今日の5問」を解くと、ここに範囲ごとの結果が出ます。</p>') + '<div class="kp-list">';
     rows.forEach(function (c, i) {
@@ -3221,12 +3247,12 @@
   var ICON_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   var ICON_Q = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3M12 18.5v.01"/></svg>';
   function hnCardHtml(action, scene, icon, title, sub, btn, extra) {
-    return '<section class="today-card today-card--more"><div class="today-card-scene">' + sceneSvg(scene) + '</div><div class="today-card-body"><h2 class="today-card-title"><span class="kp-entry-icon">' + icon + '</span>' + title + '</h2><p class="today-card-sub">' + sub + '</p><button class="btn-pill" ' + action + '>' + btn + ' <span aria-hidden="true">→</span></button>' + (extra || '') + '</div></section>';
+    return '<section class="today-card today-card--more"><div class="today-card-scene">' + sceneSvg(scene, true) + '</div><div class="today-card-body"><h2 class="today-card-title"><span class="kp-entry-icon">' + icon + '</span>' + title + '</h2><p class="today-card-sub">' + sub + '</p><button class="btn-pill" ' + action + '>' + btn + ' <span aria-hidden="true">→</span></button>' + (extra || '') + '</div></section>';
   }
   function honmenCardsHtml() {
-    var html = hnCardHtml('data-action="hm-setup"', 'goal', ICONS.timer, '本免模試', '95問・50分。本番と同じ形で2回分。', '模試に挑戦', state.hm ? '<button class="text-link card-link" data-action="hm-resume">模試の続きへ（時間は進みます）</button>' : '');
-    if (hazardIds().length) html += hnCardHtml('data-action="hz-practice"', 'card', ICON_EYE, '危険予測', '運転席から見た場面を、1つずつ。', '1場面とく');
-    if (hnKindPool('hikkake').length >= SESSION_SIZE) html += hnCardHtml('data-action="start-hn" data-kind="hikkake"', 'card', ICON_Q, 'ひっかけ問題', '読み違えやすい問題だけを、まぜて5問。', '5問とく');
+    var html = homeProgressEntry() + hnCardHtml('data-action="hm-setup"', 'flag', ICONS.timer, '本免模試', '95問・50分。本番と同じ形で2回分。', '模試に挑戦', state.hm ? '<button class="text-link card-link" data-action="hm-resume">模試の続きへ（時間は進みます）</button>' : '');
+    if (hazardIds().length) html += hnCardHtml('data-action="hz-practice"', 'hazard', ICON_EYE, '危険予測', '運転席から見た場面を、1つずつ。', '1場面とく');
+    if (hnKindPool('hikkake').length >= SESSION_SIZE) html += hnCardHtml('data-action="start-hn" data-kind="hikkake"', 'trick', ICON_Q, 'ひっかけ問題', '読み違えやすい問題だけを、まぜて5問。', '5問とく');
     return html;
   }
   function viewStartHonmen() {
@@ -3417,7 +3443,7 @@
     };
     var rvBy = function (n) { hmSets().forEach(function (s) { if (s.n === n) rvSet(s); }); };
     rvBy(2);
-    DEV_REVIEW.items.push(["carside@16", "【横から見た車の絵】右が前と分かる形（前照灯・尾灯つき）にそろえた。例：高速でトンネルに入る問題", "HD67-26", "etc"], ["home@16", "【本免のホーム】上の切り替えで本免にすると、今日の5問・本免模試・危険予測・ひっかけ問題が並ぶ", null, "etc"], ["hmrec@16", "【本免模試の記録】模試を採点した後、ホームの「間違い問題」に間違えた問題が入る", null, "etc"], ["hist@16", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.16、その下が 1.9.15、1.9.14", null, "etc"]);
+    DEV_REVIEW.items.push(["carside@16", "【横から見た車の絵】右が前と分かる形（前照灯・尾灯つき）にそろえた。例：高速でトンネルに入る問題", "HD67-26", "etc"], ["home@16", "【本免のホーム】上の切り替えで本免にすると、今日の5問・あなたの現在地・本免模試・危険予測・ひっかけ問題の5つが並ぶ。「あなたの現在地」は本免の7つの範囲を出す", null, "etc"], ["hmrec@16", "【本免模試の記録】模試を採点した後、ホームの「間違い問題」に間違えた問題が入る", null, "etc"], ["hist@16", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.16、その下が 1.9.15、1.9.14", null, "etc"]);
     rvBy(1);
   }
   var DEV_REVIEW_KEY = "michito_dev_review_" + (DEV_REVIEW.key || DEV_REVIEW.v) + (IS_ANDROID ? "and" : "a");

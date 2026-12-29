@@ -2760,3 +2760,6 @@ a.btn-pill { text-decoration: none; }
 .head-3 .home-greeting{font-size:calc(11px * var(--fs))}
 .head-3 .stage-sw b,.head-3 .stage-sw small{line-height:1}
 .head-3 .stage-sw small{margin-top:1px}
+
+/* 12/30 本免のホーム：夜は風景ごと暗くするので、道路の印だけ少し明るくして見やすく */
+[data-theme="yoru"] .scene-mark{filter:brightness(1.35)}
