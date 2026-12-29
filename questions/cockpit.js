@@ -91,8 +91,8 @@
         poly(quad(L - 3.3, L - .15, cz, far, cx, cz), { fill: "#8DB87F" }); poly(quad(R + .15, R + 2.8, cz, far, cx, cz), { fill: "#8DB87F" });
         [L - .6, R + .6].forEach(function (gx) { poly([P(gx - cx, 1, .55), P(gx - cx, far - cz, .55), P(gx - cx, far - cz, .8), P(gx - cx, 1, .8)], { fill: "#D9DDE2", stroke: "#9aa1a9", "stroke-width": .4 });
           for (var zp = Math.ceil(cz / 4) * 4; zp < far; zp += 4) { var zz = zp - cz; if (zz < 1.5) continue; var a = P(gx - cx, zz, 0), b = P(gx - cx, zz, .8); el("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "#8b9199", "stroke-width": Math.max(.4, F * .08 / zz) }, world); } });
-        if (scene.taper) { var t0 = scene.taper[0], t1 = scene.taper[1]; if (t1 - cz > 1) { var za = Math.max(t0 - cz, 1), zb = t1 - cz, ze = far - cz;
-          el("polygon", { points: pts([P(L - cx, za, 0), P(L + (1.75 - L) * Math.max(0, (za + cz - t0) / (t1 - t0)) - cx, za, 0), P(1.75 - cx, zb, 0), P(1.75 - cx, ze, 0), P(L - cx, ze, 0)]), fill: "#8DB87F" }, world); } }
+        if (scene.taper) { var t0 = scene.taper[0], t1 = scene.taper[1]; { var za = Math.max(t0 - cz, 1), zb = Math.max(t1 - cz, za), ze = far - cz;   /* 12/29 終わりを通り過ぎた後も、閉じたままにする */
+          el("polygon", { points: pts([P(L - cx, za, 0), P(L + (1.75 - L) * Math.max(0, Math.min(1, (za + cz - t0) / (t1 - t0))) - cx, za, 0), P(1.75 - cx, zb, 0), P(1.75 - cx, ze, 0), P(L - cx, ze, 0)]), fill: "#8DB87F" }, world); } }
         for (var tz = Math.floor(cz / 40) * 40; tz < far; tz += 40) { tree(L - 6, tz + 15, cz, cx); tree(R + 6, tz + 35, cz, cx); }
         return;
       }
