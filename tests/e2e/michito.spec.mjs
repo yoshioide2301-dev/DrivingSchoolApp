@@ -599,16 +599,16 @@ test('25 本免の確認：第2回の95問を1問ずつ解き、OK と指摘が�
   await expect(page.locator('.dev-review [data-action="hm-setup"]')).toHaveCount(0);   // 模試の形は確認に使わない
   const keys = await page.locator('.dev-review-list [data-rv-ok]').evaluateAll(x => x.map(e => e.dataset.rvOk));
   // 12/29 1.9.13：直した12問は一番上の「今回の直し」へ移り、下の組からは外れる（印は @13 で付け直し）
-  const fix = keys.filter(k => k.endsWith('@13') && k.startsWith('hq-')).map(k => k.slice(3, -3)); expect(fix.length).toBe(12); expect(keys.slice(0, 12)).toEqual(fix.map(x => 'hq-' + x + '@13'));
+  const fix = keys.filter(k => k.endsWith('@15') && k.startsWith('hq-')).map(k => k.slice(3, -3)); expect(fix.length).toBe(22); expect(keys.slice(0, 22)).toEqual(fix.map(x => 'hq-' + x + '@15')); const done = ['HP-24', 'HD67-22', 'HP-04', 'HP-03', 'HP-14', 'HD4-02']; expect(keys.filter(k => done.some(d => k.includes(d)))).toEqual([]);
   // 12/29 1.9.14：あなたの OK で53問（仮免と同じ31・12/18 から変わっていない本免22）を一覧から外す。指摘を書いた問題は外さない
   const skip = fs.readFileSync('app.js', 'utf8').match(/var rvSkip = "([^"]+)"/)[1].split(' '); expect(new Set(skip).size).toBe(53); expect(skip.filter(x => fix.includes(x))).toEqual([]);
   expect(skip.filter(x => x.startsWith('D-')).length).toBe(31); expect(keys.filter(k => skip.includes(k.slice(3)))).toEqual([]);
   await page.evaluate(x => { const k = 'michito_dev_review_honmen-1by1a'; localStorage.setItem(k, JSON.stringify({ ['hq-' + x]: { note: '前に書いた指摘' } })); }, skip[0]); await page.reload(); await settings(page);
   await expect(page.locator(`.dev-review-list [data-rv-ok="hq-${skip[0]}"]`)).toHaveCount(1); await expect(page.locator(`.dev-review-list [data-rv-ok="hq-${skip[1]}"]`)).toHaveCount(0);
   await page.evaluate(() => localStorage.removeItem('michito_dev_review_honmen-1by1a')); await page.reload(); await settings(page);
-  m.text = [...m.text].filter(x => !fix.includes(x) && !skip.includes(x)); const nT = m.text.length;
-  expect(keys.slice(12, 12 + nT + 5)).toEqual(m.text.map(x => 'hq-' + x).concat([...m.hazard].map(x => 'hz-' + x)));
-  expect(keys.filter(k => /^h[qz]-/.test(k)).length).toBe(137);
+  m.text = [...m.text].filter(x => !fix.includes(x) && !skip.includes(x) && !done.includes(x)); const nT = m.text.length;
+  expect(keys.slice(22, 22 + nT + 5)).toEqual(m.text.map(x => 'hq-' + x).concat([...m.hazard].map(x => 'hz-' + x)));
+  expect(keys.filter(k => /^h[qz]-/.test(k)).length).toBe(131);
   await page.locator('[data-action="dev-real-flow"][data-set="2t"]').tap();
   await expect(page.locator('.dev-real-progress:visible')).toContainText(`全${nT}問のうち 1問目`);
   expect(await id()).toBe(m.text[0]); await toExplain(); await page.locator('[data-rv-ok]:visible').tap(); await next();
@@ -619,7 +619,7 @@ test('25 本免の確認：第2回の95問を1問ずつ解き、OK と指摘が�
   const g = await saved(); expect(g['hq-' + m.text[0]].ok).toBe(true); expect(g['hq-' + m.text[1]].note).toBe('試しの指摘');
   await page.locator('[data-set="2t"]').tap(); expect(await id()).toBe(m.text[2]); await expect(page.locator('.dev-real-progress:visible')).toContainText('3問目');
   // 今回の直し：12問が続けて解け、直す前の文と印の欄が出る
-  await page.reload(); await settings(page); await page.locator('[data-set="fix"]').tap(); expect(await id()).toBe(fix[0]); await toExplain(); await page.locator('[data-rv-ok]:visible').tap(); expect((await saved())['hq-' + fix[0] + '@13'].ok).toBe(true);
+  await page.reload(); await settings(page); await page.locator('[data-set="fix"]').tap(); expect(await id()).toBe(fix[0]); await toExplain(); await page.locator('[data-rv-ok]:visible').tap(); expect((await saved())['hq-' + fix[0] + '@15'].ok).toBe(true);
   // 危険予測：答え合わせの下にも OK と指摘、次の場面へ
   await page.reload(); await settings(page); await page.locator(`[data-action="dev-hazard"][data-hz="${m.hazard[0]}"]`).tap();
   for (let k = 0; k < 3; k++) await page.locator(`[data-action="hz-pick"][data-k="${k}"][data-v="1"]`).tap();

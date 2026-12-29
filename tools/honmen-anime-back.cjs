@@ -1,0 +1,6 @@
+// 上から見た図で、下へ流れる背景より遅く下がる（＝バックして見える）対向車を探す
+const vm=require('vm'),fs=require('fs');for(const F of['honmen-anime','karimen-parts','anime']){const c={};vm.createContext(c);vm.runInContext('window=this;var ANIME_SCENES={},FIGURES={};',c);for(const f of['anime-core','figures',F])try{vm.runInContext(fs.readFileSync('questions/'+f+'.js','utf8'),c)}catch(e){console.log(F,f,e.message)}
+let n=0;for(const [id,s] of Object.entries(c.ANIME_SCENES)){const P=s.a&&s.a.parts;if(!P)continue;const at=(k,t)=>{if(t<=k[0][0])return k[0];for(let i=1;i<k.length;i++)if(t<=k[i][0]){const a=k[i-1],b=k[i],u=(t-a[0])/((b[0]-a[0])||1);return a.map((v,j)=>v+(b[j]-v)*u)}return k[k.length-1]};
+const keyed=P.filter(p=>Array.isArray(p.k)&&p.k.length);const bg=keyed.filter(p=>p.k.length>60&&at(p.k,s.a.dur)[2]-at(p.k,0)[2]>150);if(!bg.length)continue;n++;const g=bg.sort((a,b)=>b.svg.length-a.svg.length)[0];
+for(const q of keyed){if(!/-19" width="20" height="38"|carTop/.test(q.svg))continue;const hit=[];for(let t=0;t<s.a.dur;t+=.2){const a=at(q.k,t),b=at(q.k,t+.2),r=((a[4]%360)+360)%360;if(a[3]<.3||r<120||r>240||a[2]<-20||a[2]>180)continue;const v=(b[2]-a[2])/.2,w=(at(g.k,t+.2)[2]-at(g.k,t)[2])/.2;if(v<w-3)hit.push(t.toFixed(1))}if(hit.length)console.log(F,id,'バックに見える',hit[0]+'〜'+hit[hit.length-1])}}
+console.log(F,'道路が流れる場面',n)}

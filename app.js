@@ -25,13 +25,17 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.9.14"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
+  var APP_VERSION = "1.9.15"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   // 12/25 あなたの OK（GPT 依頼351・Gemini の案）：項目ごとに対象の印を付け、アプリの中では今の端末に当てはまる本体の変更だけを出す。
   //   文字列＝共通の本体の変更／{ t: 文, os: "ios" か "android" }＝その端末だけ／{ t: 文, store: true }＝ストアの掲載だけ（アプリの中には出さない）。
   //   出す項目が1つも無い版は、版ごと出さない。App Store を Google Play に機械的に置き換えない。
   // 1.9.x は本免の開発版だけ。2.0.0 にするときに外す
   var UPDATES = [
+    { v: "1.9.15", date: "2026年12月", point: "本免の開発版です。解説の図を、声に合わせて順に見せるアニメにしました。", items: [
+      ["改善", ["解説のアニメを20問増やし、2問を作り直しました。"]],
+      ["その他", ["開発版の確認用です。これまでに付けた OK と指摘は、そのまま残ります。"]]
+    ] },
     { v: "1.9.14", date: "2026年12月", point: "本免の開発版です。問題と解説は 1.9.13 と同じです。", items: [
       ["その他", ["開発版の確認用です。「この版の確認」の一覧を短くしました。これまでに付けた OK と指摘は、そのまま残ります。"]]
     ] },
@@ -3338,21 +3342,22 @@
   if (typeof HONMEN_HAZARD !== "undefined" && HONMEN_HAZARD.length) {
     var hzFix = {}; HONMEN_HAZARD.forEach(function (h) { if (animeScene(h.id)) hzFix[h.id] = "答え合わせの「解説アニメ」が動き、「声つきで見る」で動きと声が合う"; }); ["HZ-002", "HZ-010"].forEach(function (k) { if (hzFix[k]) hzFix[k] = "答え合わせの絵が見本の右の案になっている。" + hzFix[k]; });   // 1.9.10：解説アニメの入った場面（動画は 12/27 にあなたが OK）
     // 12/28 1.9.12 あなたの指摘：確認は模試の形にせず、仮免と同じく1問ずつ OK と指摘を付ける（ルールブック 29）。4つ目は組の印（2t＝第2回の文章、2h＝第2回の危険予測…）
-    DEV_REVIEW.v = "1.9.14 本免を1問ずつ"; DEV_REVIEW.key = "honmen-1by1"; DEV_REVIEW.items = [];
-    DEV_REVIEW.groups = [["fix", "今回の直し（アニメ2問・文の案10問）", true], ["2t", "第2回の文章問題", true], ["2h", "第2回の危険予測"], ["etc", "ホームと履歴"], ["1t", "第1回の文章問題（あとでよい）", true], ["1h", "第1回の危険予測（あとでよい）"]];
+    DEV_REVIEW.v = "1.9.15 本免を1問ずつ"; DEV_REVIEW.key = "honmen-1by1"; DEV_REVIEW.items = [];
+    DEV_REVIEW.groups = [["fix", "今回の直し（新しいアニメ17問・動画で OK の5問）", true], ["2t", "第2回の文章問題", true], ["2h", "第2回の危険予測"], ["etc", "ホームと履歴"], ["1t", "第1回の文章問題（あとでよい）", true], ["1h", "第1回の危険予測（あとでよい）"]];
     // 12/29 1.9.13：直した問題は一番上の組へ移し、印を新しく付け直す（@13）。ほかの問題の印と指摘は前の版から引き継ぐ
-    var rvFix = { "HP-24": "声の間を詰めた", "HD67-22": "加速車線が斜めに終わる場面を足した", "HP-04": "根拠", "HP-03": "問題と解説", "HD67-28": "問題と解説", "HP-14": "問題", "HP-09": "問題と解説", "HD4-02": "根拠", "HD5-40": "根拠", "HP-26": "解説", "HD67-15": "解説", "HD67-19": "解説" };
-    Object.keys(rvFix).forEach(function (id, i, a) { var q = hmText(id); if (q) DEV_REVIEW.items.push(["hq-" + id + "@13", "【今回の直し】" + (i + 1) + "／" + a.length + "　" + id + "（" + (i < 2 ? "アニメ：" : "文の案：") + rvFix[id] + "）" + q.question.slice(0, 24) + "…", id, "fix"]); });
+    var rvFix = {"HP-09": "対向車がバックして見えるのを直した", "HD4-05": "図を、声に合わせて順に見せるアニメに", "HD4-06": "図を、声に合わせて順に見せるアニメに", "HD4-10": "図を、声に合わせて順に見せるアニメに", "HD4-11": "図を、声に合わせて順に見せるアニメに", "HD5-13": "図を、声に合わせて順に見せるアニメに", "HD5-14": "図を、声に合わせて順に見せるアニメに", "HD5-26": "図を、声に合わせて順に見せるアニメに", "HD5-34": "図を、声に合わせて順に見せるアニメに", "HD5-35": "図を、声に合わせて順に見せるアニメに", "HD67-16": "図を、声に合わせて順に見せるアニメに", "HD67-25": "図を、声に合わせて順に見せるアニメに", "HD8-01": "図を、声に合わせて順に見せるアニメに", "HD8-04": "図を、声に合わせて順に見せるアニメに", "HD8-12": "図を、声に合わせて順に見せるアニメに", "HD8-18": "図を、声に合わせて順に見せるアニメに", "HP-19": "図を、声に合わせて順に見せるアニメに", "HD67-28": "アニメは動画で OK。解説の文と合わせた最後の確認", "HD5-40": "アニメは動画で OK。解説の文と合わせた最後の確認", "HP-26": "アニメは動画で OK。解説の文と合わせた最後の確認", "HD67-15": "アニメは動画で OK。解説の文と合わせた最後の確認", "HD67-19": "アニメは動画で OK。解説の文と合わせた最後の確認"};   // 12/29 1.9.15
+    var rvDone = ["HP-24", "HD67-22", "HP-04", "HP-03", "HP-14", "HD4-02"];   // 1.9.13 の確認（12/29 8:11）で OK。原本に反映済み
+    Object.keys(rvFix).forEach(function (id, i, a) { var q = hmText(id); if (q) DEV_REVIEW.items.push(["hq-" + id + "@15", "【今回の直し】" + (i + 1) + "／" + a.length + "　" + id + "（" + rvFix[id] + "）" + q.question.slice(0, 24) + "…", id, "fix"]); });
     // 12/29 1.9.14 あなたの OK：確認の一覧から外す53問。仮免と同じ31問と、12/18 に OK で文も絵も変わっていない本免22問（台帳 plans/honmen-review-owner-20261218.md と照合）
     var rvSkip = "D-C177 D-C151 D-C152 D-N003 D-N010 D-M043 D-M007 D-M008 D-C163 D-C092 D-M214 D-M199 D-M294 D-M018 D-C191 D-M051 D-C178 D-M035 D-N017 D-N020 D-M276 D-M004 D-C046 D-M314 D-C196 D-C062 D-C192 D-C023 D-C008 D-M211 D-M079 HD1-02 HD1-08 HD4-03 HD4-15 HD5-01 HD5-21 HD5-37 HD5-38 HD67-18 HP-02 HD8-06 HD10-05 HD1-10 HD1-17 HD4-08 HD4-16 HD5-29 HD5-36 HD8-07 HD10-01 HD10-04 HP-01".split(" "), rvOld = getLocal("michito_dev_review_honmen-1by1" + (IS_ANDROID ? "and" : "a"), null) || {};
     rvSkip = rvSkip.filter(function (id) { return !(rvOld["hq-" + id] || {}).note; });   // すでに指摘を書いた問題は外さない
     var rvSet = function (s) {
-      s.text.forEach(function (id, i) { var q = hmText(id); if (!q || rvFix[id] || rvSkip.indexOf(id) >= 0) return; DEV_REVIEW.items.push(["hq-" + id, "【本免 第" + s.n + "回】" + (i + 1) + "／" + s.text.length + "　" + id + "（" + (animeScene(id) ? "アニメ" : figureHtml(q) ? "図" : "文字だけ") + "）" + q.question.slice(0, 24) + "…", id, s.n + "t"]); });
+      s.text.forEach(function (id, i) { var q = hmText(id); if (!q || rvFix[id] || rvDone.indexOf(id) >= 0 || rvSkip.indexOf(id) >= 0) return; DEV_REVIEW.items.push(["hq-" + id, "【本免 第" + s.n + "回】" + (i + 1) + "／" + s.text.length + "　" + id + "（" + (animeScene(id) ? "アニメ" : figureHtml(q) ? "図" : "文字だけ") + "）" + q.question.slice(0, 24) + "…", id, s.n + "t"]); });
       s.hazard.forEach(function (id, i) { DEV_REVIEW.items.push(["hz-" + id, "【本免 第" + s.n + "回】危険予測 " + (i + 1) + "／" + s.hazard.length + "　" + id + "：" + (hzFix[id] || "答え合わせの絵と文が合っている"), "@hz:" + id, s.n + "h"]); });
     };
     var rvBy = function (n) { hmSets().forEach(function (s) { if (s.n === n) rvSet(s); }); };
     rvBy(2);
-    DEV_REVIEW.items.push(["home", "【本免のホーム】上の切り替えで本免にすると、今日の5問・本免模試・危険予測・ひっかけ問題が並ぶ", null, "etc"], ["hist@14", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.14、その下が 1.9.13、1.9.12", null, "etc"]);
+    DEV_REVIEW.items.push(["home", "【本免のホーム】上の切り替えで本免にすると、今日の5問・本免模試・危険予測・ひっかけ問題が並ぶ", null, "etc"], ["hist@15", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.15、その下が 1.9.14、1.9.13", null, "etc"]);
     rvBy(1);
   }
   var DEV_REVIEW_KEY = "michito_dev_review_" + (DEV_REVIEW.key || DEV_REVIEW.v) + (IS_ANDROID ? "and" : "a");
