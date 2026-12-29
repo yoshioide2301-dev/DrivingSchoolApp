@@ -25,6 +25,8 @@ jobs:
         run: node tests/node/notify-bootstrap.test.mjs
       - name: アプリに写すファイルの漏れ（index.html が読むものが iPhone・Android 版の一覧に全部あるか。12/27 配布の組み立てで止まった再発防止）
         run: node tests/node/web-files.test.mjs
+      - name: 抜けの点検（仮免にあって本免に無い物・iPhone にあって Android に無い物。12/30 再発防止、台帳 tests/parity/ledger.json）
+        run: node tools/parity-check.cjs
       - name: 自動テスト
         id: tests
         continue-on-error: true

@@ -694,3 +694,21 @@ test('26 本免のホーム：5つの入口・5問・続き・ひっかけの札
   for (let k = 0; k < 10; k++) { seen.add(await page.locator('.hz-st').first().innerText()); for (let i = 0; i < 3; i++) await act('hz-pick', `[data-k="${i}"]`).first().tap(); await act('hz-check').tap(); await page.locator('.hz [data-action="hz-practice"]').tap(); }
   expect(seen.size).toBe(10);   // 10場面を重ならずに1つずつ
 });
+
+test('27 本免の試験の日と模試の推移：仮免とは別に入り、採点すると推移が出て、評価のお願いが呼ばれる（12/30）', async ({ page }) => {
+  await page.addInitScript(() => { window.asked = 0; window.michitoReview = () => { window.asked++; }; if (sessionStorage.x) return; sessionStorage.x = 1; const w = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+    w('michito_guide_seen', true); w('michito_last_version', '9.9.9'); w('michito_stage', 'honmen'); w('michito_exam', { karimen: { date: '2026-12-20', result: 'pass' } });
+    w('zerodora_history', [{ sessionId: 'a', date: '2026-12-01', mode: 'hmock', hn: 'mock', n: 1, score: 62, count: 95, correctCount: 60, accuracy: 63, completed: true }]); });
+  page.on('dialog', d => d.accept()); await page.goto('/');
+  const chip = page.locator('.home-hero [data-testid="exam-card-honmen"]'); await expect(chip).toContainText('試験日'); await chip.tap();
+  await expect(page.locator('h1')).toHaveText('本免の学科の日');
+  await page.locator('[data-action="exam-month-next"]').tap(); await page.locator('[data-action="exam-day"]:not([disabled])').last().tap(); await page.locator('[data-action="exam-save"]').tap();
+  await expect(chip).toContainText('あと');
+  await page.locator('[data-testid="stage-karimen"]').tap(); await expect(page.locator('.home-hero [data-testid="exam-card-karimen"]')).toContainText('合格');
+  await page.locator('[data-testid="stage-honmen"]').tap(); await page.locator('[data-action="hm-setup"]').first().tap(); await page.locator('[data-action="hm-start"]').first().tap();
+  await page.locator('[data-action="hm-answer"]').first().tap(); await page.locator('[data-action="hm-finish"]').tap(); await expect(page.locator('h1')).toContainText('結果');
+  await expect.poll(() => page.evaluate(() => window.asked)).toBe(1);
+  await page.goto('/'); await page.locator('[data-action="open-history"]:visible').last().tap();
+  await expect(page.locator('.mock-history-chart')).toHaveCount(1); await expect(page.locator('.mock-history-chart .chart-point')).toHaveCount(2);
+  await expect(page.locator('#app')).toContainText('合格の目安：90点 / 100点');
+});

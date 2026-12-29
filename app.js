@@ -34,7 +34,7 @@
   var UPDATES = [
     { v: "1.9.16", date: "2026年12月", point: "本免の開発版です。解説のアニメを増やし、本免模試で間違えた問題を解き直せるようにしました。", items: [
       ["追加", ["本免模試で間違えた問題が、「間違い問題」に入ります。模試を解いた日も、学んだ日に数えます。"]],
-      ["改善", ["解説のアニメを23問増やしました。", "解説のアニメの絵を見やすくし、声の間を短くしました。", "本免のホームに「あなたの現在地」を加え、ホームと学習履歴を見やすく整えました。"]],
+      ["改善", ["解説のアニメを23問増やしました。", "解説のアニメの絵を見やすくし、声の間を短くしました。", "本免のホームに「あなたの現在地」と本免の試験日を加え、学習履歴に本免模試の点数の推移を出しました。"]],
       ["その他", ["開発版の確認用です。これまでに付けた OK と指摘は、そのまま残ります。"]]
     ] },
     { v: "1.9.15", date: "2026年12月", point: "本免の開発版です。解説の図を、声に合わせて順に見せるアニメにしました。", items: [
@@ -1031,7 +1031,7 @@
     return true;
   }
   // 1.2.13（12/4 あなたの決定）：試験の日・あと○日・結果。試験の種類を渡す形で本免と共用。記録は端末の中だけ
-  var EXAM_TYPES = { karimen: { name: "仮免の学科" } };
+  var EXAM_TYPES = { karimen: { name: "仮免の学科" }, honmen: { name: "本免の学科" } };
   function examAll() { var a = getLocal(STORAGE_KEYS.EXAM, {}); return (a && typeof a === "object" && !Array.isArray(a)) ? a : {}; }
   function examGet(t) { var e = examAll()[t]; return (e && typeof e === "object") ? e : {}; }
   function examSet(t, v) { var a = examAll(); a[t] = v; if (!setLocal(STORAGE_KEYS.EXAM, a)) state.storageWarning = true; }
@@ -2651,23 +2651,26 @@
 
   // ---------- 学習履歴 ----------
 
-  function mockHistoryChart(history) {
-    var exams=history.filter(function(h){return h && h.mode==='mock' && h.count===50 && h.completed!==false && h.reason!=='restart' && Number.isInteger(h.correctCount) && h.correctCount>=0 && h.correctCount<=50;});
-    var shown=exams.slice(-10), html='<section class="panel mock-history"><h2>模試の歩み</h2><p class="chart-caption">合格の目安：45問 / 50問</p>';
+  function mockHistoryChart(history, hon) {
+    // 12/30 本免にも同じ推移を出す：本免は100点満点・目安90点（仮免は50問・45問）。線の高さの割合は同じ
+    var M=hon?100:50, P=hon?90:45, U=hon?'点':'問', K=50/M;
+    var exams=history.filter(function(h){return h && h.mode===(hon?'hmock':'mock') && (hon || h.count===50) && h.completed!==false && h.reason!=='restart';}).map(function(h){return {date:h.date,correctCount:hon?h.score:h.correctCount};}).filter(function(h){return Number.isInteger(h.correctCount) && h.correctCount>=0 && h.correctCount<=M;});
+    if(hon && !exams.length) return '';
+    var shown=exams.slice(-10), html='<section class="panel mock-history"><h2>'+(hon?'本免模試の歩み':'模試の歩み')+'</h2><p class="chart-caption">合格の目安：'+P+U+' / '+M+U+'</p>';
     if(!shown.length) return html+'<p>模試を採点すると、ここに点数の推移が表示されます。</p><button class="btn-pill" data-action="mock-open">模試に挑戦</button></section>';
-    var latest=shown[shown.length-1], gap=Math.max(0,45-latest.correctCount);
-    html+='<p class="mock-growth">最新 <strong>'+latest.correctCount+' / 50問</strong> · '+(gap?'目安まであと'+gap+'問':'合格の目安に到達')+'</p>';
-    if(exams.length>1) { var diff=latest.correctCount-exams[exams.length-2].correctCount; html+='<p class="chart-caption">前回より'+(diff>0?'＋'+diff+'問':diff<0?'−'+Math.abs(diff)+'問':'変化なし')+'</p>'; }
-    var x=function(i){return shown.length===1?151:36+230*i/(shown.length-1);}, y=function(score){return 180-score*3;};
-    var summary=shown.map(function(h,i){return (exams.length-shown.length+i+1)+'回目 '+String(h.date||'')+' '+h.correctCount+'問正解';}).join('、');
-    html+='<svg class="mock-history-chart" viewBox="0 0 280 218" role="img" aria-label="'+escapeHtml(summary)+'"><title>仮免模試の正解数の推移。破線は45問の目安。</title>';
-    [0,25,50].forEach(function(score){html+='<line class="chart-grid" x1="36" y1="'+y(score)+'" x2="266" y2="'+y(score)+'"/><text class="chart-label" x="28" y="'+(y(score)+5)+'" text-anchor="end">'+score+'</text>';});
-    html+='<line class="chart-target" x1="36" y1="45" x2="266" y2="45"/><text class="chart-target-label" x="28" y="50" text-anchor="end">45</text>';
+    var latest=shown[shown.length-1], gap=Math.max(0,P-latest.correctCount);
+    html+='<p class="mock-growth">最新 <strong>'+latest.correctCount+' / '+M+U+'</strong> · '+(gap?'目安まであと'+gap+U:'合格の目安に到達')+'</p>';
+    if(exams.length>1) { var diff=latest.correctCount-exams[exams.length-2].correctCount; html+='<p class="chart-caption">前回より'+(diff>0?'＋'+diff+U:diff<0?'−'+Math.abs(diff)+U:'変化なし')+'</p>'; }
+    var x=function(i){return shown.length===1?151:36+230*i/(shown.length-1);}, y=function(score){return 180-score*3*K;};
+    var summary=shown.map(function(h,i){return (exams.length-shown.length+i+1)+'回目 '+String(h.date||'')+' '+h.correctCount+(hon?'点':'問正解');}).join('、');
+    html+='<svg class="mock-history-chart" viewBox="0 0 280 218" role="img" aria-label="'+escapeHtml(summary)+'"><title>'+(hon?'本免模試の点数の推移。破線は90点の目安。':'仮免模試の正解数の推移。破線は45問の目安。')+'</title>';
+    [0,M/2,M].forEach(function(score){html+='<line class="chart-grid" x1="36" y1="'+y(score)+'" x2="266" y2="'+y(score)+'"/><text class="chart-label" x="28" y="'+(y(score)+5)+'" text-anchor="end">'+score+'</text>';});
+    html+='<line class="chart-target" x1="36" y1="45" x2="266" y2="45"/><text class="chart-target-label" x="28" y="50" text-anchor="end">'+P+'</text>';
     if(shown.length>1) html+='<polyline class="chart-trend" points="'+shown.map(function(h,i){return x(i).toFixed(1)+','+y(h.correctCount);}).join(' ')+'"/>';
-    shown.forEach(function(h,i){html+='<circle class="chart-point" cx="'+x(i).toFixed(1)+'" cy="'+y(h.correctCount)+'" r="4"><title>'+escapeHtml(String(h.date||''))+'：'+h.correctCount+' / 50問</title></circle>';});
+    shown.forEach(function(h,i){html+='<circle class="chart-point" cx="'+x(i).toFixed(1)+'" cy="'+y(h.correctCount)+'" r="4"><title>'+escapeHtml(String(h.date||''))+'：'+h.correctCount+' / '+M+U+'</title></circle>';});
     var ticks=[];for(var j=0;j<Math.min(shown.length,4);j++){var index=shown.length<=4?j:Math.round(j*(shown.length-1)/3);if(ticks.indexOf(index)<0)ticks.push(index);}
     ticks.forEach(function(i){html+='<text class="chart-label" x="'+x(i).toFixed(1)+'" y="204" text-anchor="'+(shown.length===1?'middle':i===0?'start':i===shown.length-1?'end':'middle')+'">'+(exams.length-shown.length+i+1)+'回目</text>';});
-    html+='</svg><p class="chart-caption">正解数（50問） · '+(exams.length>10?'直近10回 / 全'+exams.length+'回':'全'+exams.length+'回')+'</p>';
+    html+='</svg><p class="chart-caption">'+(hon?'点数（100点満点）':'正解数（50問）')+' · '+(exams.length>10?'直近10回 / 全'+exams.length+'回':'全'+exams.length+'回')+'</p>';
     if(shown.length===1) html+='<p class="chart-caption">2回目の採点から点が線でつながります。</p>';
     return html+'</section>';
   }
@@ -2677,7 +2680,7 @@
     var hon = isHonmen(), history = stageHistory().reverse();
     var html = '<div class="screen screen--history">';
     html += '<h1 class="screen-title screen-title--left">学習履歴</h1>';
-    html += hon ? hnProgressPanel() + hmHistoryPanel() : chapterProgressPanel() + mockHistoryChart(history.slice().reverse());
+    html += hon ? hnProgressPanel() + hmHistoryPanel() + mockHistoryChart(history.slice().reverse(), true) : chapterProgressPanel() + mockHistoryChart(history.slice().reverse());
     html += '<section class="history-records"><h2>学習の記録</h2>';
 
     html +=
@@ -3297,11 +3300,13 @@
     if (ans.length) recordProgress(ans);
     if (e.answers.some(function (a, i) { return i < HM_TEXT ? a !== null : a.some(function (x) { return x !== null; }); })) {
       var hist = getLocal(STORAGE_KEYS.HISTORY, []), sid = "hm-" + e.startedAt; hist = (Array.isArray(hist) ? hist : []).filter(function (x) { return x && x.sessionId !== sid; });
-      hist.push({ sessionId: sid, date: r.date, mode: "hmock", hn: "mock", count: HM_ALL, correctCount: t + h, accuracy: Math.round((t + h) / HM_ALL * 100), completed: reason !== "restart", durationSec: r.durationSec, reason: String(reason || "") });
+      hist.push({ sessionId: sid, date: r.date, mode: "hmock", hn: "mock", n: e.n, score: r.score, count: HM_ALL, correctCount: t + h, accuracy: Math.round((t + h) / HM_ALL * 100), completed: reason !== "restart", durationSec: r.durationSec, reason: String(reason || "") });
       if (!setLocal(STORAGE_KEYS.HISTORY, hist)) state.storageWarning = true;
     }
+    track('hm_complete', { n: e.n, score: r.score, reason: String(reason || '') });
     state.hm = null; state.hmResult = r; state.hmOpen = null; state.hmFilter = r.score < 100;
     if (state.view === 'hmock') { state.view = 'hmockResult'; render(); window.scrollTo(0, 0); } else if (state.view === 'hmockSetup') render();
+    if (reason === 'manual' || reason === 'timeout') maybeAskReview();
   }
   function hmTime() { var s = Math.max(0, Math.ceil((state.hm.deadline - Date.now()) / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
   function hmTick() { if (!state.hm) return; if (Date.now() >= state.hm.deadline) { finishHm('timeout'); return; } var el = document.getElementById('hm-timer'); if (el) el.textContent = hmTime(); }
@@ -3443,7 +3448,7 @@
     };
     var rvBy = function (n) { hmSets().forEach(function (s) { if (s.n === n) rvSet(s); }); };
     rvBy(2);
-    DEV_REVIEW.items.push(["carside@16", "【横から見た車の絵】右が前と分かる形（前照灯・尾灯つき）にそろえた。例：高速でトンネルに入る問題", "HD67-26", "etc"], ["home@16", "【本免のホーム】上の切り替えで本免にすると、今日の5問・あなたの現在地・本免模試・危険予測・ひっかけ問題の5つが並ぶ。「あなたの現在地」は本免の7つの範囲を出す", null, "etc"], ["hmrec@16", "【本免模試の記録】模試を採点した後、ホームの「間違い問題」に間違えた問題が入る", null, "etc"], ["hist@16", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.16、その下が 1.9.15、1.9.14", null, "etc"]);
+    DEV_REVIEW.items.push(["carside@16", "【横から見た車の絵】右が前と分かる形（前照灯・尾灯つき）にそろえた。例：高速でトンネルに入る問題", "HD67-26", "etc"], ["home@16", "【本免のホーム】上の切り替えで本免にすると、今日の5問・あなたの現在地・本免模試・危険予測・ひっかけ問題の5つが並ぶ。「あなたの現在地」は本免の7つの範囲を出す。右上の札は「試験日」で、押すと本免の学科の日を入れられる", null, "etc"], ["hmrec@16", "【本免模試の記録】模試を採点した後、ホームの「間違い問題」に間違えた問題が入る", null, "etc"], ["hist@16", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.16、その下が 1.9.15、1.9.14", null, "etc"]);
     rvBy(1);
   }
   var DEV_REVIEW_KEY = "michito_dev_review_" + (DEV_REVIEW.key || DEV_REVIEW.v) + (IS_ANDROID ? "and" : "a");
