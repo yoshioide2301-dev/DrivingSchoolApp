@@ -1,0 +1,29 @@
+# ミチト：App Store のレビューへの返信（あなたが文面を承認した分だけ。12/6 の決定）
+# 起動：タグ asc-review-check-<ファイル名>（読むだけ）／ asc-review-post-<ファイル名>（投稿する）。文面は store/review-replies/<ファイル名>.json
+name: Michito ASC review reply
+on:
+  push:
+    tags:
+      - "asc-review-check-*"
+      - "asc-review-post-*"
+permissions:
+  contents: read
+jobs:
+  reply:
+    runs-on: ubuntu-latest
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 返信
+        run: |
+          case "$GITHUB_REF_NAME" in asc-review-post-*) export MODE=post; N="${GITHUB_REF_NAME#asc-review-post-}" ;; *) export MODE=check; N="${GITHUB_REF_NAME#asc-review-check-}" ;; esac
+          export REPLY_FILE="store/review-replies/$N.json"
+          node .github/scripts/asc-review-reply.mjs
