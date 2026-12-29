@@ -61,10 +61,26 @@ async function tap(sel) {
   await device.shell(`input tap ${Math.round(wv.x + r2.x * k)} ${Math.round(wv.y + r2.y * k)}`);
   await sleep(600);
 }
+let killSeen = '';
+async function osKill() {
+  if ((await device.shell('logcat -d -b crash')).toString().includes(PKG)) return '';
+  const l = (await device.shell('logcat -d -b events')).toString().split('\n').filter(x => /am_kill/.test(x) && x.includes(`,${PKG},`)).pop() || '';
+  if (!l || l === killSeen) return '';
+  killSeen = l;
+  return /in dying proc com\.google\.android\.gms|,remove task/.test(l) ? l : '';
+}
 async function check(name, fn) {
   if (OFF && !/^(0|1|2|3|4|5|8|9|9c|11) /.test(name)) return;
-  try { const ok = await fn(); results.push([ok === true ? '○' : '×', name, ok === true ? '' : String(ok || '')]); }
-  catch (e) { results.push(['×', name, (e.message || String(e)).split('\n')[0].slice(0, 200)]); }
+  // 12/29：OS の都合（Google Play 開発者サービスの再起動・後片づけ）でアプリが止められた時だけ、記録で確かめて1回やり直す。
+  // アプリが自分で落ちた時（crash の記録・ほかの理由）はやり直さず、不合格のまま残す
+  let ok, note = '';
+  const run = async () => { try { return await fn(); } catch (e) { return (e.message || String(e)).split('\n')[0].slice(0, 200) || '不明の誤り'; } };
+  ok = await run();
+  if (ok !== true && /has been closed/.test(String(ok))) {
+    const why = await osKill();
+    if (why) { fs.appendFileSync(`${OUT}/os-kill.txt`, name + '\n' + why + '\n'); note = 'OS がアプリを止めたので1回やり直した'; await sleep(8000); await launch(); await sleep(3000); ok = await run(); }
+  }
+  results.push([ok === true ? '○' : '×', name, ok === true ? note : (note ? note + '：' : '') + String(ok || '')]);
 }
 // 12/29：OS の帯（上の時計の帯・下の戻るの帯）の場所。Android 15 からはアプリが画面の端まで広がるので、重なりを数で測る
 async function bars() {
