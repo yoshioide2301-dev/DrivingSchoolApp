@@ -416,8 +416,13 @@
     return typeof original === "number" ? original : displayIndex;
   }
 
+  // 12/29：学習の記録は、いま選んでいる段階（仮免・本免）の分だけを見せる。本免の5問には hn の印が付く
+  function stageHistory() {
+    var h = getLocal(STORAGE_KEYS.HISTORY, []), hon = isHonmen();
+    return (Array.isArray(h) ? h : []).filter(function (x) { return x && typeof x === "object" && !!x.hn === hon; });
+  }
   function computeHomeStats() {
-    var history = getLocal(STORAGE_KEYS.HISTORY, []);
+    var history = stageHistory();
     var today = todayDateString();
     var todayCount = 0;
     var totalCount = 0;
@@ -1295,6 +1300,7 @@
       count: s.answers.length, correctCount: correctCount,
       accuracy: Math.round(correctCount / s.answers.length * 100),
       durationSec: Math.round((Date.now() - s.startTime) / 1000), completed: false };
+    if (s.hn) summary.hn = s.hn;
     var idx = history.findIndex(function (h) { return h.sessionId === s.sessionId; });
     if (idx < 0) history.push(summary); else history[idx] = summary;
     if (!setLocal(STORAGE_KEYS.HISTORY, history)) state.storageWarning = true;
@@ -1419,6 +1425,7 @@
       accuracy: s.questions.length > 0 ? Math.round((correctCount / s.questions.length) * 100) : 0,
       durationSec: durationSec
     };
+    if (s.hn) summary.hn = s.hn;
 
     var history = getLocal(STORAGE_KEYS.HISTORY, []);
     if (!Array.isArray(history)) history = [];
@@ -2643,12 +2650,10 @@
 
   function viewHistory() {
     var stats = computeHomeStats();
-    var savedHistory = getLocal(STORAGE_KEYS.HISTORY, []);
-    var history = (Array.isArray(savedHistory) ? savedHistory : []).filter(function(h){return h && typeof h==='object';}).slice().reverse();
+    var hon = isHonmen(), history = stageHistory().reverse();
     var html = '<div class="screen screen--history">';
     html += '<h1 class="screen-title screen-title--left">学習履歴</h1>';
-    html += chapterProgressPanel();
-    html += mockHistoryChart(history.slice().reverse());
+    html += hon ? hnProgressPanel() + hmHistoryPanel() : chapterProgressPanel() + mockHistoryChart(history.slice().reverse());
     html += '<section class="history-records"><h2>学習の記録</h2>';
 
     html +=
@@ -2674,7 +2679,7 @@
         html +=
           '<div class="history-item">' +
           '<span class="history-date">' +
-          escapeHtml(h.date) + (h.mode === "mock" ? "（仮免模試）" : "") + (h.completed === false ? "（途中）" : "") +
+          escapeHtml(h.date) + (h.mode === "mock" ? "（仮免模試）" : "") + (h.hn ? "（" + hnLabel(h.hn) + "）" : "") + (h.completed === false ? "（途中）" : "") +
           "</span>" +
           '<span class="history-score">' +
           h.correctCount +
@@ -2866,10 +2871,22 @@
 
   // 12/26 あなたの指摘（Galaxy S10+）：端末の文字の大きさ8段階のどれでも、ホームの3枚のカードが下のタブに隠れないようにする。同じ日のあなたの OK で iPhone にも同じ詰め方を入れた（小さい画面・アプリの文字「大」で隠れるため）。
   // 収まらないときだけ、余白 → 景色 → 補足の文 の順に詰める（fit-1〜5）。題とボタンの文字は小さくしない（いちばん大きい段で題が折り返すときの fit-5 だけ、少し小さくして1行に）。
+  // 12/29：端末の文字が大きいと「ミチト」の字に切り替え（仮免・本免）が重なるので、副題 → 名前の大きさ → 名前 の順にゆずる（切り替えの形は変えない）
+  function fitHead(root) {
+    var k; for (k = 1; k <= 3; k++) root.classList.remove("head-" + k);
+    var sw = appEl.querySelector(".stage-sw"), text = appEl.querySelector(".brand-text"); if (!sw || !text) return;
+    for (k = 1; k <= 3; k++) {
+      var g = document.createRange(); g.selectNodeContents(text);
+      var right = Math.max.apply(null, [0].concat([].map.call(g.getClientRects(), function (r) { return r.right; })));
+      if (right <= sw.getBoundingClientRect().left - 4) return;
+      root.classList.add("head-" + k);
+    }
+  }
   function fitHome() {
     var root = document.documentElement, k;
     for (k = 1; k <= 6; k++) root.classList.remove("fit-" + k);
     if (state.view !== "home") return;
+    fitHead(root);
     var cards = appEl.querySelectorAll(".today-card"), tab = document.querySelector(".tabbar");
     if (!cards.length || !tab) return;
     var last = cards[cards.length - 1];
@@ -3125,6 +3142,32 @@
     if (kind === 'hikkake') return 'ひっかけ問題';
     var c = HN_CHAPTERS.filter(function (x) { return 'ch' + x[0] === kind; })[0];
     return c ? c[1] : '全部の範囲';
+  }
+  // 12/29：本免のときの学習履歴。範囲・模試とも本免の分だけを出す（仮免の10の範囲や「45問 / 50問」を見せない）
+  function hnProgressPanel() {
+    var p = getProgress(), any = false;
+    var rows = HN_CHAPTERS.map(function (x) {
+      var pool = hnKindPool('ch' + x[0]), done = pool.filter(function (q) { return p[q.id]; });
+      if (done.length) any = true;
+      return { kind: 'ch' + x[0], name: x[1], count: pool.length, solved: done.length, correct: done.filter(function (q) { return p[q.id].ok; }).length };
+    });
+    var html = '<section class="panel kp-panel" data-testid="hn-progress"><h2>範囲ごとの理解度</h2><p class="chart-caption">棒の長さは、解いた問題のうち最後に正解した割合です。範囲を押すと、その範囲の5問を始めます。</p>' +
+      (any ? '' : '<p class="kp-weak-note">「今日の5問」を解くと、ここに範囲ごとの結果が出ます。</p>') + '<div class="kp-list">';
+    rows.forEach(function (c, i) {
+      var rate = progressRate(c), lv = progressLevel(c);
+      html += '<button class="kp-row" data-action="start-hn" data-kind="' + c.kind + '" aria-label="' + escapeHtml(c.name) + '。' + (rate === null ? 'まだ解いていません' : '解いた' + c.solved + '問のうち' + c.correct + '問正解、' + rate + 'パーセント。' + lv.text) + '。この範囲の5問を始める">' +
+        '<span class="kp-head"><span class="kp-name"><span class="kp-no">' + (i + 1) + '</span>' + escapeHtml(c.name) + '</span><span class="kp-rate">' + (rate === null ? '−' : rate + '%') + '</span></span>' + progressBarHtml(c) +
+        '<span class="kp-sub"><span class="kp-level kp-level--' + lv.cls + '">' + lv.text + '</span><span>解いた ' + c.solved + ' / ' + c.count + '問</span></span></button>';
+    });
+    return html + '</div></section>';
+  }
+  function hmHistoryPanel() {
+    var res = hmResults(), html = '<section class="panel mock-history" data-testid="hm-history"><h2>本免模試の結果</h2><p class="chart-caption">合格の目安：90点 / 100点</p>', any = false;
+    hmSets().forEach(function (s) {
+      var r = res[s.n]; if (!r || !Number.isFinite(r.score)) return; any = true;
+      html += '<p class="mock-growth">第' + s.n + '回 <strong>' + r.score + ' / 100点</strong> · ' + (r.score >= 90 ? '合格の目安に到達' : '目安まであと' + (90 - r.score) + '点') + '<br><span class="chart-caption">' + escapeHtml(String(r.date || '')) + '</span></p>';
+    });
+    return html + (any ? '' : '<p>本免模試を採点すると、ここに点数が表示されます。</p>') + '<button class="btn-pill" data-action="hm-setup">模試に挑戦</button></section>';
   }
   function startHonmen(kind, avoidIds) {
     var pool = hnKindPool(kind), done = getProgress(), avoid = avoidIds || []; if (!pool.length) return;

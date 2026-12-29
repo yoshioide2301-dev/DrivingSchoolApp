@@ -632,3 +632,44 @@ test('25 本免の確認：第2回の95問を1問ずつ解き、OK と指摘が�
   await page.locator('[data-action="dev-review-copy"]').tap(); const tx = await page.evaluate(() => window.__tx);
   expect(tx).toContain('試しの指摘'); expect(tx).toContain(m.text[1]); expect(tx).toContain('場面の指摘'); expect(tx).toMatch(new RegExp('OK（2）：.*' + m.text[0]));
 });
+
+// 12/29：本免のホーム（12/28 あなたの決定の4つ）を本物のタップで最後まで。本免のときに仮免の数を見せない
+test('26 本免のホーム：4つの入口・5問・続き・ひっかけの札・危険予測・履歴が、本免の分だけで動く', async ({ page }) => {
+  test.setTimeout(120000);
+  const c = {}; for (const f of ['questions', 'honmen-dev']) vm.runInNewContext(fs.readFileSync(`questions/${f}.js`, 'utf8') + ';try{this.Q=questions}catch(e){};try{this.D=HONMEN_DEV}catch(e){}', c);
+  const by = {}; [...c.Q, ...c.D].forEach(q => { by[q.id] = q; });
+  const act = (a, x = '') => page.locator(`[data-action="${a}"]${x}`), tab = n => page.locator('.tabbar').getByText(n, { exact: true }).tap();
+  const solve = async firstWrong => {
+    let tags = 0;
+    for (let i = 0; i < 5; i++) {
+      const q = by[(await page.locator('.question-identity strong').innerText()).replace('MCT:', '')], want = q.choices[firstWrong && i === 0 ? 1 - q.correct : q.correct];
+      await expect(page.getByTestId('hikkake-tag')).toHaveCount(0);   // 答える前に、ひっかけの種類を見せない
+      const choice = page.locator('[data-action="choose"],[data-action="pick"],[data-action="pick-choice"],[data-action="select-choice"]').filter({ hasText: want }); await choice.first().tap();
+      await expect(act('next-question').first()).toBeVisible(); if (await act('show-explanation').count()) await act('show-explanation').first().tap(); await expect(page.locator('.screen--explain')).toBeVisible(); tags += await page.getByTestId('hikkake-tag').count(); await act('next-question').first().tap();
+    }
+    return tags;
+  };
+  await expect(page.getByTestId('stage-karimen')).toHaveClass(/\bon\b/);
+  await page.getByTestId('stage-honmen').tap();
+  await expect(page.locator('.today-card h2')).toHaveText(['今日の5問', '本免模試', '危険予測', 'ひっかけ問題']);
+  await page.reload(); await expect(page.getByTestId('stage-honmen')).toHaveClass(/\bon\b/);   // 開き直しても本免のまま
+  await tab('問題'); await expect(page.locator('.chapter-list .menu-item')).toHaveCount(9);
+  await page.locator('[data-kind="ch7"]').tap(); await solve(true);
+  await expect(page.locator('.result-heading')).toContainText('今日の5問'); await expect(page.locator('.result-chapter')).toContainText('高速道路');
+  await act('start-same-chapter').first().tap(); await page.reload(); await expect(page.locator('.quiz-progress')).toBeVisible();   // 閉じても続きから
+  await act('go-home').first().tap(); await expect(act('resume-session', '.card-link')).toHaveCount(1);
+  await page.getByTestId('stage-karimen').tap(); await expect(act('resume-session')).toHaveCount(0);   // 仮免には本免の続きを出さない
+  await tab('履歴'); await expect(page.getByTestId('hn-progress')).toHaveCount(0); await expect(page.locator('.kp-row')).toHaveCount(10);
+  await expect(page.locator('.history-item')).toHaveCount(0); await expect(page.locator('.stats-grid')).toContainText('0 / 5');   // 仮免の履歴に本免の5問を混ぜない
+  await act('go-home').first().tap(); await page.getByTestId('stage-honmen').tap();
+  await tab('履歴'); const hist = page.locator('.screen--history');
+  await expect(page.getByTestId('hn-progress').locator('.kp-row')).toHaveCount(7);
+  await expect(page.getByTestId('hn-progress').locator('[data-kind="ch7"]')).toContainText('80%'); await expect(page.getByTestId('hn-progress').locator('[data-kind="ch7"]')).toContainText('解いた 5 /');
+  await expect(page.getByTestId('hm-history')).toContainText('90点 / 100点'); await expect(hist).not.toContainText('50問'); await expect(hist).not.toContainText('教習番号');
+  await expect(page.locator('.history-item')).toHaveCount(1); await expect(page.locator('.history-item')).toContainText('高速道路');
+  await act('go-home').first().tap(); await expect(act('open-mistakes').locator('.menu-badge')).toHaveText('1');
+  await page.locator('[data-kind="hikkake"]').tap(); expect(await solve(false)).toBe(5); await expect(page.locator('.result-heading')).toContainText('ひっかけ問題');
+  await act('go-home').last().tap(); await act('hz-practice').first().tap(); const seen = new Set();
+  for (let k = 0; k < 10; k++) { seen.add(await page.locator('.hz-st').first().innerText()); for (let i = 0; i < 3; i++) await act('hz-pick', `[data-k="${i}"]`).first().tap(); await act('hz-check').tap(); await page.locator('.hz [data-action="hz-practice"]').tap(); }
+  expect(seen.size).toBe(10);   // 10場面を重ならずに1つずつ
+});

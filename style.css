@@ -694,7 +694,7 @@ h1, h2, h3, p {
 
 .menu-icon--pink { background: var(--pink); }
 .menu-icon--blue { background: var(--blue); }
-.menu-icon--green { background: var(--green); }
+.menu-icon--green { background: var(--green); color: #fff; }
 
 .menu-body {
   flex: 1 1 auto;
@@ -2753,3 +2753,10 @@ a.btn-pill { text-decoration: none; }
 @media (max-width: 389px) { .home-header:has(.stage-sw) .brand-tagline { letter-spacing: 0; font-size: 11px; } }
 @media (max-width: 350px) { .home-header:has(.stage-sw) .brand-tagline { display: none; } .home-header:has(.stage-sw) .brand-name { font-size: 18px; letter-spacing: 0; } }
 .kp-entry-icon svg[stroke="currentColor"] { color: #fff; }
+/* 12/29：切り替えが「ミチト」の字に重なるときだけ、上から順にゆずる（app.js の fitHead） */
+.head-1 .home-header .brand-tagline{display:none}
+.head-2 .home-header .brand-name{font-size:17px;letter-spacing:0}
+.head-3 .home-header .brand-name{display:none}
+.head-3 .home-greeting{font-size:calc(11px * var(--fs))}
+.head-3 .stage-sw b,.head-3 .stage-sw small{line-height:1}
+.head-3 .stage-sw small{margin-top:1px}
