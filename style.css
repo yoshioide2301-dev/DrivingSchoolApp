@@ -2670,3 +2670,5 @@ a.btn-pill { text-decoration: none; }
 .fit-6 .today-card{margin-top:4px}
 .fit-6 .today-card-body{padding-top:4px;padding-bottom:5px}
 .fit-6 .today-card .card-link{padding-top:2px;padding-bottom:6px}
+/* 12/28：いちばん詰めた段で挨拶の枠が右上の札（試験日・合格）より低くなり、札の下が切れていた→札が必ず収まる高さを残す */
+.fit-2 .home-hero{min-height:54px}
