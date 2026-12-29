@@ -1,4 +1,4 @@
-// Android の自動テスト（A12・12/24）：エミュレーター（Android 12）の本物のアプリを、本物のタップで操作する。
+// Android の自動テスト（A12・12/24）：エミュレーター（Android 12〜16。12/29 に 13〜16 を追加）の本物のアプリを、本物のタップで操作する。
 // 画面の要素の位置はアプリの中（WebView）から読み、押すのは Android の入力（uiautomator のタップ）で行う。
 // 値を直接入れる操作（fill・click の代わりの evaluate）は使わない（ルールブック：本物のタップで通す）。
 // 結果は out/android-tap-result.md と out/*.png。1つでも ×があれば終了コード 1。
@@ -13,10 +13,15 @@ fs.mkdirSync(OUT, { recursive: true });
 const results = [];
 const errors = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-let device, page, shotNo = 0;
+let device, page, shotNo = 0, API = 0, REL = '';
 
 async function connect() {
-  const webview = await device.webView({ pkg: PKG }, { timeout: 90000 });
+  let webview;
+  try { webview = await device.webView({ pkg: PKG }, { timeout: 90000 }); }
+  catch (e) { // つながらない時の証拠を残す（写真・動いている番号・端末の記録）
+    const n = 'connect-fail-' + Date.now(); await device.screenshot({ path: `${OUT}/${n}.png` });
+    fs.writeFileSync(`${OUT}/${n}.txt`, (await device.shell(`pidof ${PKG}; cat /proc/net/unix | grep webview_devtools; dumpsys window | grep mCurrentFocus; logcat -d -b main,system,events | tail -1500`)).toString()); throw e;
+  }
   page = await webview.page();
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   /* Failed to bind to the service：点検用の端末（google_apis）に Play ストアが無いため、更新の有無を聞けないという返事 */ page.on('console', m => { if (m.type() === 'error' && !/favicon|404|Share canceled|Failed to bind to the service/.test(m.text())) errors.push('console: ' + m.text()); });
@@ -61,10 +66,43 @@ async function tap(sel) {
   await device.shell(`input tap ${Math.round(wv.x + r2.x * k)} ${Math.round(wv.y + r2.y * k)}`);
   await sleep(600);
 }
+let killSeen = '';
+async function osKill() {
+  if ((await device.shell('logcat -d -b crash')).toString().includes(PKG)) return '';
+  const l = (await device.shell('logcat -d -b events')).toString().split('\n').filter(x => /am_kill/.test(x) && x.includes(`,${PKG},`)).pop() || '';
+  if (!l || l === killSeen) return '';
+  killSeen = l;
+  return /in dying proc com\.google\.android\.gms|,remove task/.test(l) ? l : '';
+}
 async function check(name, fn) {
   if (OFF && !/^(0|1|2|3|4|5|8|9|9c|11) /.test(name)) return;
-  try { const ok = await fn(); results.push([ok === true ? '○' : '×', name, ok === true ? '' : String(ok || '')]); }
-  catch (e) { results.push(['×', name, (e.message || String(e)).split('\n')[0].slice(0, 200)]); }
+  // 12/29：OS の都合（Google Play 開発者サービスの再起動・後片づけ）でアプリが止められた時だけ、記録で確かめて1回やり直す。
+  // アプリが自分で落ちた時（crash の記録・ほかの理由）はやり直さず、不合格のまま残す
+  let ok, note = '';
+  const run = async () => { try { return await fn(); } catch (e) { return (e.message || String(e)).split('\n')[0].slice(0, 200) || '不明の誤り'; } };
+  ok = await run();
+  if (ok !== true && /has been closed/.test(String(ok))) {
+    const why = await osKill();
+    if (why) { fs.appendFileSync(`${OUT}/os-kill.txt`, name + '\n' + why + '\n'); note = 'OS がアプリを止めたので1回やり直した'; await sleep(8000); await launch(); await sleep(3000); ok = await run(); }
+  }
+  results.push([ok === true ? '○' : '×', name, ok === true ? note : (note ? note + '：' : '') + String(ok || '')]);
+}
+// 12/29：OS の帯（上の時計の帯・下の戻るの帯）の場所。Android 15 からはアプリが画面の端まで広がるので、重なりを数で測る
+async function bars() {
+  const d = (await device.shell('dumpsys window')).toString(), sz = (await device.shell('wm size')).toString().match(/(\d+)x(\d+)\s*$/), H = +sz[2];
+  const all = [...d.matchAll(/InsetsSource[^\n]*?type=(?:ITYPE_)?(statusBars|navigationBars|STATUS_BAR|NAVIGATION_BAR)\b[^\n]*?frame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/g)].map(m => ({ t: /status/i.test(m[1]) ? 's' : 'n', y1: +m[3], y2: +m[5] })).filter(b => b.y2 > b.y1);
+  const s = all.filter(b => b.t === 's' && b.y1 <= 0).map(b => b.y2), n = all.filter(b => b.t === 'n' && b.y2 >= H - 2).map(b => b.y1);
+  return { H, top: s.length ? Math.max(...s) : null, bottom: n.length ? Math.min(...n) : null };
+}
+async function edges(top, bottom) {
+  const b = await bars(), wv = await webviewBounds();
+  const M = (q, end) => page.evaluate(async ([q, end]) => { scrollTo({ top: end ? document.documentElement.scrollHeight : 0, behavior: 'instant' }); await new Promise(r => setTimeout(r, 400)); const a = [...document.querySelectorAll(q)].map(x => x.getBoundingClientRect()).filter(x => x.width > 0 && x.height > 0); return { iw: innerWidth, v: a.length ? (end ? Math.max(...a.map(x => x.bottom)) : Math.min(...a.map(x => x.top))) : null }; }, [q, end]);
+  const t = await M(top, false), z = await M(bottom, true), e = { iw: t.iw, top: t.v, bottom: z.v };
+  const k = wv.w / e.iw, o = { ...b, wv, 'いちばん上の物': e.top === null ? null : Math.round(wv.y + e.top * k), 'いちばん下の物': e.bottom === null ? null : Math.round(wv.y + e.bottom * k) };
+  const ng = []; if (b.top === null || (b.bottom === null && wv.y + wv.h < b.H - 1)) ng.push('OS の帯の場所が読めない'); /* 12 の点検用の端末は下の帯が無い（アプリが下の端まで使っている） */
+  if (o['いちばん上の物'] === null || o['いちばん下の物'] === null) ng.push('測る物が見つからない');
+  if (b.top !== null && o['いちばん上の物'] < b.top - 1) ng.push('上の帯に重なる'); if (b.bottom !== null && o['いちばん下の物'] > b.bottom + 1) ng.push('下の帯に重なる');
+  return { ng, o };
 }
 const STEP = ['.choice-btn:not([disabled])', '[data-action="next-question"]', '[data-action="skip-reflection"]', '[data-action="select-mood"]', '[data-action="next-after-reflection"]'];
 async function step() { for (const s of STEP) if (await visible(s)) { await tap(s); return s; } await sleep(500); return null; }
@@ -73,7 +111,10 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
 (async () => {
   [device] = await _android.devices();
   if (!device) throw new Error('エミュレーターが見つからない');
+  API = +(await device.shell('getprop ro.build.version.sdk')).toString().trim(); REL = (await device.shell('getprop ro.build.version.release')).toString().trim();
   await device.shell(`pm clear ${PKG}`);
+  // 12/29 Android 14：消した直後に開くと、OS の遅れた後片づけ（remove task）が新しく開いたアプリまで止めることがあった。先にホームへ戻し、間を空ける
+  await device.shell('input keyevent 3'); await sleep(6000);
   if (OFF) await check('0 機内モードになり、外と通信できない', async () => {
     await device.shell('cmd connectivity airplane-mode enable'); await device.shell('svc wifi disable'); await device.shell('svc data disable'); await sleep(4000);
     const on = (await device.shell('settings get global airplane_mode_on')).toString().trim(), png = (await device.shell('ping -c 1 -W 3 8.8.8.8 2>&1; echo rc=$?')).toString();
@@ -84,7 +125,9 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
 
   let sawAnime = false;
   await check('1 初めて開くと、使い方を先に出さず1問目が出る', async () => {
-    const ok = await waitVisible('.choice-btn', 60000); await shot('first-question');
+    const ok = await waitVisible('.choice-btn', 60000); const t0 = Date.now(), tm = [];
+    for (let i = 0; i < 12; i++) { await shot('first-question'); const n = fs.statSync(`${OUT}/${String(shotNo).padStart(2, '0')}-first-question.png`).size; tm.push(Date.now() - t0 + 'ms ' + n); if (n > 90000 || i === 11) break; shotNo--; await sleep(300); }
+    fs.writeFileSync(`${OUT}/first-paint.txt`, tm.join('\n'));
     return ok && !(await visible('.guide-screen')) ? true : '1問目の選択肢が出ない、または使い方が先に出た';
   });
   await check('2 最初の5問を本物のタップで最後まで解ける（解説のアニメ動画も出る）', async () => {
@@ -160,6 +203,41 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
   });
   // 12/26：端末の「文字サイズ」を変えても、最初の画面で仮免模試のカードが下のタブに隠れない（Galaxy S10+ と同じ画面の大きさで測る）
   // 「前回の模試結果」は、模試を1回採点して出した状態で確かめる
+  // 12/29 Android 13 から：お知らせは OS の許可の画面を通る。本物のボタンで許可し、予約が端末に入るまで
+  await check('15 お知らせ：オンにすると許可の画面が出て（13から）、許可すると予約が入る', async () => {
+    if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
+    await tap('[data-action="open-settings"]'); await waitVisible('[data-action="toggle-reminder"]');
+    await tap('[data-action="toggle-reminder"]'); await sleep(2500); await shot('notify-permission');
+    await device.shell('uiautomator dump /sdcard/perm.xml'); const xml = (await device.shell('cat /sdcard/perm.xml')).toString();
+    const m = xml.match(/resource-id="[^"]*permission_allow_button"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+    if (API >= 33 && !m) return '許可の画面が出ない'; if (API < 33 && m) return '12 なのに許可の画面が出た';
+    if (m) { await device.shell(`input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`); await sleep(2500); }
+    const on = await page.evaluate(() => { const b = document.querySelector('[data-action="toggle-reminder"]'); if (b) b.scrollIntoView({ block: 'center' }); return b && b.getAttribute('aria-pressed'); });
+    await sleep(500); await shot('notify-on');
+    const pend = await page.evaluate(() => window.michitoNotifyPending ? window.michitoNotifyPending() : null), al = (await device.shell('dumpsys alarm')).toString().split('\n').filter(l => l.includes(PKG)).length;
+    fs.writeFileSync(`${OUT}/notify.txt`, JSON.stringify({ API, on, pend, al }, null, 1));
+    if (on !== 'true') return '許可したのにオンにならない（' + on + '）';
+    return Array.isArray(pend) && pend.length >= 13 && al > 0 ? true : '予約が入っていない：アプリの返事 ' + (Array.isArray(pend) ? pend.length : JSON.stringify(pend)) + '件・端末の予約の行 ' + al;
+  });
+  await check('16 ホームと設定で、時計の帯・戻るの帯に、文字やボタンが重ならない（15から画面の端まで広がる）', async () => {
+    if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
+    await waitVisible('.home-header'); await sleep(500); wvCache = null;
+    const a = await edges('.home-header', '.tabbar button, .tabbar a'); await shot('edges-home');
+    await tap('[data-action="open-settings"]'); await waitVisible('[data-action="toggle-reminder"]'); await sleep(500);
+    const b = await edges('.screen--settings button, .screen--settings h1', '.screen--settings button'); await shot('edges-settings');
+    fs.writeFileSync(`${OUT}/edges.txt`, JSON.stringify({ API, ホーム: a, 設定: b }, null, 1));
+    return a.ng.length || b.ng.length ? 'ホーム：' + (a.ng.join('・') || 'なし') + '／設定：' + (b.ng.join('・') || 'なし') + ' ' + JSON.stringify([a.o, b.o]) : true;
+  });
+  // 13〜16 の点検用の端末は初めからスワイプ式。12 の端末には下の帯そのものが無いので、この点検は 13 から
+  if (API >= 33) await check('17 画面の左端からのスワイプの「戻る」で、設定からホームへ戻る（アプリは閉じない）', async () => {
+    const mode = (await device.shell('settings get secure navigation_mode')).toString().trim(); if (mode !== '2') return '端末がスワイプ式でない：' + mode;
+    if (!(await visible('[data-action="toggle-reminder"]'))) { await tap('[data-action="open-settings"]'); await waitVisible('[data-action="toggle-reminder"]'); }
+    const sz = (await device.shell('wm size')).toString().match(/(\d+)x(\d+)\s*$/), W = +sz[1], H = +sz[2];
+    await shot('gesture-settings'); await device.shell(`input swipe 1 ${H >> 1} ${Math.round(W * .6)} ${H >> 1} 250`); await sleep(2000); await shot('gesture-back');
+    const focus = (await device.shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"')).toString();
+    if (!focus.includes(PKG)) return 'アプリが閉じた、または別の画面が前に出た：' + focus.trim().slice(0, 150);
+    return (await visible('[data-action="open-settings"]')) && !(await visible('[data-action="toggle-reminder"]')) ? true : '設定のまま（戻らない）';
+  });
   await check('9b 端末の文字の大きさ5通りで、ホームの3枚のカードが下のタブに隠れない', async () => {
     if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
     await tap('[data-action="mock-open"]'); await waitVisible('[data-action="mock-start"]');
@@ -204,6 +282,8 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     return await visible('[data-action="share-app"]') ? true : '戻ったあとホームに戻らない';
   });
   await check('14 新しい版の帯：調べても落ちず、帯が画面の中に読める大きさで出る（更新そのものは Play から入れた端末でだけ試せる）', async () => {
+    // 帯は開発版だけの機能。本番用の組み立てでは、帯が無いことを確かめる（12/29）
+    if (!/\.dev$/.test(PKG)) return await page.evaluate(() => !window.michitoUpdateBar && !document.getElementById('dev-update-bar')) ? true : '本番用なのに開発版の帯がある';
     await page.waitForFunction(() => window.michitoUpdateInfo && window.michitoBuild, null, { timeout: 15000 });
     const info = await page.evaluate(() => JSON.stringify([window.michitoUpdateInfo, window.michitoBuild]));
     fs.writeFileSync(`${OUT}/update-info.txt`, info);
@@ -220,19 +300,36 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     await device.shell(`am force-stop ${PKG}`); await sleep(1500); await launch(); await waitVisible('[data-action="open-settings"]', 60000);
     return /START u0[^\n]*play\.google\.com/.test(lg) ? true : '開く命令の記録が無い：' + (lg.slice(-200) || '記録なし');
   });
+  // 端末の設定で「3ボタン式」に変えたとき：アプリが動き続けるか（番号が変わらないか）を記録し、開き直した後の重なりも測る
+  if (API >= 33) await check('18 端末を3ボタン式に変えても、アプリは落ちず、ホームが帯に重ならない', async () => {
+    const pid = async () => (await device.shell(`pidof ${PKG}`)).toString().trim(), a = await pid();
+    await device.shell('logcat -c'); await device.shell('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton'); await sleep(5000); await shot('three-button'); await sleep(15000); await shot('three-button-20s'); await device.shell('input keyevent 3'); await sleep(2000); await device.shell(`am start -n ${PKG}/.MainActivity`); await sleep(3000); await shot('three-button-back');
+    const b = await pid(), crash = (await device.shell('logcat -d -b crash')).toString(), lg = (await device.shell('logcat -d -b main,system,events')).toString().split('\n').filter(l => /wm_(relaunch|destroy|create|on_)|am_(proc_died|kill|crash)|elaunch|Renderer|render process/i.test(l)).slice(-60).join('\n');
+    fs.writeFileSync(`${OUT}/three-button.txt`, `番号 ${a} → ${b}\n${lg}\n--- crash\n${crash}`);
+    await device.shell(`am force-stop ${PKG}`); await sleep(1500); await launch(); await waitVisible('.home-header', 60000); await sleep(1500);
+    const e = await edges('.home-header', '.tabbar button, .tabbar a'); await shot('three-button-home');
+    await device.shell('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural'); await sleep(4000);
+    await device.shell(`am force-stop ${PKG}`); await sleep(1500); await launch(); await waitVisible('[data-action="open-settings"]', 60000);
+    if (a !== b) return `切り替えでアプリの番号が変わった（落ちた・止められた）：${a} → ${b}`;
+    if (crash.includes(PKG)) return '落ちた記録がある';
+    return e.ng.length ? e.ng.join('・') + ' ' + JSON.stringify(e.o) : true;
+  });
   await check('10 ホームで端末の「戻る」を押すとアプリが閉じる（落ちない）', async () => {
     if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
     await waitVisible('[data-action="open-settings"]');
-    await device.shell('input keyevent 4'); await sleep(2500);
-    const focus = await device.shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"');
+    const F = async () => (await device.shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"')).toString();
+    const before = await F(), t0 = Date.now(); await device.shell('input keyevent 4');
+    let focus = '', ms = 0; do { await sleep(500); focus = await F(); ms = Date.now() - t0; } while (focus.includes(PKG) && ms < 15000);
+    let second = ''; if (focus.includes(PKG)) { await shot('back-stay'); await device.shell('input keyevent 4'); await sleep(3000); second = '／2回目に押した後：' + ((await F()).includes(PKG) ? '残る' : '閉じた'); }
+    fs.writeFileSync(`${OUT}/back.txt`, `閉じるまで ${ms}ms${second}\n押す前\n${before}\n後\n${focus}\n` + (await device.shell('logcat -d')).toString().split('\n').filter(l => /backButton|exitApp|KEYCODE_BACK|Skipped|App (paused|stopped|resumed)/.test(l)).slice(-25).join('\n'));
     const crash = await device.shell('logcat -d -b crash');
     if (new RegExp("Process: " + PKG.replace(/\./g, "\\.") + "[,\\s]").test(crash.toString())) return 'アプリが落ちた（logcat の crash に記録あり）';
-    return !focus.toString().includes(PKG) ? true : 'アプリが閉じずに前に残っている';
+    return !focus.toString().includes(PKG) ? true : 'アプリが閉じずに前に残っている（15秒待った）' + second;
   });
   await check('11 画面の中のエラーが 0 件', async () => errors.length === 0 ? true : errors.slice(0, 5).join(' / '));
 
   const ng = results.filter(r => r[0] === '×').length;
-  const md = ['# Android 自動テスト（エミュレーター Android 12・本物のタップ）', '', `結果：${results.length - ng}／${results.length} 合格`, '', '| 判定 | 項目 | 理由 |', '|---|---|---|', ...results.map(r => `| ${r.join(' | ')} |`), ''].join('\n');
+  const md = ['# Android 自動テスト（エミュレーター Android ${REL}・本物のタップ）', '', `結果：${results.length - ng}／${results.length} 合格`, '', '| 判定 | 項目 | 理由 |', '|---|---|---|', ...results.map(r => `| ${r.join(' | ')} |`), ''].join('\n');
   fs.writeFileSync(`${OUT}/android-tap-result.md`, md);
   console.log(md);
   await device.close();

@@ -9,6 +9,10 @@ on:
         description: "開発用の別アプリ「ミチト開発」（jp.zglab.michito.dev）として組み立てる"
         type: boolean
         default: false
+      emus:
+        description: "点検する端末の一覧（JSON）。空なら Android 12〜16 の5つ。同じ版をくり返し試す時だけ使う"
+        type: string
+        default: ""
   push:
     tags:
       - "michito-android-test-*"
@@ -158,8 +162,14 @@ jobs:
           retention-days: 7
 
   # 12/24 Galaxy（Android 12）で起動が真っ黒になった件：エミュレーター（Android 12・API 31）で起動して、画面の写真と logcat を残す
+  # 12/29：Android 12〜16 を1つずつ別の仕事に分けて同時に。13〜16 は実際の電話の形（1080×2400）、12 は前からの小さい画面のまま
   emu:
     needs: build
+    name: emu (Android ${{ matrix.android }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.emus || '[{"android":"12","api":31,"profile":""},{"android":"13","api":33,"profile":"pixel_6"},{"android":"14","api":34,"profile":"pixel_6"},{"android":"15","api":35,"profile":"pixel_6"},{"android":"16","api":36,"profile":"pixel_6"}]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -209,7 +219,8 @@ jobs:
           chmod +x emu-check.sh
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 31
+          api-level: ${{ matrix.api }}
+          profile: ${{ matrix.profile }}
           arch: x86_64
           target: google_apis
           disable-animations: true
@@ -218,5 +229,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: michito-android-emu-check
+          name: michito-android-emu-check-${{ matrix.android }}
           path: out/
