@@ -92,6 +92,8 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
   if (!device) throw new Error('エミュレーターが見つからない');
   API = +(await device.shell('getprop ro.build.version.sdk')).toString().trim(); REL = (await device.shell('getprop ro.build.version.release')).toString().trim();
   await device.shell(`pm clear ${PKG}`);
+  // 12/29 Android 14：消した直後に開くと、OS の遅れた後片づけ（remove task）が新しく開いたアプリまで止めることがあった。先にホームへ戻し、間を空ける
+  await device.shell('input keyevent 3'); await sleep(6000);
   if (OFF) await check('0 機内モードになり、外と通信できない', async () => {
     await device.shell('cmd connectivity airplane-mode enable'); await device.shell('svc wifi disable'); await device.shell('svc data disable'); await sleep(4000);
     const on = (await device.shell('settings get global airplane_mode_on')).toString().trim(), png = (await device.shell('ping -c 1 -W 3 8.8.8.8 2>&1; echo rc=$?')).toString();
@@ -280,7 +282,7 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
   // 端末の設定で「3ボタン式」に変えたとき：アプリが動き続けるか（番号が変わらないか）を記録し、開き直した後の重なりも測る
   if (API >= 33) await check('18 端末を3ボタン式に変えても、アプリは落ちず、ホームが帯に重ならない', async () => {
     const pid = async () => (await device.shell(`pidof ${PKG}`)).toString().trim(), a = await pid();
-    await device.shell('logcat -c'); await device.shell('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton'); await sleep(5000); await shot('three-button');
+    await device.shell('logcat -c'); await device.shell('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton'); await sleep(5000); await shot('three-button'); await sleep(15000); await shot('three-button-20s'); await device.shell('input keyevent 3'); await sleep(2000); await device.shell(`am start -n ${PKG}/.MainActivity`); await sleep(3000); await shot('three-button-back');
     const b = await pid(), crash = (await device.shell('logcat -d -b crash')).toString(), lg = (await device.shell('logcat -d -b main,system,events')).toString().split('\n').filter(l => /wm_(relaunch|destroy|create|on_)|am_(proc_died|kill|crash)|elaunch|Renderer|render process/i.test(l)).slice(-60).join('\n');
     fs.writeFileSync(`${OUT}/three-button.txt`, `番号 ${a} → ${b}\n${lg}\n--- crash\n${crash}`);
     await device.shell(`am force-stop ${PKG}`); await sleep(1500); await launch(); await waitVisible('.home-header', 60000); await sleep(1500);
