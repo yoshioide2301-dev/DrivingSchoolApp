@@ -75,9 +75,10 @@ async function bars() {
 }
 async function edges(top, bottom) {
   const b = await bars(), wv = await webviewBounds();
-  const e = await page.evaluate(([t, m]) => { const r = s => [...document.querySelectorAll(s)].map(x => x.getBoundingClientRect()).filter(x => x.width > 0 && x.height > 0); scrollTo(0, 0); const a = r(t), z = r(m); return { iw: innerWidth, top: a.length ? Math.min(...a.map(x => x.top)) : null, bottom: z.length ? Math.max(...z.map(x => x.bottom)) : null }; }, [top, bottom]);
+  const M = (q, end) => page.evaluate(async ([q, end]) => { scrollTo({ top: end ? document.documentElement.scrollHeight : 0, behavior: 'instant' }); await new Promise(r => setTimeout(r, 400)); const a = [...document.querySelectorAll(q)].map(x => x.getBoundingClientRect()).filter(x => x.width > 0 && x.height > 0); return { iw: innerWidth, v: a.length ? (end ? Math.max(...a.map(x => x.bottom)) : Math.min(...a.map(x => x.top))) : null }; }, [q, end]);
+  const t = await M(top, false), z = await M(bottom, true), e = { iw: t.iw, top: t.v, bottom: z.v };
   const k = wv.w / e.iw, o = { ...b, wv, 'いちばん上の物': e.top === null ? null : Math.round(wv.y + e.top * k), 'いちばん下の物': e.bottom === null ? null : Math.round(wv.y + e.bottom * k) };
-  const ng = []; if (b.top === null || b.bottom === null) ng.push('OS の帯の場所が読めない');
+  const ng = []; if (b.top === null || (b.bottom === null && wv.y + wv.h < b.H - 1)) ng.push('OS の帯の場所が読めない'); /* 12 の点検用の端末は下の帯が無い（アプリが下の端まで使っている） */
   if (o['いちばん上の物'] === null || o['いちばん下の物'] === null) ng.push('測る物が見つからない');
   if (b.top !== null && o['いちばん上の物'] < b.top - 1) ng.push('上の帯に重なる'); if (b.bottom !== null && o['いちばん下の物'] > b.bottom + 1) ng.push('下の帯に重なる');
   return { ng, o };
@@ -101,7 +102,9 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
 
   let sawAnime = false;
   await check('1 初めて開くと、使い方を先に出さず1問目が出る', async () => {
-    const ok = await waitVisible('.choice-btn', 60000); await shot('first-question');
+    const ok = await waitVisible('.choice-btn', 60000); const t0 = Date.now(), tm = [];
+    for (let i = 0; i < 12; i++) { await shot('first-question'); const n = fs.statSync(`${OUT}/${String(shotNo).padStart(2, '0')}-first-question.png`).size; tm.push(Date.now() - t0 + 'ms ' + n); if (n > 90000 || i === 11) break; shotNo--; await sleep(300); }
+    fs.writeFileSync(`${OUT}/first-paint.txt`, tm.join('\n'));
     return ok && !(await visible('.guide-screen')) ? true : '1問目の選択肢が出ない、または使い方が先に出た';
   });
   await check('2 最初の5問を本物のタップで最後まで解ける（解説のアニメ動画も出る）', async () => {
@@ -198,20 +201,19 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     await waitVisible('.home-header'); await sleep(500); wvCache = null;
     const a = await edges('.home-header', '.tabbar button, .tabbar a'); await shot('edges-home');
     await tap('[data-action="open-settings"]'); await waitVisible('[data-action="toggle-reminder"]'); await sleep(500);
-    const b = await edges('.screen--settings button, .screen--settings h1', '.tabbar button, .tabbar a'); await shot('edges-settings');
+    const b = await edges('.screen--settings button, .screen--settings h1', '.screen--settings button'); await shot('edges-settings');
     fs.writeFileSync(`${OUT}/edges.txt`, JSON.stringify({ API, ホーム: a, 設定: b }, null, 1));
     return a.ng.length || b.ng.length ? 'ホーム：' + (a.ng.join('・') || 'なし') + '／設定：' + (b.ng.join('・') || 'なし') + ' ' + JSON.stringify([a.o, b.o]) : true;
   });
-  await check('17 画面の左端からのスワイプの「戻る」で、設定からホームへ戻る（アプリは閉じない）', async () => {
-    await device.shell('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural'); await sleep(4000); wvCache = null;
-    try {
-      if (!(await visible('[data-action="toggle-reminder"]'))) { await tap('[data-action="open-settings"]'); await waitVisible('[data-action="toggle-reminder"]'); }
-      const sz = (await device.shell('wm size')).toString().match(/(\d+)x(\d+)\s*$/), W = +sz[1], H = +sz[2];
-      await shot('gesture-settings'); await device.shell(`input swipe 1 ${H >> 1} ${Math.round(W * .6)} ${H >> 1} 250`); await sleep(2000); await shot('gesture-back');
-      const focus = (await device.shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"')).toString();
-      if (!focus.includes(PKG)) return 'アプリが閉じた、または別の画面が前に出た：' + focus.trim().slice(0, 150);
-      return (await visible('[data-action="open-settings"]')) && !(await visible('[data-action="toggle-reminder"]')) ? true : '設定のまま（戻らない）';
-    } finally { await device.shell('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton'); await sleep(3000); wvCache = null; }
+  // 13〜16 の点検用の端末は初めからスワイプ式。12 の端末には下の帯そのものが無いので、この点検は 13 から
+  if (API >= 33) await check('17 画面の左端からのスワイプの「戻る」で、設定からホームへ戻る（アプリは閉じない）', async () => {
+    const mode = (await device.shell('settings get secure navigation_mode')).toString().trim(); if (mode !== '2') return '端末がスワイプ式でない：' + mode;
+    if (!(await visible('[data-action="toggle-reminder"]'))) { await tap('[data-action="open-settings"]'); await waitVisible('[data-action="toggle-reminder"]'); }
+    const sz = (await device.shell('wm size')).toString().match(/(\d+)x(\d+)\s*$/), W = +sz[1], H = +sz[2];
+    await shot('gesture-settings'); await device.shell(`input swipe 1 ${H >> 1} ${Math.round(W * .6)} ${H >> 1} 250`); await sleep(2000); await shot('gesture-back');
+    const focus = (await device.shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"')).toString();
+    if (!focus.includes(PKG)) return 'アプリが閉じた、または別の画面が前に出た：' + focus.trim().slice(0, 150);
+    return (await visible('[data-action="open-settings"]')) && !(await visible('[data-action="toggle-reminder"]')) ? true : '設定のまま（戻らない）';
   });
   await check('9b 端末の文字の大きさ5通りで、ホームの3枚のカードが下のタブに隠れない', async () => {
     if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
@@ -274,6 +276,20 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     fs.writeFileSync(`${OUT}/cheer.txt`, lg + '\n---\n' + focus);
     await device.shell(`am force-stop ${PKG}`); await sleep(1500); await launch(); await waitVisible('[data-action="open-settings"]', 60000);
     return /START u0[^\n]*play\.google\.com/.test(lg) ? true : '開く命令の記録が無い：' + (lg.slice(-200) || '記録なし');
+  });
+  // 端末の設定で「3ボタン式」に変えたとき：アプリが動き続けるか（番号が変わらないか）を記録し、開き直した後の重なりも測る
+  if (API >= 33) await check('18 端末を3ボタン式に変えても、アプリは落ちず、ホームが帯に重ならない', async () => {
+    const pid = async () => (await device.shell(`pidof ${PKG}`)).toString().trim(), a = await pid();
+    await device.shell('logcat -c'); await device.shell('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton'); await sleep(5000); await shot('three-button');
+    const b = await pid(), crash = (await device.shell('logcat -d -b crash')).toString(), lg = (await device.shell('logcat -d -b main,system,events')).toString().split('\n').filter(l => /wm_(relaunch|destroy|create|on_)|am_(proc_died|kill|crash)|elaunch|Renderer|render process/i.test(l)).slice(-60).join('\n');
+    fs.writeFileSync(`${OUT}/three-button.txt`, `番号 ${a} → ${b}\n${lg}\n--- crash\n${crash}`);
+    await device.shell(`am force-stop ${PKG}`); await sleep(1500); await launch(); await waitVisible('.home-header', 60000); await sleep(1500);
+    const e = await edges('.home-header', '.tabbar button, .tabbar a'); await shot('three-button-home');
+    await device.shell('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural'); await sleep(4000);
+    await device.shell(`am force-stop ${PKG}`); await sleep(1500); await launch(); await waitVisible('[data-action="open-settings"]', 60000);
+    if (a !== b) return `切り替えでアプリの番号が変わった（落ちた・止められた）：${a} → ${b}`;
+    if (crash.includes(PKG)) return '落ちた記録がある';
+    return e.ng.length ? e.ng.join('・') + ' ' + JSON.stringify(e.o) : true;
   });
   await check('10 ホームで端末の「戻る」を押すとアプリが閉じる（落ちない）', async () => {
     if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
