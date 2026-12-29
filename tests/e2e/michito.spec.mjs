@@ -225,8 +225,12 @@ test('アニメ動画：データにある問題は全部画面に出て、外�
   expect(ids.length).toBeGreaterThan(0);
   test.setTimeout(240000);
   await dev(page);
-  // 12/29：GitHub の Linux の WebKit は、短い画面（1〜3問の一覧）から設定へ移った最初の1回だけ、下まで送れない（測って確認）。ホームからもう一度入り直すと必ず送れる
-  const again = async () => { await settings(page); await settings(page); };
+  // 12/29：GitHub の Linux の WebKit は、短い画面（1〜3問の一覧）から設定へ移った最初の1回だけ、途中までしか送れない（測って確認）。いちど送って上へ戻すと、下まで送れるようになる
+  const again = async () => {
+    await settings(page);
+    await expect.poll(async () => { await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(200); await page.evaluate(() => window.scrollTo(0, 99999)); await page.waitForTimeout(400); return page.evaluate(() => document.documentElement.scrollHeight - innerHeight - Math.round(scrollY)); }, { message: '設定の画面をいちばん下まで送れる', timeout: 10000 }).toBeLessThan(3);
+    await page.evaluate(() => window.scrollTo(0, 0));
+  };
   const shown = [];
   for (let i = 0; i < ids.length; i += 10) {
     const part = ids.slice(i, i + 10);
