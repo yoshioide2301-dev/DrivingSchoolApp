@@ -9,6 +9,10 @@ on:
         description: "開発用の別アプリ「ミチト開発」（jp.zglab.michito.dev）として組み立てる"
         type: boolean
         default: false
+      emus:
+        description: "点検する端末の一覧（JSON）。空なら Android 12〜16 の5つ。同じ版をくり返し試す時だけ使う"
+        type: string
+        default: ""
   push:
     tags:
       - "michito-android-test-*"
@@ -165,12 +169,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { android: 12, api: 31, profile: '' }
-          - { android: 13, api: 33, profile: pixel_6 }
-          - { android: 14, api: 34, profile: pixel_6 }
-          - { android: 15, api: 35, profile: pixel_6 }
-          - { android: 16, api: 36, profile: pixel_6 }
+        include: ${{ fromJSON(inputs.emus || '[{"android":"12","api":31,"profile":""},{"android":"13","api":33,"profile":"pixel_6"},{"android":"14","api":34,"profile":"pixel_6"},{"android":"15","api":35,"profile":"pixel_6"},{"android":"16","api":36,"profile":"pixel_6"}]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

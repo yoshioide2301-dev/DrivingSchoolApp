@@ -16,7 +16,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let device, page, shotNo = 0, API = 0, REL = '';
 
 async function connect() {
-  const webview = await device.webView({ pkg: PKG }, { timeout: 90000 });
+  let webview;
+  try { webview = await device.webView({ pkg: PKG }, { timeout: 90000 }); }
+  catch (e) { // つながらない時の証拠を残す（写真・動いている番号・端末の記録）
+    const n = 'connect-fail-' + Date.now(); await device.screenshot({ path: `${OUT}/${n}.png` });
+    fs.writeFileSync(`${OUT}/${n}.txt`, (await device.shell(`pidof ${PKG}; cat /proc/net/unix | grep webview_devtools; dumpsys window | grep mCurrentFocus; logcat -d -b main,system,events | tail -1500`)).toString()); throw e;
+  }
   page = await webview.page();
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   /* Failed to bind to the service：点検用の端末（google_apis）に Play ストアが無いため、更新の有無を聞けないという返事 */ page.on('console', m => { if (m.type() === 'error' && !/favicon|404|Share canceled|Failed to bind to the service/.test(m.text())) errors.push('console: ' + m.text()); });
@@ -312,11 +317,14 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
   await check('10 ホームで端末の「戻る」を押すとアプリが閉じる（落ちない）', async () => {
     if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
     await waitVisible('[data-action="open-settings"]');
-    await device.shell('input keyevent 4'); await sleep(2500);
-    const focus = await device.shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"');
+    const F = async () => (await device.shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"')).toString();
+    const before = await F(), t0 = Date.now(); await device.shell('input keyevent 4');
+    let focus = '', ms = 0; do { await sleep(500); focus = await F(); ms = Date.now() - t0; } while (focus.includes(PKG) && ms < 15000);
+    let second = ''; if (focus.includes(PKG)) { await shot('back-stay'); await device.shell('input keyevent 4'); await sleep(3000); second = '／2回目に押した後：' + ((await F()).includes(PKG) ? '残る' : '閉じた'); }
+    fs.writeFileSync(`${OUT}/back.txt`, `閉じるまで ${ms}ms${second}\n押す前\n${before}\n後\n${focus}\n` + (await device.shell('logcat -d')).toString().split('\n').filter(l => /backButton|exitApp|KEYCODE_BACK|Skipped|App (paused|stopped|resumed)/.test(l)).slice(-25).join('\n'));
     const crash = await device.shell('logcat -d -b crash');
     if (new RegExp("Process: " + PKG.replace(/\./g, "\\.") + "[,\\s]").test(crash.toString())) return 'アプリが落ちた（logcat の crash に記録あり）';
-    return !focus.toString().includes(PKG) ? true : 'アプリが閉じずに前に残っている';
+    return !focus.toString().includes(PKG) ? true : 'アプリが閉じずに前に残っている（15秒待った）' + second;
   });
   await check('11 画面の中のエラーが 0 件', async () => errors.length === 0 ? true : errors.slice(0, 5).join(' / '));
 
