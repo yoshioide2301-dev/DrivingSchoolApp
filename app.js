@@ -25,13 +25,18 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "1.9.15"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
+  var APP_VERSION = "1.9.16"; // 12/17 あなたの提案：本免の開発版は 1.9.x（仮免の 1.2.x と見分けるため）。公開の版は 2.0.0
   // 1.2 M-19：アップデートの履歴（ウェザップの型：今回の注目ポイント／【新機能】【改善】【不具合修正】【その他】）。新しい版を出すたびに先頭へ足す
   // 12/25 あなたの OK（GPT 依頼351・Gemini の案）：項目ごとに対象の印を付け、アプリの中では今の端末に当てはまる本体の変更だけを出す。
   //   文字列＝共通の本体の変更／{ t: 文, os: "ios" か "android" }＝その端末だけ／{ t: 文, store: true }＝ストアの掲載だけ（アプリの中には出さない）。
   //   出す項目が1つも無い版は、版ごと出さない。App Store を Google Play に機械的に置き換えない。
   // 1.9.x は本免の開発版だけ。2.0.0 にするときに外す
   var UPDATES = [
+    { v: "1.9.16", date: "2026年12月", point: "本免の開発版です。解説のアニメを増やし、本免模試で間違えた問題を解き直せるようにしました。", items: [
+      ["追加", ["本免模試で間違えた問題が、「間違い問題」に入ります。模試を解いた日も、学んだ日に数えます。"]],
+      ["改善", ["解説のアニメを16問増やしました。", "本免のホームと学習履歴を、見やすく整えました。"]],
+      ["その他", ["開発版の確認用です。これまでに付けた OK と指摘は、そのまま残ります。"]]
+    ] },
     { v: "1.9.15", date: "2026年12月", point: "本免の開発版です。解説の図を、声に合わせて順に見せるアニメにしました。", items: [
       ["改善", ["解説のアニメを20問増やし、2問を作り直しました。"]],
       ["その他", ["開発版の確認用です。これまでに付けた OK と指摘は、そのまま残ります。"]]
@@ -431,7 +436,7 @@
     history.forEach(function (h) {
       totalCount += h.count || 0;
       totalCorrect += h.correctCount || 0;
-      if (h.date === today && h.mode !== "mock") {
+      if (h.date === today && h.mode !== "mock" && h.mode !== "hmock") {
         todayCount += h.count || 0;
       }
     });
@@ -2341,7 +2346,7 @@
 
     if (total === 0) {
       html +=
-        '<div class="panel"><div class="empty-state">間違えた問題はありません。<br>' + (isHonmen() ? '「今日の5問」や「ひっかけ問題」で間違えた問題が、ここにたまります。' : '「今日の5問」や「仮免模試」で間違えた問題が、ここにたまります。') + '</div></div>';
+        '<div class="panel"><div class="empty-state">間違えた問題はありません。<br>' + (isHonmen() ? '「今日の5問」や「ひっかけ問題」、「本免模試」で間違えた問題が、ここにたまります。' : '「今日の5問」や「仮免模試」で間違えた問題が、ここにたまります。') + '</div></div>';
       html += michitoTalkHtml("", "まずは今日の5問から。\n一緒に始めましょう。");
       html += backHomeButtonHtml();
       html += "</div>";
@@ -3140,6 +3145,7 @@
   function hnLabel(kind) {
     if (kind === 'anime') return 'アニメ動画で学ぶ';
     if (kind === 'hikkake') return 'ひっかけ問題';
+    if (kind === 'mock') return '本免模試';
     var c = HN_CHAPTERS.filter(function (x) { return 'ch' + x[0] === kind; })[0];
     return c ? c[1] : '全部の範囲';
   }
@@ -3259,6 +3265,15 @@
     var r = { schemaVersion: 1, n: e.n, date: todayDateString(), ids: e.ids, stamps: e.stamps, answers: e.answers, text: t, hazard: h, score: t + h * 2, reason: reason, durationSec: Math.max(0, Math.round((Math.min(Date.now(), e.deadline) - e.startedAt) / 1000)) };
     var all = hmResults(); all[e.n] = r;
     if (setLocal(HM_RESULT_KEY, all)) { try { localStorage.removeItem(HM_KEY); } catch (err) { state.storageWarning = true; } } else state.storageWarning = true;
+    // 1.9.16：仮免模試と同じく、答えた文章問題を「間違い問題」と問題ごとの記録に、模試を「学んだ日」の履歴に残す（hn の印で仮免の履歴とは分ける。危険予測は問題の一覧に無いので入れない）
+    var ans = e.ids.map(function (id, i) { return { id: id, ok: hmCorrect(e, i), a: e.answers[i], i: i }; }).filter(function (x) { return x.i < HM_TEXT && x.a !== null; });
+    addMistakeIds(ans.filter(function (x) { return !x.ok; }).map(function (x) { return x.id; }));
+    if (ans.length) recordProgress(ans);
+    if (e.answers.some(function (a, i) { return i < HM_TEXT ? a !== null : a.some(function (x) { return x !== null; }); })) {
+      var hist = getLocal(STORAGE_KEYS.HISTORY, []), sid = "hm-" + e.startedAt; hist = (Array.isArray(hist) ? hist : []).filter(function (x) { return x && x.sessionId !== sid; });
+      hist.push({ sessionId: sid, date: r.date, mode: "hmock", hn: "mock", count: HM_ALL, correctCount: t + h, accuracy: Math.round((t + h) / HM_ALL * 100), completed: reason !== "restart", durationSec: r.durationSec, reason: String(reason || "") });
+      if (!setLocal(STORAGE_KEYS.HISTORY, hist)) state.storageWarning = true;
+    }
     state.hm = null; state.hmResult = r; state.hmOpen = null; state.hmFilter = r.score < 100;
     if (state.view === 'hmock') { state.view = 'hmockResult'; render(); window.scrollTo(0, 0); } else if (state.view === 'hmockSetup') render();
   }
@@ -3385,14 +3400,15 @@
   if (typeof HONMEN_HAZARD !== "undefined" && HONMEN_HAZARD.length) {
     var hzFix = {}; HONMEN_HAZARD.forEach(function (h) { if (animeScene(h.id)) hzFix[h.id] = "答え合わせの「解説アニメ」が動き、「声つきで見る」で動きと声が合う"; }); ["HZ-002", "HZ-010"].forEach(function (k) { if (hzFix[k]) hzFix[k] = "答え合わせの絵が見本の右の案になっている。" + hzFix[k]; });   // 1.9.10：解説アニメの入った場面（動画は 12/27 にあなたが OK）
     // 12/28 1.9.12 あなたの指摘：確認は模試の形にせず、仮免と同じく1問ずつ OK と指摘を付ける（ルールブック 29）。4つ目は組の印（2t＝第2回の文章、2h＝第2回の危険予測…）
-    DEV_REVIEW.v = "1.9.15 本免を1問ずつ"; DEV_REVIEW.key = "honmen-1by1"; DEV_REVIEW.items = [];
-    DEV_REVIEW.groups = [["fix", "今回の直し（新しいアニメ17問・動画で OK の5問）", true], ["2t", "第2回の文章問題", true], ["2h", "第2回の危険予測"], ["etc", "ホームと履歴"], ["1t", "第1回の文章問題（あとでよい）", true], ["1h", "第1回の危険予測（あとでよい）"]];
+    DEV_REVIEW.v = "1.9.16 本免を1問ずつ"; DEV_REVIEW.key = "honmen-1by1"; DEV_REVIEW.items = [];
+    DEV_REVIEW.groups = [["fix", "今回の直し（1.9.15 の22問・1.9.16 の16問）", true], ["2t", "第2回の文章問題", true], ["2h", "第2回の危険予測"], ["etc", "ホームと履歴"], ["1t", "第1回の文章問題（あとでよい）", true], ["1h", "第1回の危険予測（あとでよい）"]];
     // 12/29 1.9.13：直した問題は一番上の組へ移し、印を新しく付け直す（@13）。ほかの問題の印と指摘は前の版から引き継ぐ
-    var rvFix = {"HP-09": "対向車がバックして見えるのを直した", "HD4-05": "図を、声に合わせて順に見せるアニメに", "HD4-06": "図を、声に合わせて順に見せるアニメに", "HD4-10": "図を、声に合わせて順に見せるアニメに", "HD4-11": "図を、声に合わせて順に見せるアニメに", "HD5-13": "図を、声に合わせて順に見せるアニメに", "HD5-14": "図を、声に合わせて順に見せるアニメに", "HD5-26": "図を、声に合わせて順に見せるアニメに", "HD5-34": "図を、声に合わせて順に見せるアニメに", "HD5-35": "図を、声に合わせて順に見せるアニメに", "HD67-16": "図を、声に合わせて順に見せるアニメに", "HD67-25": "図を、声に合わせて順に見せるアニメに", "HD8-01": "図を、声に合わせて順に見せるアニメに", "HD8-04": "図を、声に合わせて順に見せるアニメに", "HD8-12": "図を、声に合わせて順に見せるアニメに", "HD8-18": "図を、声に合わせて順に見せるアニメに", "HP-19": "図を、声に合わせて順に見せるアニメに", "HD67-28": "アニメは動画で OK。解説の文と合わせた最後の確認", "HD5-40": "アニメは動画で OK。解説の文と合わせた最後の確認", "HP-26": "アニメは動画で OK。解説の文と合わせた最後の確認", "HD67-15": "アニメは動画で OK。解説の文と合わせた最後の確認", "HD67-19": "アニメは動画で OK。解説の文と合わせた最後の確認"};   // 12/29 1.9.15
+    var rvFix = {"HP-09": "対向車がバックして見えるのを直した", "HD4-05": "図を、声に合わせて順に見せるアニメに", "HD4-06": "図を、声に合わせて順に見せるアニメに", "HD4-10": "図を、声に合わせて順に見せるアニメに", "HD4-11": "図を、声に合わせて順に見せるアニメに", "HD5-13": "図を、声に合わせて順に見せるアニメに", "HD5-14": "図を、声に合わせて順に見せるアニメに", "HD5-26": "図を、声に合わせて順に見せるアニメに", "HD5-34": "図を、声に合わせて順に見せるアニメに", "HD5-35": "図を、声に合わせて順に見せるアニメに", "HD67-16": "図を、声に合わせて順に見せるアニメに", "HD67-25": "図を、声に合わせて順に見せるアニメに", "HD8-01": "図を、声に合わせて順に見せるアニメに", "HD8-04": "図を、声に合わせて順に見せるアニメに", "HD8-12": "図を、声に合わせて順に見せるアニメに", "HD8-18": "図を、声に合わせて順に見せるアニメに", "HP-19": "図を、声に合わせて順に見せるアニメに", "HD67-28": "アニメは動画で OK。解説の文と合わせた最後の確認", "HD5-40": "アニメは動画で OK。解説の文と合わせた最後の確認", "HP-26": "アニメは動画で OK。解説の文と合わせた最後の確認", "HD67-15": "アニメは動画で OK。解説の文と合わせた最後の確認", "HD67-19": "アニメは動画で OK。解説の文と合わせた最後の確認", "HP-01": "文字だけの解説に、声に合わせて順に見せるアニメを付けた。根拠の欄に施行令 第1条を足した", "HP-02": "文字だけの解説に、声に合わせて順に見せるアニメを付けた", "HD8-06": "文字だけの解説に、声に合わせて順に見せるアニメを付けた", "HD8-07": "文字だけの解説に、声に合わせて順に見せるアニメを付けた", "HD5-39": "文字だけの解説に、声に合わせて順に見せるアニメを付けた", "HD5-41": "文字だけの解説に、声に合わせて順に見せるアニメを付けた", "HD5-47": "文字だけの解説に、声に合わせて順に見せるアニメを付けた", "HD5-48": "文字だけの解説に、声に合わせて順に見せるアニメを付けた", "HD5-29": "文字だけの解説に、声に合わせて順に見せるアニメを付けた", "HD5-36": "文字だけの解説に、声に合わせて順に見せるアニメを付けた", "HD5-37": "文字だけの解説に、声に合わせて順に見せるアニメを付けた", "HD5-38": "文字だけの解説に、声に合わせて順に見せるアニメを付けた", "HD4-08": "文字だけの解説に、声に合わせて順に見せるアニメを付けた", "HD1-08": "文字だけの解説に、声に合わせて順に見せるアニメを付けた", "HD4-03": "文字だけの解説に、声に合わせて順に見せるアニメを付けた", "HD10-04": "文字だけの解説に、声に合わせて順に見せるアニメを付けた"};   // 12/29 1.9.15
+    var rvNew16 = "HP-01 HP-02 HD8-06 HD8-07 HD5-39 HD5-41 HD5-47 HD5-48 HD5-29 HD5-36 HD5-37 HD5-38 HD4-08 HD1-08 HD4-03 HD10-04".split(" ");   // 1.9.16 で足した分だけ印を新しくする。1.9.15 の22問の印（@15）は引き継ぐ
     var rvDone = ["HP-24", "HD67-22", "HP-04", "HP-03", "HP-14", "HD4-02"];   // 1.9.13 の確認（12/29 8:11）で OK。原本に反映済み
-    Object.keys(rvFix).forEach(function (id, i, a) { var q = hmText(id); if (q) DEV_REVIEW.items.push(["hq-" + id + "@15", "【今回の直し】" + (i + 1) + "／" + a.length + "　" + id + "（" + rvFix[id] + "）" + q.question.slice(0, 24) + "…", id, "fix"]); });
+    Object.keys(rvFix).forEach(function (id, i, a) { var q = hmText(id); if (q) DEV_REVIEW.items.push(["hq-" + id + (rvNew16.indexOf(id) >= 0 ? "@16" : "@15"), "【今回の直し】" + (i + 1) + "／" + a.length + "　" + id + "（" + rvFix[id] + "）" + q.question.slice(0, 24) + "…", id, "fix"]); });
     // 12/29 1.9.14 あなたの OK：確認の一覧から外す53問。仮免と同じ31問と、12/18 に OK で文も絵も変わっていない本免22問（台帳 plans/honmen-review-owner-20261218.md と照合）
-    var rvSkip = "D-C177 D-C151 D-C152 D-N003 D-N010 D-M043 D-M007 D-M008 D-C163 D-C092 D-M214 D-M199 D-M294 D-M018 D-C191 D-M051 D-C178 D-M035 D-N017 D-N020 D-M276 D-M004 D-C046 D-M314 D-C196 D-C062 D-C192 D-C023 D-C008 D-M211 D-M079 HD1-02 HD1-08 HD4-03 HD4-15 HD5-01 HD5-21 HD5-37 HD5-38 HD67-18 HP-02 HD8-06 HD10-05 HD1-10 HD1-17 HD4-08 HD4-16 HD5-29 HD5-36 HD8-07 HD10-01 HD10-04 HP-01".split(" "), rvOld = getLocal("michito_dev_review_honmen-1by1" + (IS_ANDROID ? "and" : "a"), null) || {};
+    var rvSkip = "D-C177 D-C151 D-C152 D-N003 D-N010 D-M043 D-M007 D-M008 D-C163 D-C092 D-M214 D-M199 D-M294 D-M018 D-C191 D-M051 D-C178 D-M035 D-N017 D-N020 D-M276 D-M004 D-C046 D-M314 D-C196 D-C062 D-C192 D-C023 D-C008 D-M211 D-M079 HD1-02 HD4-15 HD5-01 HD5-21 HD67-18 HD10-05 HD1-10 HD1-17 HD4-16 HD10-01".split(" "), rvOld = getLocal("michito_dev_review_honmen-1by1" + (IS_ANDROID ? "and" : "a"), null) || {};
     rvSkip = rvSkip.filter(function (id) { return !(rvOld["hq-" + id] || {}).note; });   // すでに指摘を書いた問題は外さない
     var rvSet = function (s) {
       s.text.forEach(function (id, i) { var q = hmText(id); if (!q || rvFix[id] || rvDone.indexOf(id) >= 0 || rvSkip.indexOf(id) >= 0) return; DEV_REVIEW.items.push(["hq-" + id, "【本免 第" + s.n + "回】" + (i + 1) + "／" + s.text.length + "　" + id + "（" + (animeScene(id) ? "アニメ" : figureHtml(q) ? "図" : "文字だけ") + "）" + q.question.slice(0, 24) + "…", id, s.n + "t"]); });
@@ -3400,7 +3416,7 @@
     };
     var rvBy = function (n) { hmSets().forEach(function (s) { if (s.n === n) rvSet(s); }); };
     rvBy(2);
-    DEV_REVIEW.items.push(["home", "【本免のホーム】上の切り替えで本免にすると、今日の5問・本免模試・危険予測・ひっかけ問題が並ぶ", null, "etc"], ["hist@15", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.15、その下が 1.9.14、1.9.13", null, "etc"]);
+    DEV_REVIEW.items.push(["home@16", "【本免のホーム】上の切り替えで本免にすると、今日の5問・本免模試・危険予測・ひっかけ問題が並ぶ", null, "etc"], ["hmrec@16", "【本免模試の記録】模試を採点した後、ホームの「間違い問題」に間違えた問題が入る", null, "etc"], ["hist@16", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.16、その下が 1.9.15、1.9.14", null, "etc"]);
     rvBy(1);
   }
   var DEV_REVIEW_KEY = "michito_dev_review_" + (DEV_REVIEW.key || DEV_REVIEW.v) + (IS_ANDROID ? "and" : "a");

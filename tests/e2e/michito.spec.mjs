@@ -566,7 +566,17 @@ test('24 本免の模試：途中保存・採点・時間切れ・復習が正�
   await page.locator('.hm-row-head').last().tap(); await expect(page.locator('.hm-review-body .hz-you')).toHaveCount(3); await expect(page.locator('.hm-review-body .hz-top svg')).toBeVisible();
   await expect.poll(() => page.locator('.hm-review-body .hz-im').evaluate(x => x.clientHeight)).toBeGreaterThan(150);
   await tap('hm-filter'); expect(await page.locator('.hm-row').count()).toBe(95);
-  expect(await page.evaluate(() => localStorage.getItem('michito_honmen_mock_session'))).toBeNull(); expect(await kari()).toBe(before);   // 仮免の記録は1字も変わらない
+  expect(await page.evaluate(() => localStorage.getItem('michito_honmen_mock_session'))).toBeNull(); 
+  // 1.9.16：仮免模試と同じく、まちがえた文章問題が「間違い問題」に、答えた90問が問題ごとの記録に、模試が学んだ日の履歴に1件残る。仮免模試の記録と画面には混ざらない
+  const wrong = e.ids.slice(0, 8), rec = () => page.evaluate(() => { const o = {}; for (const k of Object.keys(localStorage)) { try { o[k] = JSON.parse(localStorage.getItem(k)); } catch (x) {} } return o; });
+  const pick = (o, re) => Object.entries(o).filter(([k]) => re.test(k)).map(([, v]) => v);
+  const o1 = await rec(); expect(pick(o1, /mistake/).some(v => Array.isArray(v) && wrong.every(id => v.includes(id)) && v.length === 8), '間違い問題は8問だけ').toBe(true);
+  expect(pick(o1, /progress/).some(v => v && e.ids.slice(0, 90).every(id => JSON.stringify(v).includes('"' + id + '"'))), '答えた90問の記録').toBe(true); expect(JSON.stringify(pick(o1, /mistake|progress/))).not.toContain('HZ-');
+  const hs = o => pick(o, /history/).flat().filter(x => x && x.mode === 'hmock'); expect(hs(o1).length).toBe(1); expect(hs(o1)[0]).toMatchObject({ hn: 'mock', count: 95, correctCount: 86, completed: true });
+  expect(pick(o1, /michito_mock/)).toEqual(JSON.parse(before).filter(([k]) => /michito_mock/.test(k)).map(([, v]) => JSON.parse(v)));
+  await home(page); await expect(page.locator('[data-action="open-mistakes"] .menu-badge')).toHaveText('8');
+  const hist = page.locator('.tabbar').getByText('履歴', { exact: true }); await hist.tap(); await expect(page.locator('.history-item')).toHaveCount(1); await expect(page.locator('.history-item')).toContainText('本免模試'); await expect(page.locator('.history-item')).toContainText('86/95');
+  await home(page); await page.getByTestId('stage-karimen').tap(); await hist.tap(); await expect(page.locator('.history-item')).toHaveCount(0); await home(page); await page.getByTestId('stage-honmen').tap();
   // 文章を9問まちがえる → 89点（あと1点）。時間切れでも、その時点の答えで採点する
   const now = Date.now(), late = { ...done, answers: done.answers.map((a, i) => i === 8 ? 1 - a : a), startedAt: now - 3000001, deadline: now - 1, resumeOnLoad: true };
   await page.evaluate(v => localStorage.setItem('michito_honmen_mock_session', JSON.stringify(v)), late); await page.reload();
@@ -579,12 +589,13 @@ test('24 本免の模試：途中保存・採点・時間切れ・復習が正�
   const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
   const contrast = async sel => { const [f, b] = await page.locator(sel).first().evaluate(el => { let p = el; while (/rgba\(.*, 0\)|transparent/.test(getComputedStyle(p).backgroundColor)) p = p.parentElement; return [getComputedStyle(el).color, getComputedStyle(p).backgroundColor]; }); const x = lum(f), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
   await page.evaluate(v => { const s = JSON.parse(localStorage.getItem('michito_settings') || '{}'); localStorage.setItem('michito_settings', JSON.stringify({ ...s, theme: 'yoru' })); localStorage.setItem('michito_honmen_mock_session', JSON.stringify(v)); }, { ...done, startedAt: Date.now(), deadline: 0 }); await page.reload();
+  const kept = await kari();
   await openHm(); await tap('hm-start', '[data-n="2"]'); await page.locator('.mock-grid').evaluate(x => { x.closest('details').open = true; }); await tap('hm-jump', '[data-index="92"]');
   for (const sel of ['.hm .hz-st', '.hm .hz-q', '.hm .hz-pick']) expect(await contrast(sel), sel).toBeGreaterThan(4.5);
   await tap('hm-finish'); await tap('hm-open', '[data-index="92"]'); for (const sel of ['.hm-score strong', '.hm-row-head .is-ng', '.hm-review-body .text-link', '.hm-review-body .hz-t']) expect(await contrast(sel), sel).toBeGreaterThan(4.5);
   // 前回の結果をもう一度開ける・何も答えずに終わると0点
   await openHm(); await tap('hm-result', '[data-n="1"]'); await expect(page.locator('.hm-score')).toContainText('89点'); await tap('hm-setup');
-  await tap('hm-start', '[data-n="2"]'); await tap('hm-finish'); await expect(page.locator('.hm-score')).toHaveText('0点 / 100点'); expect(await kari()).toBe(before);
+  await tap('hm-start', '[data-n="2"]'); await tap('hm-finish'); await expect(page.locator('.hm-score')).toHaveText('0点 / 100点'); expect(await kari()).toBe(kept);   // 1問も答えずに終えた模試は、記録に残さない
 });
 
 // 12/28 あなたの指摘：確認は模試の形でなく、仮免と同じく1問ずつ。解説の下に OK と指摘の欄があり、途中でやめても続きから
@@ -599,16 +610,17 @@ test('25 本免の確認：第2回の95問を1問ずつ解き、OK と指摘が�
   await expect(page.locator('.dev-review [data-action="hm-setup"]')).toHaveCount(0);   // 模試の形は確認に使わない
   const keys = await page.locator('.dev-review-list [data-rv-ok]').evaluateAll(x => x.map(e => e.dataset.rvOk));
   // 12/29 1.9.13：直した12問は一番上の「今回の直し」へ移り、下の組からは外れる（印は @13 で付け直し）
-  const fix = keys.filter(k => k.endsWith('@15') && k.startsWith('hq-')).map(k => k.slice(3, -3)); expect(fix.length).toBe(22); expect(keys.slice(0, 22)).toEqual(fix.map(x => 'hq-' + x + '@15')); const done = ['HP-24', 'HD67-22', 'HP-04', 'HP-03', 'HP-14', 'HD4-02']; expect(keys.filter(k => done.some(d => k.includes(d)))).toEqual([]);
-  // 12/29 1.9.14：あなたの OK で53問（仮免と同じ31・12/18 から変わっていない本免22）を一覧から外す。指摘を書いた問題は外さない
-  const skip = fs.readFileSync('app.js', 'utf8').match(/var rvSkip = "([^"]+)"/)[1].split(' '); expect(new Set(skip).size).toBe(53); expect(skip.filter(x => fix.includes(x))).toEqual([]);
+  const fix = keys.filter(k => /^hq-.+@1[56]$/.test(k)).map(k => k.slice(3, -3)); expect(fix.length).toBe(38); expect(keys.slice(0, 38)).toEqual(fix.map((x, i) => 'hq-' + x + (i < 22 ? '@15' : '@16')));   // 1.9.15 の22問の印は引き継ぎ、1.9.16 の16問はその下に足す
+  const done = ['HP-24', 'HD67-22', 'HP-04', 'HP-03', 'HP-14', 'HD4-02']; expect(keys.filter(k => done.some(d => k.includes(d)))).toEqual([]);
+  // 12/29 1.9.14：あなたの OK で53問を一覧から外す。1.9.16 でアニメを付けた12問は戻し、41問（仮免と同じ31・変わっていない本免10）。指摘を書いた問題は外さない
+  const skip = fs.readFileSync('app.js', 'utf8').match(/var rvSkip = "([^"]+)"/)[1].split(' '); expect(new Set(skip).size).toBe(41); expect(skip.filter(x => fix.includes(x))).toEqual([]);
   expect(skip.filter(x => x.startsWith('D-')).length).toBe(31); expect(keys.filter(k => skip.includes(k.slice(3)))).toEqual([]);
   await page.evaluate(x => { const k = 'michito_dev_review_honmen-1by1a'; localStorage.setItem(k, JSON.stringify({ ['hq-' + x]: { note: '前に書いた指摘' } })); }, skip[0]); await page.reload(); await settings(page);
   await expect(page.locator(`.dev-review-list [data-rv-ok="hq-${skip[0]}"]`)).toHaveCount(1); await expect(page.locator(`.dev-review-list [data-rv-ok="hq-${skip[1]}"]`)).toHaveCount(0);
   await page.evaluate(() => localStorage.removeItem('michito_dev_review_honmen-1by1a')); await page.reload(); await settings(page);
   m.text = [...m.text].filter(x => !fix.includes(x) && !skip.includes(x) && !done.includes(x)); const nT = m.text.length;
-  expect(keys.slice(22, 22 + nT + 5)).toEqual(m.text.map(x => 'hq-' + x).concat([...m.hazard].map(x => 'hz-' + x)));
-  expect(keys.filter(k => /^h[qz]-/.test(k)).length).toBe(131);
+  expect(keys.slice(38, 38 + nT + 5)).toEqual(m.text.map(x => 'hq-' + x).concat([...m.hazard].map(x => 'hz-' + x)));
+  expect(keys.filter(k => /^h[qz]-/.test(k)).length).toBe(143);
   await page.locator('[data-action="dev-real-flow"][data-set="2t"]').tap();
   await expect(page.locator('.dev-real-progress:visible')).toContainText(`全${nT}問のうち 1問目`);
   expect(await id()).toBe(m.text[0]); await toExplain(); await page.locator('[data-rv-ok]:visible').tap(); await next();
