@@ -9,7 +9,7 @@ const load = (f, name) => new Function(fs.readFileSync(path.join(ROOT, f), 'utf8
 const src = fs.readFileSync(path.join(ROOT, 'questions', 'questions.js'), 'utf8');
 const qs = eval(src.slice(src.indexOf('['), src.lastIndexOf(']') + 1));
 const FURIGANA = load('questions/furigana.js', 'FURIGANA'), SCENES = load('questions/anime.js', 'ANIME_SCENES');
-const yomi = s => s.replace(/km\/h/g, 'キロ').replace(/(\d+(?:\.\d+)?)m/g, '$1メートル').replace(/○/g, 'マル').replace(/×/g, 'バツ');
+const yomi = s => s.replace(/km\/h/g, 'キロ').replace(/(\d+(?:\.\d+)?)m/g, '$1メートル').replace(/はみだ([すせさしそ])/g, (m, c) => 'ハミダ' + String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/○/g, 'マル').replace(/×/g, 'バツ');
 const kana = (q, field) => { const r = FURIGANA[q.id] && FURIGANA[q.id][field]; const s = r && r.replace(/《[^》]*》/g, '') === q[field] ? r.replace(/([一-鿿々〆ヶ]+)《([^》]*)》/g, '$2') : q[field]; return yomi(s); };
 // 1文目が原則の説明で、1文だけだと答えと逆に聞こえる問題は「ただし」の2文目まで読む（11/23。ショートの build-shorts-voice.cjs と同じ一覧）
 const TWO = ["D-C098", "D-C115", "D-C023", "D-C099"];   // 11/25 D-C023・12/1 D-C099 を追加（1文目だけでは答えが伝わらない）
