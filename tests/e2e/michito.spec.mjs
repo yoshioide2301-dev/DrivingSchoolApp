@@ -484,3 +484,22 @@ test('21 評価のボタン：5問の終わり（正答率で選ばない・2日
   await buttonsReadable(page); await page.screenshot({ path: 'test-results/review-pass.png' });
   await page.locator('[data-action="exam-pass-close"]').tap(); await expect(page.locator('.home-hero')).toBeVisible();
 });
+
+// 12/31 あなたの指摘：「よる」で、標識一覧の選んでいないボタンが白地に白い文字で読めなかった（決めていない色の名前を使い、白に落ちていた）
+test('配色：決めていない色の名前を使っていない・標識一覧と覚え方のボタンの字がどの配色でも読める', async ({ page }) => {
+  const css = fs.readFileSync('style.css', 'utf8') + fs.readFileSync('app.js', 'utf8');
+  for (const n of ['--card', '--line', '--accent-soft']) expect(new RegExp('var\\(' + n + '\\s*[,)]').test(css), n + ' は決めていない色の名前').toBe(false);
+  const ratio = sel => page.locator(sel).evaluateAll(els => Math.min(...els.map(e => { const p = c => c.match(/[\d.]+/g).map(Number), L = c => { const f = x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); }; let n = e, b; do { b = p(getComputedStyle(n).backgroundColor); n = n.parentElement; } while (b[3] === 0 && n); const x = L(p(getComputedStyle(e).color)), y = L(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); })));
+  await page.goto('/');
+  for (const theme of ['sora', 'yawaraka', 'yoru']) {
+    await page.evaluate(t => { localStorage.setItem('michito_guide_seen', 'true'); localStorage.setItem('michito_settings', JSON.stringify({ theme: t, fontSize: 'standard', furigana: 'on' })); }, theme);
+    await page.reload();
+    await page.locator('[data-action="open-signs"]').first().click();
+    expect(await ratio('.sign-tab:not(.is-active)'), theme + ' 選んでいないボタン').toBeGreaterThan(4.5);
+    await page.locator('[data-action="open-tips"]').first().click();
+    await page.locator('[data-action="tips-start"]').click();
+    expect(await ratio('.tips-one'), theme + ' 覚え方の一言').toBeGreaterThan(4.5);
+    for (let i = 0; i < 6 && !(await page.locator('.tips-ox-btn').count()); i++) await page.locator('[data-action^="tips-"]').first().click();
+    expect(await ratio('.tips-ox-btn'), theme + ' ○×ボタン').toBeGreaterThan(4.5);
+  }
+});
