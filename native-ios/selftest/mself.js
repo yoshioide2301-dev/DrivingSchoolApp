@@ -69,10 +69,13 @@
       act('exam-result'); await sleep(700); act('exam-pass'); await sleep(700);
       result('「合格した」→ お祝いの画面', document.body.innerText.indexOf('合格おめでとうございます') >= 0, '');
       act('exam-pass-close'); await sleep(700);
+      // 12/30：本免が入った版では、合格するとホームは本免（札は本免の試験日）。仮免に戻して合格の札を見る
+      var sk = document.querySelector('[data-action="stage"][data-stage="karimen"]');
+      if (sk) { var th = (document.querySelector('.home-hero .exam-chip') || {}).textContent || ''; result('仮免に合格 → 本免のホームに試験日の札', th.indexOf('試験日') >= 0, th.trim()); await shot('01e2_本免のホーム_試験日'); sk.click(); await sleep(700); }
       var tp = (document.querySelector('.home-hero .exam-chip') || {}).textContent || '';
       result('「閉じる」→ ホームに「合格」', tp.indexOf('合格') >= 0, tp.trim());
       await shot('01e_ホーム_合格');
-      localStorage.removeItem('michito_exam'); act('open-settings'); await sleep(500); act('go-home'); await sleep(600);
+      localStorage.removeItem('michito_exam'); localStorage.removeItem('michito_stage'); act('open-settings'); await sleep(500); act('go-home'); await sleep(600);
     }
     // 2. 5問を解く → 通知の問いかけが出る
     var done = await five();
