@@ -403,6 +403,13 @@ test('28 ホームの絵と高さ：全部の枠に新しい風景が出て、�
         paint: document.querySelectorAll('.today-card svg.scene--paint').length, hero: document.querySelectorAll('.home-hero svg.scene--paint').length,
         kinds: new Set(cards.map(c => c.querySelector('svg.scene').dataset.scene)).size, wide: document.documentElement.scrollWidth - innerWidth };
     });
+    // 12/30：風景は画像（home/）を貼る。その場で描くと Android 13〜16 の端末が止まった。画像が本当に読めることも確かめる
+    const pics = await page.evaluate(() => Promise.all([...document.querySelectorAll('svg.scene--paint')].map(async s => {
+      const h = s.querySelector('image')?.getAttribute('href'), i = new Image(); i.src = h || 'x';
+      try { await i.decode(); } catch (e) { return h + ' が読めない'; }
+      return i.naturalWidth + 'x' + i.naturalHeight + (s.querySelector('path,filter') ? ' その場で描いている' : '');
+    })));
+    expect(new Set(pics)).toEqual(new Set(['1200x660']));
     expect(m.paint).toBe(m.n); expect(m.hero).toBe(1); expect(m.kinds).toBe(m.n); expect(m.wide).toBeLessThanOrEqual(0);
     expect(m.menu).toBeGreaterThanOrEqual(m.tab); expect(m.last).toBeLessThanOrEqual(m.tab);
   }

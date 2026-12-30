@@ -4,6 +4,7 @@ const files=['app.js','support.js','style.css','manifest.json','privacy.html','q
 mkdirSync('www/questions',{recursive:true});mkdirSync('www/signs/img',{recursive:true});mkdirSync('www/signs/color',{recursive:true});
 for(const f of readdirSync('../signs/img'))copyFileSync('../signs/img/'+f,'www/signs/img/'+f);
 for(const f of readdirSync('../signs/color'))copyFileSync('../signs/color/'+f,'www/signs/color/'+f);
+mkdirSync('www/home',{recursive:true});for(const f of readdirSync('../home'))copyFileSync('../home/'+f,'www/home/'+f);  // ホームの風景
 mkdirSync('www/guide',{recursive:true});for(const f of readdirSync('../guide'))copyFileSync('../guide/'+f,'www/guide/'+f);
 mkdirSync('www/audio/anime',{recursive:true});for(const f of readdirSync('../audio/anime'))if(f.endsWith('.m4a'))copyFileSync('../audio/anime/'+f,'www/audio/anime/'+f);  // 1.2.5 🔊 の声
 mkdirSync('www/images/hazard',{recursive:true});for(const f of readdirSync('../images/hazard'))copyFileSync('../images/hazard/'+f,'www/images/hazard/'+f);  // 12/25 本免の危険予測の絵
