@@ -23,6 +23,8 @@ jobs:
           npx playwright install --with-deps webkit
       - name: 学習の通知の部品（本番・開発版で予約まで届くか。12/2 の不具合の再発防止）
         run: node tests/node/notify-bootstrap.test.mjs
+      - name: 抜けの点検（仮免にあって本免に無い物・iPhone にあって Android に無い物。12/30 再発防止、台帳 tests/parity/ledger.json）
+        run: node tools/parity-check.cjs
       - name: 自動テスト
         id: tests
         continue-on-error: true

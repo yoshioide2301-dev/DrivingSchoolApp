@@ -1,0 +1,30 @@
+{
+  "about": "仮免と本免、iPhone と Android の「違ってよい所」の台帳（12/30 あなたの依頼）。ここに無い違いが見つかると tools/parity-check.cjs が不合格にする。足すときは、理由と決めた日を必ず書く。見本を見せるときも、仮免にあって無い物をこの台帳と照らして書く",
+  "sameAs": {
+    "mock-open": "hm-setup", "mock-start": "hm-start", "mock-answer": "hm-answer", "mock-jump": "hm-jump", "mock-finish": "hm-finish", "mock-resume": "hm-resume",
+    "start-chapter": "start-hn", "exam-card-karimen": "exam-card-honmen"
+  },
+  "karimenOnly": {
+    "start-anime": "本免は同じボタン（アニメ動画で学ぶ）が start-hn の anime で動く（12/28）",
+    "mock-result": "前回の模試結果への近道。本免は「本免模試」の画面の中に回ごとの「前回の結果」がある。ホームは5枚で縦に余裕が無いため置かない（12/30 Claude の判断、あなたに報告）"
+  },
+  "honmenOnly": {
+    "hz-practice": "危険予測は本免だけの出題（12/28 あなたの決定）",
+    "hm-filter": "95問と多いので、まちがえた問題だけに絞る（12/27）", "hm-open": "95問を1問ずつ開く（12/27）", "hm-result": "回ごとの前回の結果（12/27）", "hm-pick": "危険予測の3つの質問",
+    "start-hn": "ホームの「ひっかけ問題」と「アニメ動画で学ぶ」（12/28 あなたの決定）", "hm-setup": "履歴の「模試に挑戦」。本免は採点の後も出す（12/27）",
+    "hn-progress": "範囲ごとの理解度の点検用の印", "hm-history": "回ごとの最新の点数"
+  },
+  "logOnly": { "anime_view": "仮免の模試の復習は全問の解説が並ぶので、開くとすぐアニメが見えて記録される。本免は1問ずつ開いたときに記録される" },
+  "mustHave": {
+    "ホーム": ["今日の5問", "あなたの現在地", "模試", "試験日"],
+    "模試の後の履歴": ["模試の歩み", "範囲ごとの理解度"]
+  },
+  "osWords": [["App Store", "Google Play"], ["この iPhone", "この端末"], ["iPhone の「設定」→「通知」→「ミチト」で許可", "端末の「設定」で、ミチトの通知を許可"]],
+  "osBranches": { "count": 10, "why": "app.js で IS_ANDROID を使う所の数。増減したら、両方で確かめてから数を直す" },
+  "iosOnlyParts": { "@capacitor/ios": "iPhone の土台" },
+  "androidOnlyParts": {
+    "@capacitor/android": "Android の土台", "@capacitor/app": "端末の「戻る」操作（iPhone には無い操作）",
+    "@capacitor/share": "共有の画面。iPhone は標準の仕組みで同じ画面が出る（12/27）", "@capawesome/capacitor-app-update": "開発版だけの更新の帯（12/27 あなたの依頼）"
+  },
+  "osKnownGaps": { "新しい版のお知らせ": "iPhone だけ（ホームに「新しい版があります」）。Android の本番には無い。A10（12/22）で止めたまま、代わりを決めていない" }
+}
