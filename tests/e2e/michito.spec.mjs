@@ -387,6 +387,24 @@ test('19 試験の日：続けて学んだ日が出ていても挨拶の枠の�
   await page.screenshot({ path: 'test-results/exam-home-streak-result.png' });
 });
 
+test('28 ホームの絵と高さ：全部の枠に新しい風景が出て、最初の画面に「間違い問題」が見えず、送ると押せる（12/30）', async ({ page }) => {
+  for (const [w, h] of [[393, 852], [440, 880], [375, 667], [412, 915]]) for (const theme of ['sora', 'yoru']) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/');
+    await page.evaluate(t => localStorage.setItem('michito_settings', JSON.stringify({ theme: t, fontSize: 'standard', furigana: 'on' })), theme);
+    await page.reload(); await page.waitForSelector('.home-hero'); await page.waitForTimeout(600);
+    const m = await page.evaluate(() => {
+      const tab = document.querySelector('.tabbar').getBoundingClientRect().top, cards = [...document.querySelectorAll('.today-card')];
+      return { tab, menu: document.querySelector('.menu-item').getBoundingClientRect().top, last: cards.at(-1).getBoundingClientRect().bottom, n: cards.length,
+        paint: document.querySelectorAll('.today-card svg.scene--paint').length, hero: document.querySelectorAll('.home-hero svg.scene--paint').length,
+        kinds: new Set(cards.map(c => c.querySelector('svg.scene').dataset.scene)).size, wide: document.documentElement.scrollWidth - innerWidth };
+    });
+    expect(m.paint).toBe(m.n); expect(m.hero).toBe(1); expect(m.kinds).toBe(m.n); expect(m.wide).toBeLessThanOrEqual(0);
+    expect(m.menu).toBeGreaterThanOrEqual(m.tab); expect(m.last).toBeLessThanOrEqual(m.tab);
+  }
+  await page.locator('[data-action="open-mistakes"]').first().click();
+  await expect(page.locator('.home-hero')).toHaveCount(0);
+});
 test('20 初めて開いた人：使い方を先に出さずアニメ動画の1問目→途中で閉じても続き→5問の後に「ミチトの使い方を見る」→2回目からはホーム（1.2.14）', async ({ page }) => {
   const step = async () => {
     for (const sel of ['.choice-btn:not([disabled])', '[data-action="next-question"]', '[data-action="skip-reflection"]', '[data-action="select-mood"]', '[data-action="next-after-reflection"]']) {
