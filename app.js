@@ -1661,7 +1661,7 @@
     var html = '<div class="screen screen--signs">' + topBackHtml("go-home") +
       '<h1 class="screen-title">標識一覧</h1>' +
       '<p class="screen-lead">本標識は4種類（案内・警戒・規制・指示）。<br>その下に付く補助標識もあります。</p>' +
-      (TIPS().pairs.length ? '<button class="btn-pill btn-pill--wide tips-entry" data-action="open-tips">標識の覚え方<span style="display:inline-block">（まちがえ兄弟）</span> <span aria-hidden="true">→</span></button>' : '') +
+      (TIPS().pairs.length ? '<button class="btn-pill btn-pill--wide tips-entry" data-action="open-tips"><span>標識の覚え方<span style="display:inline-block">（まちがえ兄弟）</span></span> <span aria-hidden="true">→</span></button>' : '') +
       '<div class="sign-tabs" role="tablist">';
     SIGN_CATS.forEach(function (c) {
       html += '<button class="sign-tab' + (c === cat ? " is-active" : "") + '" role="tab" aria-selected="' + (c === cat) + '" data-action="sign-cat" data-cat="' + c + '">' + c.replace("標識", "") + '</button>';
