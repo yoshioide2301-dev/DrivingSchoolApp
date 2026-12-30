@@ -654,7 +654,8 @@ test('25 本免の確認：第2回の95問を1問ずつ解き、OK と指摘が�
   const next = () => page.locator('[data-action="next-question"]:visible').first().tap();
   await dev(page);
   await expect(page.locator('.dev-review [data-action="hm-setup"]')).toHaveCount(0);   // 模試の形は確認に使わない
-  const keys = await page.locator('.dev-review-list [data-rv-ok]').evaluateAll(x => x.map(e => e.dataset.rvOk));
+  const keysAll = await page.locator('.dev-review-list [data-rv-ok]').evaluateAll(x => x.map(e => e.dataset.rvOk)), keys = keysAll.filter(k => !k.startsWith('ka-'));
+  expect(keysAll.slice(54, 66)).toEqual('D-N017 D-N020 D-M007 D-M214 D-M211 D-M079 D-C196 D-M314 D-C003 D-C108 D-C016 D-C159'.split(' ').map(x => 'ka-' + x + '@16')); await expect(page.locator('[data-action="dev-real-flow"][data-set="ka"]')).toContainText('12問');   // 12/31 仮免の図からアニメへの12問
   // 12/29 1.9.13：直した12問は一番上の「今回の直し」へ移り、下の組からは外れる（印は @13 で付け直し）
   const fix = keys.filter(k => /^hq-.+@1[56]$/.test(k)).map(k => k.slice(3, -3)); expect(fix.length).toBe(54); expect(keys.slice(0, 54)).toEqual(fix.map(x => 'hq-' + x + '@16'));   // 1.9.15 の確認で OK の16問は外し、第2回の指摘14問・前の指摘と声・新しいアニメ（重なりを除き40問）。12/30 第1回の指摘と、曲がる動きを直した14問を足して54問
   const done = ['HP-24', 'HD67-22', 'HP-03', 'HP-14', 'HD4-02', 'HD4-05', 'HD4-06', 'HD4-11', 'HD5-13', 'HD5-14', 'HD5-26', 'HD67-16', 'HD67-25', 'HD8-04', 'HD8-12', 'HD8-18', 'HP-19', 'HD67-28', 'HP-26', 'HD67-15', 'HD67-19']; expect(keys.filter(k => done.some(d => k.includes(d)))).toEqual([]);
