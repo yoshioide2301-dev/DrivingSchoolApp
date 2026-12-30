@@ -2081,6 +2081,7 @@
   var lastAnimeView = "";
   function stopAnimeVoice() { var a = state.animeAudio; if (a) { try { a.pause(); a.dispatchEvent(new Event("ended")); } catch (e) {} } state.animeAudio = null; }
   document.addEventListener("visibilitychange", function () { if (document.hidden) stopAnimeVoice(); });   // アプリを離れたときも止める
+  window.addEventListener("michito:leave", stopAnimeVoice);   // Android 本体からの合図
   function mountAnimes() {
     animeRuns.forEach(function (r) { r.stop = true; }); animeRuns = [];
     if (state.animeAudio && !appEl.querySelector('[data-anime="' + state.animeAudioId + '"]')) stopAnimeVoice();   // 12/31 画面を離れたら（次の問題へ進んでも）声を止める
