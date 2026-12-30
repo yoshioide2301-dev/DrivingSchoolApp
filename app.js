@@ -1997,6 +1997,7 @@
     voiceDraw();
   }
   document.addEventListener("visibilitychange", function () { if (document.hidden && state.animeAudio) stopVoice(); });
+  window.addEventListener("michito:leave", function () { if (state.animeAudio) stopVoice(); });   // Android 本体から
   // 声が出ている間・予告の間は、ボタン以外のどこを押しても止まる
   document.addEventListener("click", function (e) { var id = state.animeAudioId; if (!state.animeAudio || !voiceNew(id) || (e.target.closest && e.target.closest("button,a,input,textarea"))) return; stopVoice(); }, true);
   // アプリを開いてから最初の1回だけ、2秒前にボタンの中で予告する（その間は音を消して待つ）

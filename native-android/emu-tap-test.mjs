@@ -218,8 +218,9 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
         await tap('.vx-btn'); if (!(await until(async () => (await playing()) === 1, 8000))) return 'もう一度押しても声が始まらない';
         await tap('[data-action="next-question"]'); await sleep(500); if (await playing()) return '次へ進んでも声が止まらない';
       } else {
-        await device.shell('input keyevent 3'); await sleep(2500); if (await playing()) return 'アプリを離れても声が止まらない';
+        await device.shell('input keyevent 3'); await sleep(2500); const still = await playing(), seen = await page.evaluate(() => document.visibilityState);
         await device.shell(`monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`); await sleep(2500);
+        if (still) return 'アプリを離れても声が止まらない（画面の合図は ' + seen + '）';
         if (!(await visible('.vx-btn'))) return '戻ったときに同じ画面が出ない';
         if (await playing()) return '戻ったときに声が勝手に出た';
       }

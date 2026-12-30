@@ -24,6 +24,9 @@ if(Capacitor.getPlatform()==='android'){
     const look=()=>AppUpdate.getAppUpdateInfo().then(i=>{window.michitoUpdateInfo=i;if((i.updateAvailability===2||i.updateAvailability===3)&&i.immediateUpdateAllowed!==false)bar(i.availableVersionCode);}).catch(e=>{window.michitoUpdateInfo={error:String(e&&e.message||e)};});
     look();App.addListener('resume',look);
   }
+  // 12/31 アプリを離れたら（ホームへ戻る・別のアプリ・電話）、解説の声を止める。画面側の合図（visibilitychange）だけでは止まらなかった（版44 の自動点検）
+  const leave=()=>window.dispatchEvent(new Event('michito:leave'));
+  App.addListener('pause',leave);App.addListener('appStateChange',s=>{if(!s.isActive)leave();});
   // A7：端末の戻る操作（ジェスチャー・3ボタン・予測型の戻る）。ホームではアプリを閉じる。それ以外は画面の「戻る」と同じ
   App.addListener('backButton',()=>{
     let handled=false;
