@@ -245,6 +245,17 @@ test('アニメ動画：データにある問題は全部画面に出て、外�
   expect(await page.locator('.dev-card').count()).toBe(removed.length);
   expect(await page.locator('[data-anime]').count()).toBe(0);
 });
+test('アニメの声は、次の問題へ進むと止まる・アプリを離れても止まる（初めて開いた人の1問目で、12/31）', async ({ page }) => {
+  await page.evaluate(() => { window.__au = []; window.Audio = class extends EventTarget { constructor(u) { super(); this.src = u; this.paused = true; window.__au.push(this); } play() { this.paused = false; return Promise.resolve(); } pause() { this.paused = true; } }; });
+  const seen = async sel => { const el = page.locator(sel + ':visible').first(); if (await el.count()) { await el.click(); return true; } return false; };
+  const toAnime = async () => { for (let i = 0; i < 12 && !(await page.locator('[data-action="anime-voice"]:visible').count()); i++) { for (const s of ['.choice-btn:not([disabled])', '[data-action="show-explanation"]', '[data-action="skip-reflection"]', '[data-action="select-mood"]', '[data-action="next-after-reflection"]', '[data-action="next-question"]']) if (await seen(s)) break; } };
+  const playing = () => page.evaluate(() => window.__au.filter(a => !a.paused).length);
+  await toAnime(); await page.locator('[data-action="anime-voice"]:visible').first().click(); expect(await playing()).toBe(1);
+  for (let i = 0; i < 8 && !(await page.locator('.choice-btn:not([disabled]):visible').count()); i++) { for (const s of ['[data-action="next-question"]', '[data-action="skip-reflection"]', '[data-action="select-mood"]', '[data-action="next-after-reflection"]']) if (await seen(s)) break; }
+  await expect(page.locator('.choice-btn:not([disabled]):visible').first()).toBeVisible(); expect(await playing()).toBe(0);
+  await toAnime(); await page.locator('[data-action="anime-voice"]:visible').first().click(); expect(await playing()).toBe(1);
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }); expect(await playing()).toBe(0);
+});
 test('16 通知の時刻は3つまで選べる：2つ選ぶと1日2件ずつ、4つ目は選べず案内が出る（12/2 1.2.11）', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-11T10:00:00') }); await page.reload();
   await settings(page); await page.locator('[data-action="reminder-time"][data-time="20:00"]').click(); await act(page, 'toggle-reminder');

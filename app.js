@@ -1964,8 +1964,11 @@
 
   var animeRuns = [];
   var lastAnimeView = "";
+  function stopAnimeVoice() { var a = state.animeAudio; state.animeAudio = null; if (a) { try { a.pause(); a.dispatchEvent(new Event("ended")); } catch (e) {} } }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) stopAnimeVoice(); });   // アプリを離れたときも止める
   function mountAnimes() {
     animeRuns.forEach(function (r) { r.stop = true; }); animeRuns = [];
+    if (state.animeAudio && !appEl.querySelector('[data-anime="' + state.animeAudioId + '"]')) stopAnimeVoice();   // 12/31 画面を離れたら（次の問題へ進んでも）声を止める
     [].slice.call(appEl.querySelectorAll("[data-anime]")).forEach(function (fig) {
       var sc = animeScene(fig.getAttribute("data-anime")), host = fig.querySelector(".anime-host"); if (!sc || !host) return;
       if (lastAnimeView !== sc.id) { lastAnimeView = sc.id; track("anime_view", { id: sc.id }); }  // 1.2.5 どのアニメ動画が見られているか（同じ問題の描き直しは数えない）
@@ -3201,7 +3204,7 @@
     // 1.2.5：🔊 を押したときだけ声（解説の最初の1文、VOICEVOX:春日部つむぎ）。勝手には鳴らさない（11/22 あなたの決定 A）
     if (action === 'anime-voice') {
       var vid = target.getAttribute("data-anime-id") || "";
-      try { if (state.animeAudio) state.animeAudio.pause(); state.animeAudio = new Audio("audio/anime/" + vid + ".m4a"); state.animeAudio.play().catch(function () {}); } catch (e) {}
+      try { if (state.animeAudio) state.animeAudio.pause(); state.animeAudio = new Audio("audio/anime/" + vid + ".m4a"); state.animeAudioId = vid; state.animeAudio.play().catch(function () {}); } catch (e) {}
       mountAnimes(); track("anime_voice", { id: vid }); return;
     }
     if(action.indexOf("mock-")===0){mockAction(action,target);return;}
