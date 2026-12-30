@@ -364,6 +364,10 @@ test('18 試験の結果：合格はお祝い（評価の窓は出さない・12
   await page.locator('[data-action="exam-pass-close"]').tap();
   await page.waitForTimeout(1800);
   expect(await page.evaluate(() => window.calls.review)).toBe(0);
+  // 12/30 本免の試験の日を入れた：仮免に合格するとホームは本免になり、札は本免の試験日。仮免に戻すと合格の札が残っている
+  await expect(page.locator('.home-hero [data-testid="exam-card-honmen"]')).toContainText('試験日');
+  await heroUnchanged(page);
+  await page.locator('[data-testid="stage-karimen"]').tap();
   await expect(card).toContainText('合格');
   await heroUnchanged(page);
   await page.screenshot({ path: 'test-results/exam-home-pass.png' });
