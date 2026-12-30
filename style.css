@@ -53,7 +53,7 @@
   --today-3: #F7FCFF;
   --press: #F2FAFB;
   --chevron: #2F6FB5;
-  --tabbar-bg: rgba(255, 255, 255, 0.96);
+  --tabbar-bg: rgba(255, 255, 255, 1);
   --tab-text: #5F758A;
   --track: #E1E9EF;
   --ring-track: #E3EBF1;
@@ -134,7 +134,7 @@
   --today-3: #FFFAF2;
   --press: #F6EEE2;
   --chevron: #8A6645;
-  --tabbar-bg: rgba(255, 252, 247, 0.96);
+  --tabbar-bg: rgba(255, 252, 247, 1);
   --tab-text: #6B5A4A;
   --track: #EADFCF;
   --ring-track: #EFE5D6;
@@ -188,7 +188,7 @@
   --today-3: #14243B;
   --press: #1E3150;
   --chevron: #8DBBEA;
-  --tabbar-bg: rgba(17, 28, 46, 0.96);
+  --tabbar-bg: rgba(17, 28, 46, 1);
   --tab-text: #A9B8C8;
   --track: #2A3B53;
   --ring-track: #2A3B53;
@@ -2694,8 +2694,6 @@ a.btn-pill { text-decoration: none; }
 /* 1.2.18（12/22 あなたの指摘）：カードの下のリンク（続きから再開・前回の模試結果）は今の場所のまま、上下の空きだけ詰める。押せる高さ44は保ち、下の余白に重ねる。最初の画面で「前回の模試結果」がタブに隠れないように */
 .today-card .card-link{margin:0 0 -12px}
 .today-card .btn-pill{margin-top:8px}
-/* 1.2.18：模試のカードの旗の絵は拡大しない（カードが伸びても旗の位置と大きさは元のまま。上は空の色） */
-.today-card-scene .scene--goal{position:absolute;right:-92px;bottom:0;width:410px;height:100%;overflow:visible}
 
 /* 12/26 Android・iPhone 共通：ホームの3枚のカードが収まらないときだけ、上から順に詰める（app.js の fitHome）。fit-2 は fit-1 に重ねて付く */
 .fit-1 .home-header{margin-bottom:0}
@@ -2761,5 +2759,15 @@ a.btn-pill { text-decoration: none; }
 .head-3 .stage-sw b,.head-3 .stage-sw small{line-height:1}
 .head-3 .stage-sw small{margin-top:1px}
 
-/* 12/30 本免のホーム：夜は風景ごと暗くするので、道路の印だけ少し明るくして見やすく */
-[data-theme="yoru"] .scene-mark{filter:brightness(1.35)}
+
+/* 12/30 あなたの OK：ホームの風景を絵画のように（app.js の paintSvg）。夜は夜の色で描くので、全体を暗くする指定は掛けない */
+[data-theme="yoru"] .scene--paint{filter:none}
+.today-card-scene{width:62%;-webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.18) 22%,rgba(0,0,0,.72) 48%,#000 68%);mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.18) 22%,rgba(0,0,0,.72) 48%,#000 68%)}
+/* 枠が高くなっても、印と道の大きさは変えず下にそろえる（上は空が続く） */
+.today-card-scene .scene--paint{position:absolute;left:0;bottom:0;width:100%;height:min(100%,124px);overflow:visible}
+.today-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+[data-theme="yoru"] .today-card::after{box-shadow:inset 0 1px 0 rgba(200,225,245,.1)}
+.today-card-body{z-index:1}
+/* 余った高さを各枠に均等に配る（app.js の fitHome が --grow を入れる） */
+.today-card-body{border-top:calc(var(--grow,0px)*.38) solid transparent;border-bottom:calc(var(--grow,0px)*.38) solid transparent}
+.today-card-title{border-bottom:calc(var(--grow,0px)*.24) solid transparent}
