@@ -193,6 +193,39 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     await shot('result-2');
     return (await visible('.screen--result')) ? true : '結果の画面まで進めない';
   });
+  // 12/31：「声つきで見る」の試し（開発版だけ）。本番の流れで2問とも、押す→予告→声→画面を押して止まる、次へ進むと止まる、アプリを離れると止まる
+  if (!OFF && /\.dev$/.test(PKG)) await check('9d 「声つきで見る」：2問とも声が始まり、画面を押す・次へ進む・アプリを離れると止まる', async () => {
+    await page.evaluate(() => { const P = Audio.prototype.play; window.__au = []; Audio.prototype.play = function () { window.__au.push(this); return P.call(this); }; });
+    const playing = () => page.evaluate(() => window.__au.filter(a => !a.paused && !a.ended && !a.muted).length);
+    const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await sleep(300); } return false; };
+    if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
+    await tap('[data-action="open-settings"]');
+    if (!(await waitVisible('[data-action="dev-real-flow"]'))) return '「本番の流れで解く」が出ない';
+    await tap('[data-action="dev-real-flow"]');
+    for (let n = 1; n <= 2; n++) {
+      if (!(await waitVisible('.choice-btn:not([disabled])'))) return n + '問目が出ない';
+      await tap('.choice-btn:not([disabled])');
+      if (!(await waitVisible('.vx-btn', 4000))) { if (await visible('[data-action="show-explanation"]')) await tap('[data-action="show-explanation"]'); }
+      if (!(await waitVisible('.vx-btn'))) return n + '問目に声のボタンが出ない';
+      if (!(await noOverflow())) return n + '問目が横にはみ出す';
+      await shot('voice-' + n + '-before');
+      if (await playing()) return n + '問目：押す前に声が出た';
+      await tap('.vx-btn'); if (n === 1) await shot('voice-wait');
+      if (!(await until(async () => (await playing()) === 1, 8000))) return n + '問目：押しても声が始まらない';
+      await shot('voice-' + n + '-on');
+      if (n === 1) {
+        await tap('.anime-host'); if (await playing()) return '画面を押しても声が止まらない';
+        await tap('.vx-btn'); if (!(await until(async () => (await playing()) === 1, 8000))) return 'もう一度押しても声が始まらない';
+        await tap('[data-action="next-question"]'); await sleep(500); if (await playing()) return '次へ進んでも声が止まらない';
+      } else {
+        await device.shell('input keyevent 3'); await sleep(2500); if (await playing()) return 'アプリを離れても声が止まらない';
+        await device.shell(`monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`); await sleep(2500);
+        if (!(await visible('.vx-btn'))) return '戻ったときに同じ画面が出ない';
+        if (await playing()) return '戻ったときに声が勝手に出た';
+      }
+    }
+    return true;
+  });
   if (OFF) await check('9c 仮免模試：始めて答え、採点の結果まで出る', async () => {
     if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
     await tap('[data-action="mock-open"]'); await waitVisible('[data-action="mock-start"]'); await tap('[data-action="mock-start"]');
