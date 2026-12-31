@@ -209,9 +209,10 @@ jobs:
           # 12/24 A12：iPhone と同じ流れを本物のタップで（結果は out/android-tap-result.md）
           set +e
           node emu-tap-test.mjs; RC=$?
-          adb logcat -d > out/logcat-after-test.txt
-          adb logcat -d -b crash > out/logcat-crash.txt
+          timeout 60 adb logcat -d > out/logcat-after-test.txt
+          timeout 60 adb logcat -d -b crash > out/logcat-crash.txt
           # 12/28 機内モードで、初回の起動から5問・模試まで（結果は out/offline/android-tap-result.md）
+          if ! timeout 60 adb shell true; then echo '点検用の端末ごと落ちた' | tee out/emulator-died.txt; exit 1; fi  # 12/31 端末が消えると adb が40分待ち続けた
           OFFLINE=1 node emu-tap-test.mjs; RC2=$?
           [ $RC -eq 0 ] && RC=$RC2
           exit $RC
@@ -224,7 +225,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu ${{ matrix.gpu || 'swiftshader_indirect' }} -no-snapshot -noaudio -no-boot-anim
           script: ./emu-check.sh
       - uses: actions/upload-artifact@v4
         if: always()
