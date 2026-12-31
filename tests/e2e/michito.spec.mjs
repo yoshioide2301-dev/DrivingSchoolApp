@@ -664,7 +664,7 @@ test('24 本免の模試：途中保存・採点・時間切れ・復習が正�
   const kept = await kari();
   await openHm(); await tap('hm-start', '[data-n="2"]'); await page.locator('.mock-grid').evaluate(x => { x.closest('details').open = true; }); await tap('hm-jump', '[data-index="92"]');
   for (const sel of ['.hm .hz-st', '.hm .hz-q', '.hm .hz-pick']) expect(await contrast(sel), sel).toBeGreaterThan(4.5);
-  await tap('hm-finish'); await tap('hm-open', '[data-index="92"]'); for (const sel of ['.hm-score strong', '.hm-row-head .is-ng', '.hm-review-body .text-link', '.hm-review-body .hz-t']) expect(await contrast(sel), sel).toBeGreaterThan(4.5);
+  await tap('hm-finish'); await tap('hm-open', '[data-index="92"]'); for (const sel of ['.hm-score strong', '.hm-row-head .is-ng', '.hm-review-body .av-r', '.hm-review-body .av-v', '.hm-review-body .hz-t']) expect(await contrast(sel), sel).toBeGreaterThan(4.5);
   // 前回の結果をもう一度開ける・何も答えずに終わると0点
   await openHm(); await tap('hm-result', '[data-n="1"]'); await expect(page.locator('.hm-score')).toContainText('89点'); await tap('hm-setup');
   await tap('hm-start', '[data-n="2"]'); await tap('hm-finish'); await expect(page.locator('.hm-score')).toHaveText('0点 / 100点'); expect(await kari()).toBe(kept);   // 1問も答えずに終えた模試は、記録に残さない
