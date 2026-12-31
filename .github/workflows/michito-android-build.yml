@@ -169,7 +169,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.emus || '[{"android":"12","api":31,"profile":""},{"android":"13","api":33,"profile":"pixel_6"},{"android":"14","api":34,"profile":"pixel_6"},{"android":"15","api":35,"profile":"pixel_6"},{"android":"16","api":36,"profile":"pixel_6"}]') }}
+        include: ${{ fromJSON(inputs.emus || '[{"android":"12","api":31,"profile":""},{"android":"13","api":33,"profile":"pixel_6"},{"android":"14","api":34,"profile":"pixel_6"},{"android":"15","api":35,"profile":"pixel_6","gpu":"lavapipe"},{"android":"16","api":36,"profile":"pixel_6","gpu":"lavapipe"}]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
