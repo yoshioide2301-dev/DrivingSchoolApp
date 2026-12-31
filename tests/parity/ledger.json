@@ -26,5 +26,5 @@
     "@capacitor/android": "Android の土台", "@capacitor/app": "端末の「戻る」操作（iPhone には無い操作）",
     "@capacitor/share": "共有の画面。iPhone は標準の仕組みで同じ画面が出る（12/27）", "@capawesome/capacitor-app-update": "新しい版の有無を Google Play に聞く（12/31。iPhone は App Store の公開情報に聞く）と、開発版だけの更新の帯（12/27 あなたの依頼）"
   },
-  "osKnownGaps": { "新しい版のお知らせ": "iPhone だけ（ホームに「新しい版があります」）。Android の本番には無い。A10（12/22）で止めたまま、代わりを決めていない" }
+  "osKnownGaps": {}
 }
