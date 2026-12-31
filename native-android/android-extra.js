@@ -10,6 +10,8 @@ if(Capacitor.getPlatform()==='android'){
   // 12/27 Galaxy の確認：Android の中には navigator.share が無く、代わりの「写す」も断られて URL だけが出ていた（その下の「応援する」が押され、Google Play が開いた）。
   // iPhone と同じく、端末の共有先を選ぶ画面を出す
   Object.defineProperty(navigator,'share',{configurable:true,value:d=>Share.share({title:d.title,text:d.text,url:d.url,dialogTitle:'ミチトを仲間に教える'})});
+  // 12/31 新しい版のお知らせ（本番も）：Google Play の公式の仕組みに、新しい版の有無だけを聞く。カードの見え方と「あとで」は app.js（iPhone と同じ）
+  window.michitoStoreUpdate=()=>AppUpdate.getAppUpdateInfo().then(i=>(i.updateAvailability===2||i.updateAvailability===3)?String(i.availableVersionCode||''):'');
   // 12/27 あなたの依頼：開発版は Play ストアを開かずに更新できるように。新しい版が届いていたら上に帯を出し、押すと Google Play の更新の画面が出る（開発版だけ）
   if(__MICHITO_DEV__){
     App.getInfo().then(i=>{window.michitoBuild=i.build;}).catch(()=>{});
