@@ -825,3 +825,17 @@ test('32 本免模試：答えていない問題は間違い問題に入らず�
   await expect(page.getByText('答えていない95問は、間違い問題には入れていません。')).toBeVisible();
   expect(await page.evaluate(() => Object.keys(localStorage).filter(k => /mistake/.test(k)).map(k => JSON.parse(localStorage.getItem(k))).flat().length)).toBe(0);
 });
+test('33 使い方：本免では本免の7枚、仮免では仮免の6枚が出て、絵が全部読み込める（1/1）', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('michito_guide_seen', 'true'); if (!localStorage.getItem('michito_stage')) localStorage.setItem('michito_stage', '"honmen"'); });
+  for (const [st, n, last] of [['honmen', 7, '95問・50分。90点を目指そう。'], ['karimen', 6, '50問・30分。45問を目指そう。']]) {
+    await page.goto('/'); await page.evaluate(s => localStorage.setItem('michito_stage', JSON.stringify(s)), st); await page.reload(); await home(page);
+    await act(page, 'open-guide');
+    for (let i = 1; i <= n; i++) {
+      await expect(page.locator('.guide-count')).toHaveText('使い方 ' + i + ' / ' + n);
+      await expect.poll(() => page.locator('.guide-img').evaluate(e => e.complete && e.naturalWidth)).toBe(780);
+      if (i < n) await act(page, 'guide-next');
+    }
+    await expect(page.locator('.guide-text')).toHaveText(last);
+    await act(page, 'guide-done'); await expect(page.locator('.guide-screen')).toHaveCount(0);
+  }
+});

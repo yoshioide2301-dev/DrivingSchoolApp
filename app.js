@@ -889,6 +889,7 @@
     var plan = { 1: [20, 18], 2: [10, 5], 3: [30, 27], 4: [12, 7], 5: [2, 1], 7: [8, 8], 8: [15, 9] }, by = {}, p = {};
     getReviewedQuestions().forEach(function (q) { (by[q.kyoshu] = by[q.kyoshu] || []).push(q.id); });
     Object.keys(plan).forEach(function (k) { (by[k] || []).slice(0, plan[k][0]).forEach(function (id, i) { p[id] = { ok: i < plan[k][1], t: 0 }; }); });
+    if (isHonmen()) [[20, 18], [10, 5], [30, 27], [12, 7], [8, 7], [10, 8], [5, 4]].forEach(function (n, i) { hnKindPool('ch' + HN_CHAPTERS[i][0]).slice(0, n[0]).forEach(function (q, j) { p[q.id] = { ok: j < n[1], t: 0 }; }); }); // 1/1：本免の使い方の絵と見本に使う
     return p;
   }
   function recordProgress(items) {
@@ -1188,10 +1189,21 @@
     { img: "guide/step5.png", title: "苦手な範囲をタッチ", text: "「あなたの現在地」で苦手が分かります。" },
     { img: "guide/step6.png", title: "仕上げは模試", text: "50問・30分。45問を目指そう。" }
   ];
+  // 1/1 あなたの OK：本免のときは、本免の画面で撮った7枚を出す（仮免の「50問・30分」や教習番号を見せない）
+  var GUIDE_STEPS_HN = [
+    { img: "guide/honmen1.png", title: "「はじめる」をタッチ", text: "今日の5問をはじめます。" },
+    { img: "guide/honmen2.png", title: "学びたい範囲をタッチ", text: "アニメ動画の問題だけでも、7つの範囲からでも、5問を解けます。" },
+    { img: "guide/honmen3.png", title: "○か×をタッチ", text: "正しいと思えば○、誤りなら×。" },
+    { img: "guide/honmen4.png", title: "解説と根拠を読む", text: "なぜそうなるかが、条文や教則で分かります。" },
+    { img: "guide/honmen5.png", title: "苦手な範囲をタッチ", text: "「あなたの現在地」で苦手が分かります。" },
+    { img: "guide/honmen6.png", title: "危険予測に挑戦", text: "運転席から見た場面で、先の危険を読みます。1場面3問。" },
+    { img: "guide/honmen7.png", title: "仕上げは本免模試", text: "95問・50分。90点を目指そう。" }
+  ];
+  function guideSteps() { return isHonmen() ? GUIDE_STEPS_HN : GUIDE_STEPS; }
   function viewGuide() {
-    var i = Math.max(0, Math.min(GUIDE_STEPS.length - 1, state.guideIndex || 0)), st = GUIDE_STEPS[i], last = i === GUIDE_STEPS.length - 1;
-    var dots = GUIDE_STEPS.map(function (x, k) { return '<span class="guide-dot' + (k === i ? ' is-active' : '') + '"></span>'; }).join("");
-    return '<div class="screen guide-screen"><div class="guide-top"><span class="guide-count">使い方 ' + (i + 1) + ' / ' + GUIDE_STEPS.length + '</span>' +
+    var steps = guideSteps(), i = Math.max(0, Math.min(steps.length - 1, state.guideIndex || 0)), st = steps[i], last = i === steps.length - 1;
+    var dots = steps.map(function (x, k) { return '<span class="guide-dot' + (k === i ? ' is-active' : '') + '"></span>'; }).join("");
+    return '<div class="screen guide-screen"><div class="guide-top"><span class="guide-count">使い方 ' + (i + 1) + ' / ' + steps.length + '</span>' +
       '<button class="text-link guide-skip" data-action="guide-done">' + (last ? '閉じる' : 'とばす') + '</button></div>' +
       '<img class="guide-img" src="' + st.img + '" alt="' + escapeHtml(st.title) + 'の画面。押す場所を赤い丸で示しています">' +
       '<h1 class="guide-title"><span class="guide-no">' + (i + 1) + '</span>' + escapeHtml(st.title) + '</h1><p class="guide-text">' + escapeHtml(st.text) + '</p>' +
@@ -2775,7 +2787,7 @@
     html += topBackHtml("go-home");
     html += '<h1 class="screen-title screen-title--left">設定</h1>';
     html += '<p class="screen-lead screen-lead--left">見やすい文字の大きさと色合いを選べます。選ぶとすぐに切り替わります。</p>';
-    html += '<button class="text-link" data-action="open-guide">使い方を見る（絵で6枚）</button>';
+    html += '<button class="text-link" data-action="open-guide">使い方を見る（絵で' + guideSteps().length + '枚）</button>';
     html += '<button class="text-link" data-action="open-updates">アップデートの履歴を見る</button>';
     if (window.michitoLog) {
       var off = getLocal(ANALYTICS_OFF_KEY, false) === true;
@@ -3674,7 +3686,7 @@
     var dx = e.changedTouches[0].clientX - guideTouchX; guideTouchX = null;
     if (Math.abs(dx) < 50) return;
     var n = (state.guideIndex || 0) + (dx < 0 ? 1 : -1);
-    if (n >= 0 && n < GUIDE_STEPS.length) { state.guideIndex = n; render(); }
+    if (n >= 0 && n < guideSteps().length) { state.guideIndex = n; render(); }
   });
 
   appEl.addEventListener("click", function (event) {
@@ -3683,7 +3695,7 @@
     var action = target.getAttribute("data-action");
     // 1.2.18：ミチトを仲間に教える（共有の画面。無ければ文とリンクを写す）。送るのは入手ページだけで、学習の記録は送らない
     if(action==='share-app'){
-      var shareUrl='https://yoshioide2301-dev.github.io/DrivingSchoolApp/get.html?from=share',shareText='仮免の学科、ミチトで勉強してる。500問すべて無料・広告なし・登録不要';
+      var shareUrl='https://yoshioide2301-dev.github.io/DrivingSchoolApp/get.html?from=share',shareText='運転免許の学科、ミチトで勉強してる。仮免も本免も、アニメの解説つき。仮免500問はすべて無料・広告なし・登録不要';
       track('share_app',{});
       if(navigator.share){navigator.share({title:'ミチト',text:shareText,url:shareUrl}).catch(function(){});}
       else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(shareText+' '+shareUrl).then(function(){showToast('紹介の文とリンクを写しました。LINE などに貼り付けて送れます');},function(){showToast(shareUrl);});}
