@@ -4,6 +4,7 @@
 // 結果は out/android-tap-result.md と out/*.png。1つでも ×があれば終了コード 1。
 import { _android } from 'playwright';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const PKG = process.env.PKG || 'jp.zglab.michito';
 // 12/28：OFFLINE=1 で、機内モードのまま初回の起動から5問・開き直し・模試まで通す（ストアに「通信がなくても使える」と書く前の点検）
@@ -74,12 +75,22 @@ async function osKill() {
   killSeen = l;
   return /in dying proc com\.google\.android\.gms|,remove task/.test(l) ? l : '';
 }
+// 12/31 Android 15・16 で、画面が出た直後に端末ごと止まり、40分の上限まで理由が残らなかった。1項目6分で打ち切り、別の道から記録を取って終える
+let stuckT = null;
+function stuck(name) {
+  clearTimeout(stuckT); return new Promise(() => { stuckT = setTimeout(() => {
+    const sh = a => { try { return execFileSync('adb', a, { timeout: 20000, maxBuffer: 5e7 }).toString(); } catch (e) { return '取れない：' + (e.message || e).toString().slice(0, 200); } };
+    fs.writeFileSync(`${OUT}/stuck.txt`, name + '\n--- top\n' + sh(['shell', 'top -b -n 1 -m 12']) + '\n--- focus\n' + sh(['shell', 'dumpsys window | grep mCurrentFocus']));
+    fs.writeFileSync(`${OUT}/stuck-logcat.txt`, sh(['logcat', '-d', '-t', '4000']));
+    fs.appendFileSync(`${OUT}/android-tap-result.md`, `\n| × | ${name} | 6分たっても終わらない（stuck.txt） |\n`); console.log('× ' + name + '：6分たっても終わらない'); process.exit(1);
+  }, 360000); });
+}
 async function check(name, fn) {
   if (OFF && !/^(0|1|2|3|4|5|8|9|9c|11) /.test(name)) return;
   // 12/29：OS の都合（Google Play 開発者サービスの再起動・後片づけ）でアプリが止められた時だけ、記録で確かめて1回やり直す。
   // アプリが自分で落ちた時（crash の記録・ほかの理由）はやり直さず、不合格のまま残す
   let ok, note = '';
-  const run = async () => { try { return await fn(); } catch (e) { return (e.message || String(e)).split('\n')[0].slice(0, 200) || '不明の誤り'; } };
+  const run = async () => { try { return await Promise.race([fn(), stuck(name)]); } catch (e) { return (e.message || String(e)).split('\n')[0].slice(0, 200) || '不明の誤り'; } finally { clearTimeout(stuckT); } };
   ok = await run();
   if (ok !== true && /has been closed/.test(String(ok))) {
     const why = await osKill();
@@ -96,7 +107,7 @@ async function bars() {
 }
 async function edges(top, bottom) {
   const b = await bars(), wv = await webviewBounds();
-  const M = (q, end) => page.evaluate(async ([q, end]) => { scrollTo({ top: end ? document.documentElement.scrollHeight : 0, behavior: 'instant' }); await new Promise(r => setTimeout(r, 400)); const a = [...document.querySelectorAll(q)].map(x => x.getBoundingClientRect()).filter(x => x.width > 0 && x.height > 0); return { iw: innerWidth, v: a.length ? (end ? Math.max(...a.map(x => x.bottom)) : Math.min(...a.map(x => x.top))) : null }; }, [q, end]);
+  const M = (q, end) => page.evaluate(async ([q, end]) => { scrollTo({ top: end ? document.documentElement.scrollHeight : 0, behavior: 'instant' }); await new Promise(r => setTimeout(r, 400)); const a = [...document.querySelectorAll(q)].filter(x => !x.closest('details:not([open])')).map(x => x.getBoundingClientRect()).filter(x => x.width > 0 && x.height > 0); /* 閉じた一覧の中のボタンは見えないのに、新しい表示部品では大きさを返すので数えない（12/31） */ return { iw: innerWidth, v: a.length ? (end ? Math.max(...a.map(x => x.bottom)) : Math.min(...a.map(x => x.top))) : null }; }, [q, end]);
   const t = await M(top, false), z = await M(bottom, true), e = { iw: t.iw, top: t.v, bottom: z.v };
   const k = wv.w / e.iw, o = { ...b, wv, 'いちばん上の物': e.top === null ? null : Math.round(wv.y + e.top * k), 'いちばん下の物': e.bottom === null ? null : Math.round(wv.y + e.bottom * k) };
   const ng = []; if (b.top === null || (b.bottom === null && wv.y + wv.h < b.H - 1)) ng.push('OS の帯の場所が読めない'); /* 12 の点検用の端末は下の帯が無い（アプリが下の端まで使っている） */
@@ -157,7 +168,7 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     return (await waitVisible('[data-action="open-settings"]', 5000)) ? true : '戻る操作でホームに戻らない';
   });
   // 12/25 あなたの OK：Android の「アップデートの履歴」には iPhone だけの話（App Store・iPhone・Apple）を出さない
-  await check('6b アップデートの履歴に App Store・iPhone の言葉が無く、いちばん上が v1.2.18', async () => {
+  await check('6b アップデートの履歴に App Store・iPhone の言葉が無く、いちばん上がこの版（v の番号が入れたアプリと同じ）', async () => {
     await tap('[data-action="open-settings"]');
     await page.evaluate(() => document.querySelector('[data-action="open-updates"]').scrollIntoView({ block: 'center' })); await sleep(400);
     await tap('[data-action="open-updates"]');
@@ -167,7 +178,10 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     await device.shell('input keyevent 4'); await sleep(1200); if (!(await visible('[data-action="open-settings"]'))) { await device.shell('input keyevent 4'); await sleep(1200); }
     const bad = (r.t.match(/App Store|iPhone|Apple/g) || []);
     if (bad.length) return 'iPhone の言葉が残る：' + bad.join('・');
-    return r.first.startsWith('v1.2.18') ? true : 'いちばん上が ' + r.first;
+    // 12/31 版を決め打ちにしない：入れたアプリの版数を端末に聞いて比べる（1.2.20 で古い決め打ちのため不合格になった）
+    const ver = (String(await device.shell('dumpsys package ' + PKG)).match(/versionName=([\d.]+)/) || [])[1];
+    if (!ver) return '入れたアプリの版数が読めない';
+    return r.first.startsWith('v' + ver) && !/^[\d.]/.test(r.first.slice(ver.length + 1)) ? true : '入れたアプリは ' + ver + '、いちばん上が ' + r.first;
   });
   await check('7 設定の版数を5回押すと開発用の画面が出る', async () => {
     await tap('[data-action="open-settings"]');
