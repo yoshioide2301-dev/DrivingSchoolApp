@@ -43,7 +43,7 @@ async function five(p, first = true) {
   }
   await expect(p.locator('.screen--result')).toBeVisible();
 }
-async function mockDone(p) { await home(p); await act(p, 'mock-open'); await act(p, 'mock-start'); await act(p, 'mock-finish'); await expect(p.getByText('仮免模試 結果')).toBeVisible(); }
+async function mockDone(p) { await home(p); await act(p, 'mock-open'); await act(p, 'mock-start'); await act(p, 'mock-finish'); await expect(p.getByText('仮免模試 結果')).toBeVisible(); await expect(p.getByText('答えていない50問は、間違い問題には入れていません。')).toBeVisible(); }
 async function seed(p, o) { await p.evaluate(v => { for (const [k, x] of Object.entries(v)) localStorage.setItem(k, JSON.stringify(x)); }, o); await p.reload(); }
 const ask = p => p.locator('[data-testid="reminder-ask"]');
 
