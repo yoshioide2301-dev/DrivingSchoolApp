@@ -818,3 +818,10 @@ test('更新のお知らせ：Android でも iPhone と同じカードがホー�
   await page.reload(); await page.waitForTimeout(500);
   await expect(card).toHaveCount(0);
 });
+test('32 本免模試：答えていない問題は間違い問題に入らず、結果の画面でそう伝える（12/31）', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('michito_guide_seen', 'true'); localStorage.setItem('michito_stage', '"honmen"'); });
+  await page.goto('/'); await home(page); page.on('dialog', d => d.accept().catch(() => {}));
+  await act(page, 'hm-setup'); await page.locator('[data-action="hm-start"]').first().click(); await act(page, 'hm-finish');
+  await expect(page.getByText('答えていない95問は、間違い問題には入れていません。')).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(k => /mistake/.test(k)).map(k => JSON.parse(localStorage.getItem(k))).flat().length)).toBe(0);
+});

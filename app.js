@@ -3399,7 +3399,7 @@
     var pass = r.score >= 90, blank = r.answers.filter(function (a, i) { return !hmAnswered(a, i); }).length, ch = {};
     r.ids.slice(0, HM_TEXT).forEach(function (id, i) { var c = hmChapter(id); ch[c] = ch[c] || [0, 0]; ch[c][1]++; if (hmCorrect(r, i)) ch[c][0]++; });
     var html = '<section class="panel hm"><h1>本免模試 第' + r.n + '回 結果</h1><p class="hm-score' + (pass ? ' is-ok' : '') + '"><strong>' + r.score + '</strong>点 / 100点</p><h2>' + (pass ? '合格の目安に到達' : '合格の目安まであと' + (90 - r.score) + '点') + '</h2><p>' + (r.reason === 'timeout' ? '制限時間になったため終了しました。' : '模試を終了しました。') + '90点以上が合格の目安です。</p>';
-    html += '<table class="hm-table"><tbody><tr><th>文章問題</th><td>' + r.text + ' / 90問</td><td>' + r.text + '点</td></tr><tr><th>危険予測</th><td>' + r.hazard + ' / 5問</td><td>' + r.hazard * 2 + '点</td></tr><tr><th>答えていない</th><td>' + blank + '問</td><td></td></tr></tbody></table><h2>文章問題の内訳</h2><table class="hm-table"><tbody>';
+    html += '<table class="hm-table"><tbody><tr><th>文章問題</th><td>' + r.text + ' / 90問</td><td>' + r.text + '点</td></tr><tr><th>危険予測</th><td>' + r.hazard + ' / 5問</td><td>' + r.hazard * 2 + '点</td></tr><tr><th>答えていない</th><td>' + blank + '問</td><td></td></tr></tbody></table>' + mockBlankNote(blank) + '<h2>文章問題の内訳</h2><table class="hm-table"><tbody>';
     Object.keys(HM_CHAPTERS).forEach(function (c) { if (ch[c]) html += '<tr><th>' + HM_CHAPTERS[c] + '</th><td>' + ch[c][0] + ' / ' + ch[c][1] + '問</td></tr>'; });
     var list = r.ids.map(function (id, i) { return i; }).filter(function (i) { return !state.hmFilter || !hmCorrect(r, i); });
     html += '</tbody></table><h2>復習</h2><button class="btn-pill btn-pill--wide" data-action="hm-filter">' + (state.hmFilter ? '全部の問題を見る' : 'まちがえた問題だけ見る') + '</button>';
