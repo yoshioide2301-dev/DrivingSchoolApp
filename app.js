@@ -1554,14 +1554,14 @@
   // ---------- ① HOME ----------
 
   function viewHome() {
-    var remaining = getMistakeIds().length, hon = isHonmen();
+    var remaining = getMistakeIds().length, hon = isHonmen(), stageSw = stageSwitchHtml();
 
     var html =
-      '<header class="home-header">' +
+      '<header class="home-header' + (stageSw ? " has-stage" : "") + '">' +
       '<div class="brand">' +
       appIconSvg("app-icon") +
       '<div class="brand-text"><div class="brand-name">ミチト</div><div class="brand-tagline">今日も、少しずつ。</div></div>' +
-      "</div>" + stageSwitchHtml() +
+      "</div>" + stageSw +
       '<button class="icon-btn" data-action="open-settings" aria-label="設定">' +
       ICONS.gear +
       "</button>" +

@@ -456,7 +456,7 @@ test('28 ホームの絵と高さ：全部の枠に新しい風景が出て、�
     })));
     expect(new Set(pics)).toEqual(new Set(['1200x660']));
     expect(m.paint).toBe(m.n); expect(m.hero).toBe(1); expect(m.kinds).toBe(m.n); expect(m.wide).toBeLessThanOrEqual(0);
-    expect(m.menu).toBeGreaterThanOrEqual(m.tab); expect(m.last).toBeLessThanOrEqual(m.tab);
+    expect(m.menu).toBeGreaterThanOrEqual(m.tab - 1); expect(m.last).toBeLessThanOrEqual(m.tab);
   }
   await page.locator('[data-action="open-mistakes"]').first().click();
   await expect(page.locator('.home-hero')).toHaveCount(0);

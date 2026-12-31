@@ -2742,10 +2742,10 @@ a.btn-pill { text-decoration: none; }
 :root[data-theme="yoru"] .stage-sw button:not(.on) { color: #B9C8D6; }
 .hikkake-tag { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: #FFF3CC; color: #3A2A00; font-weight: 800; }
 .hikkake-tag span { flex: none; padding: 4px 9px; border-radius: 8px; background: #3A2A00; color: #FFF3CC; font-size: .8em; }
-.home-header:has(.stage-sw) { gap: 8px; } .home-header:has(.stage-sw) .brand { flex: 0 1 auto; min-width: 0; gap: 8px; }
-.home-header:has(.stage-sw) .brand-name, .home-header:has(.stage-sw) .brand-tagline { white-space: nowrap; }
-@media (max-width: 389px) { .home-header:has(.stage-sw) .brand-tagline { letter-spacing: 0; font-size: 11px; } }
-@media (max-width: 350px) { .home-header:has(.stage-sw) .brand-tagline { display: none; } .home-header:has(.stage-sw) .brand-name { font-size: 18px; letter-spacing: 0; } }
+.home-header.has-stage { gap: 8px; } .home-header.has-stage .brand { flex: 0 1 auto; min-width: 0; gap: 8px; }
+.home-header.has-stage .brand-name, .home-header.has-stage .brand-tagline { white-space: nowrap; }
+@media (max-width: 389px) { .home-header.has-stage .brand-tagline { letter-spacing: 0; font-size: 11px; } }
+@media (max-width: 350px) { .home-header.has-stage .brand-tagline { display: none; } .home-header.has-stage .brand-name { font-size: 18px; letter-spacing: 0; } }
 .kp-entry-icon svg[stroke="currentColor"] { color: #fff; }
 /* 12/29：切り替えが「ミチト」の字に重なるときだけ、上から順にゆずる（app.js の fitHead） */
 .head-1 .home-header .brand-tagline{display:none}
