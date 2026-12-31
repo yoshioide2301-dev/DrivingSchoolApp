@@ -10,13 +10,15 @@ if(Capacitor.getPlatform()==='android'){
   // 12/27 Galaxy の確認：Android の中には navigator.share が無く、代わりの「写す」も断られて URL だけが出ていた（その下の「応援する」が押され、Google Play が開いた）。
   // iPhone と同じく、端末の共有先を選ぶ画面を出す
   Object.defineProperty(navigator,'share',{configurable:true,value:d=>Share.share({title:d.title,text:d.text,url:d.url,dialogTitle:'ミチトを仲間に教える'})});
+  // 12/31 新しい版のお知らせ（本番も）：Google Play の公式の仕組みに、新しい版の有無だけを聞く。カードの見え方と「あとで」は app.js（iPhone と同じ）
+  window.michitoStoreUpdate=()=>AppUpdate.getAppUpdateInfo().then(i=>(i.updateAvailability===2||i.updateAvailability===3)?String(i.availableVersionCode||''):'');
   // 12/27 あなたの依頼：開発版は Play ストアを開かずに更新できるように。新しい版が届いていたら上に帯を出し、押すと Google Play の更新の画面が出る（開発版だけ）
   if(__MICHITO_DEV__){
     App.getInfo().then(i=>{window.michitoBuild=i.build;}).catch(()=>{});
     const bar=n=>{
       let b=document.getElementById('dev-update-bar'); if(b)return;
       b=document.createElement('button');b.id='dev-update-bar';b.type='button';b.textContent='ミチト開発に新しい版'+(n?'（版'+n+'）':'')+'があります。押して更新';
-      b.style.cssText='position:fixed;left:12px;width:calc(100% - 24px);box-sizing:border-box;top:calc(env(safe-area-inset-top,0px) + 36px);z-index:9999;min-height:56px;padding:12px 16px;border:0;border-radius:16px;background:#FFD84D;color:#10233A;font:700 17px/1.4 sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35)';
+      b.style.cssText='position:fixed;left:12px;width:calc(100% - 24px);box-sizing:border-box;top:calc(env(safe-area-inset-top,0px) + 36px);z-index:9999;min-height:56px;padding:12px 16px;border:1px solid rgba(255,255,255,.28);border-radius:16px;background:linear-gradient(180deg,#0A8792,#07626C);color:#fff;font:700 17px/1.4 sans-serif;box-shadow:0 8px 20px rgba(7,98,108,.30)';
       b.addEventListener('click',()=>{b.disabled=true;AppUpdate.performImmediateUpdate().catch(()=>AppUpdate.openAppStore({androidPackageName:window.michitoAndroidPkg}).catch(()=>{})).finally(()=>{b.remove();});});
       document.body.append(b);
     };

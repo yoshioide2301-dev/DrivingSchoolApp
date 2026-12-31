@@ -771,3 +771,16 @@ test('配色：決めていない色の名前を使っていない・標識一�
     expect(await ratio('.tips-ox-btn'), theme + ' ○×ボタン').toBeGreaterThan(4.5);
   }
 });
+
+test('更新のお知らせ：Android でも iPhone と同じカードがホームに出て、「あとで」で同じ版は出なくなる', async ({ page }) => {
+  await page.addInitScript(() => { window.michitoPlatform = 'android'; window.michitoStoreUpdate = () => Promise.resolve('99'); localStorage.setItem('michito_guide_seen', 'true'); });
+  await page.goto('/index.html');
+  const card = page.locator('.update-notice', { hasText: '新しい版があります' });
+  await expect(card).toBeVisible();
+  await expect(card.locator('a.btn-pill')).toHaveText('Google Play を開く');
+  await expect(card.locator('a.btn-pill')).toHaveAttribute('href', /play\.google\.com\/store\/apps\/details/);
+  await card.locator('[data-action="dismiss-update"]').click();
+  await expect(card).toHaveCount(0);
+  await page.reload(); await page.waitForTimeout(500);
+  await expect(card).toHaveCount(0);
+});

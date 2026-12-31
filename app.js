@@ -201,7 +201,15 @@
     return false;
   }
   function checkStoreVersion() {
-    if (IS_ANDROID) return; // App Store の版の番号は Android の更新と合わないので聞かない
+    // 12/31 Android は Google Play の公式の仕組み（アプリ内アップデート）に、新しい版の有無だけを聞く。見え方は iPhone と同じカード
+    if (IS_ANDROID) {
+      if (typeof window.michitoStoreUpdate === "function") window.michitoStoreUpdate().then(function (c) {
+        if (!c || getLocal(UPDATE_SEEN_KEY, "") === String(c)) return;
+        state.storeVersion = String(c);
+        if (state.view === "home") render({ keepScroll: true });
+      }).catch(function () { /* 聞けないときは何もしない */ });
+      return;
+    }
     if (typeof fetch !== "function" || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
     fetch("https://itunes.apple.com/lookup?id=" + STORE_APP_ID + "&country=jp", { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -215,7 +223,7 @@
   }
   function updateNoticeHtml() {
     var h = "";
-    if (state.storeVersion) h += '<section class="panel update-notice" role="status"><p><strong>新しい版（' + escapeHtml(state.storeVersion) + '）があります。</strong>' + STORE_NAME + ' で更新できます。</p><p><a class="btn-pill" href="' + STORE_URL + '" target="_blank" rel="noopener">' + STORE_NAME + ' を開く</a> <button class="text-link" data-action="dismiss-update">あとで</button></p></section>';
+    if (state.storeVersion) h += '<section class="panel update-notice" role="status"><p><strong>新しい版' + (IS_ANDROID ? '' : '（' + escapeHtml(state.storeVersion) + '）') + 'があります。</strong>' + STORE_NAME + ' で更新できます。</p><p><a class="btn-pill" href="' + STORE_URL + '" target="_blank" rel="noopener">' + STORE_NAME + ' を開く</a> <button class="text-link" data-action="dismiss-update">あとで</button></p></section>';
     if (state.justUpdated) h += '<section class="panel update-notice" role="status"><p><strong>ミチトが ' + escapeHtml(APP_VERSION) + ' になりました。</strong></p><p><button class="text-link" data-action="open-updates">変わったところを見る</button> <button class="text-link" data-action="dismiss-updated">閉じる</button></p></section>';
     return h;
   }
