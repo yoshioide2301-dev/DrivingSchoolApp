@@ -17,7 +17,7 @@ if(Capacitor.getPlatform()==='android'){
     App.getInfo().then(i=>{window.michitoBuild=i.build;}).catch(()=>{});
     const bar=n=>{
       let b=document.getElementById('dev-update-bar'); if(b)return;
-      b=document.createElement('button');b.id='dev-update-bar';b.type='button';b.textContent='ミチト開発に新しい版'+(n?'（版'+n+'）':'')+'があります。押して更新';
+      b=document.createElement('button');b.id='dev-update-bar';b.type='button';b.textContent='ミチト開発に新しい版'+(n?'（版'+n+'）':'')+'があります。押して更新（更新後に開かなければ、アイコンから）';
       b.style.cssText='position:fixed;left:12px;width:calc(100% - 24px);box-sizing:border-box;top:calc(env(safe-area-inset-top,0px) + 36px);z-index:9999;min-height:56px;padding:12px 16px;border:1px solid rgba(255,255,255,.28);border-radius:16px;background:linear-gradient(180deg,#0A8792,#07626C);color:#fff;font:700 17px/1.4 sans-serif;box-shadow:0 8px 20px rgba(7,98,108,.30)';
       b.addEventListener('click',()=>{b.disabled=true;AppUpdate.performImmediateUpdate().catch(()=>AppUpdate.openAppStore({androidPackageName:window.michitoAndroidPkg}).catch(()=>{})).finally(()=>{b.remove();});});
       document.body.append(b);
