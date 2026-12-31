@@ -2627,10 +2627,6 @@ ruby rt { font-size: 0.5em; font-weight: 400; color: var(--text-sub); letter-spa
 /* 1.2.16：評価のボタンを他のボタンと同じ見た目に（リンクの下線を消す）。合格の画面は文とボタンの間をあける */
 a.btn-pill { text-decoration: none; }
 .exam-pass .btn-pill { margin-top: 20px; }
-/* 12/24 あなたの指摘（1.9.4）：🔊 を押したら、声が出ている間は色と文が変わる */
-.explain-anime .anime-voice.is-playing{background:#1F6FB2;color:#fff;border-radius:999px;padding:4px 12px;text-decoration:none;font-weight:800;animation:voicePulse 1.2s ease-in-out infinite}
-@keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 rgba(31,111,178,.45)}50%{box-shadow:0 0 0 6px rgba(31,111,178,0)}}
-@media (prefers-reduced-motion:reduce){.explain-anime .anime-voice.is-playing{animation:none}}
 
 /* 12/25 本免の危険予測（開発版だけ）。合格した確認ページ（plans/hazard-proto-20261212/HZ-0xx/page.html）と同じ並び・色 */
 .hz{background:#eef5f9;border-radius:22px;overflow:hidden;color:#17324a;margin:8px 0 24px}
@@ -2771,3 +2767,23 @@ a.btn-pill { text-decoration: none; }
 /* 余った高さを各枠に均等に配る（app.js の fitHome が --grow を入れる） */
 .today-card-body{border-top:calc(var(--grow,0px)*.38) solid transparent;border-bottom:calc(var(--grow,0px)*.38) solid transparent}
 .today-card-title{border-bottom:calc(var(--grow,0px)*.24) solid transparent}
+
+/* 12/31 あなたの OK：「声つきで見る」のボタンと、正解の画面を1画面に収めるすき間 */
+.screen--correct .verdict-mark{width:118px;height:118px;margin-top:0;margin-bottom:6px}.screen--correct .verdict-circle{width:100px;height:100px;font-size:74px}
+.screen--correct .verdict-title{margin:4px 0 2px}.screen--correct .verdict-text{margin:4px 0;line-height:1.6}.screen--correct .verdict-anime-lead{margin:14px 0 8px}
+.screen--correct .explain-figure{margin-top:0}
+.explain-anime .anime-actions svg.av-i{flex:none;width:22px;height:22px;margin:0;border-radius:0}
+.anime-voice,.anime-replay{font-family:inherit;cursor:pointer}
+
+.explain-anime .anime-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.28fr);gap:10px;width:100%;margin:12px 0 14px}
+.explain-anime .av-r,.explain-anime .av-v{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;width:100%;margin:0;padding:0 8px;border-radius:999px;white-space:nowrap;color:var(--teal-text);background:transparent;border:1.5px solid transparent;letter-spacing:.01em}
+.explain-anime .av-r{font-size:min(calc(15px*var(--fs,1)),17px);font-weight:600}
+.explain-anime .anime-actions .av-r svg.av-i{width:19px;height:19px}
+.explain-anime .av-v{font-size:min(calc(17px*var(--fs,1)),20px);font-weight:800;border-color:var(--teal-text);background:var(--teal-tint)}
+.explain-anime .anime-actions .av-v svg.av-i{width:24px;height:24px}
+.explain-anime .av-v:active,.explain-anime .av-r:active{transform:scale(.98)}
+.explain-anime .av-v.is-on{border-width:2.5px;background:linear-gradient(90deg,var(--av-fill) var(--p,0%),var(--teal-tint) var(--p,0%))}
+:root{--av-fill:#B9E3E7}[data-theme="yawaraka"]{--av-fill:#C2DFD0}[data-theme="yoru"]{--av-fill:#1A5560}
+@media (max-width:374px){.explain-anime .anime-actions{gap:6px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.explain-anime .av-v,.explain-anime .av-r{gap:6px;padding:0 4px}}
+/* 危険予測の枠は、どの配色でも明るい地なので、文字とボタンも明るい地の色にそろえる */
+.hz{--teal-text:#07747E;--teal-tint:#E4F5F7;--av-fill:#B9E3E7}

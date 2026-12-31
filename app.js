@@ -34,7 +34,7 @@
   var UPDATES = [
     { v: "1.9.16", date: "2026年12月", point: "本免の開発版です。解説のアニメを増やし、本免模試で間違えた問題を解き直せるようにしました。", items: [
       ["追加", ["本免模試で間違えた問題が、「間違い問題」に入ります。模試を解いた日も、学んだ日に数えます。"]],
-      ["改善", ["解説のアニメを35問増やしました。", "解説のアニメの絵を見やすくし、声の間を短くしました。", "本免のホームに「あなたの現在地」と本免の試験日を加え、学習履歴に本免模試の点数の推移を出しました。", "ホームの風景を、朝から夕暮れまでの光で描き直しました。"]],
+      ["改善", ["解説のアニメを35問増やしました。", "解説のアニメの絵を見やすくし、声の間を短くしました。", "「声つきで見る」のボタンを見つけやすくし、押すとすぐ声が出るようにしました。もう一度押すと止まります。", "本免のホームに「あなたの現在地」と本免の試験日を加え、学習履歴に本免模試の点数の推移を出しました。", "ホームの風景を、朝から夕暮れまでの光で描き直しました。"]],
       ["その他", ["開発版の確認用です。これまでに付けた OK と指摘は、そのまま残ります。"]]
     ] },
     { v: "1.9.15", date: "2026年12月", point: "本免の開発版です。解説の図を、声に合わせて順に見せるアニメにしました。", items: [
@@ -2080,21 +2080,52 @@
   // 11/22 アニメ動画（ショートと同じ台本の解答の動き）がある問題は、静止の図の代わりに動きで見せる
   function animeScene(id) { return typeof ANIME_SCENES !== "undefined" && typeof AnimeCore !== "undefined" ? ANIME_SCENES[id] : null; }
   function figureHtml(q) {
-    if (animeScene(q.id)) return '<figure class="explain-figure explain-anime" data-anime="' + escapeHtml(q.id) + '"><div class="anime-host" aria-label="正しい動きのアニメ動画"></div><span class="anime-actions"><button class="text-link anime-replay" data-action="anime-replay" data-anime-id="' + escapeHtml(q.id) + '">もう一度見る</button><button class="text-link anime-voice" data-action="anime-voice" data-anime-id="' + escapeHtml(q.id) + '" aria-label="声つきでもう一度見る">🔊 声つきで見る</button></span></figure>';
+    if (animeScene(q.id)) return '<figure class="explain-figure explain-anime" data-anime="' + escapeHtml(q.id) + '"><div class="anime-host" aria-label="正しい動きのアニメ動画"></div><span class="anime-actions"><button class="anime-replay av-r" data-action="anime-replay" data-anime-id="' + escapeHtml(q.id) + '" aria-label="もう一度見る"><svg class="av-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.200 12a6.800 6.800 0 1 0 2.100-4.900M5 4.300v3.900h3.900" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/></svg><span>もう一度見る</span></button><button class="anime-voice av-v" data-action="anime-voice" data-anime-id="' + escapeHtml(q.id) + '" aria-label="声つきでもう一度見る"><svg class="av-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6v4.8h3.3L12 18.2V5.800L7.300 9.600z" fill="currentColor" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round"/><path d="M15.300 9.200a4 4 0 0 1 0 5.600M17.900 6.700a7.500 7.500 0 0 1 0 10.600" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/></svg><span>声つきで見る</span></button></span></figure>';
     var f = typeof FIGURES_ENABLED !== "undefined" && FIGURES_ENABLED && typeof FIGURES !== "undefined" ? FIGURES[q.id] : null;
     return f ? '<figure class="explain-figure">' + f.svg + "<figcaption>図：" + escapeHtml(f.title) + "</figcaption></figure>" : "";
   }
 
   var animeRuns = [];
   var lastAnimeView = "";
-  function stopAnimeVoice() { var a = state.animeAudio; if (a) { try { a.pause(); a.dispatchEvent(new Event("ended")); } catch (e) {} } state.animeAudio = null; }
+  function stopAnimeVoice() { var a = state.animeAudio; state.animeAudio = null; if (a) { try { a.pause(); a.dispatchEvent(new Event("ended")); } catch (e) {} } }
+  // 12/31 あなたの OK：声が出ている間は「声を止める」に変わり、進んだ分だけ色が満ちる
+  var VOICE_ICON='<svg class="av-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6v4.8h3.3L12 18.2V5.800L7.300 9.600z" fill="currentColor" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round"/><path d="M15.300 9.200a4 4 0 0 1 0 5.600M17.900 6.700a7.500 7.500 0 0 1 0 10.600" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/></svg>',STOP_ICON='<svg class="av-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>';
+  function voiceLook() {
+    var a = state.animeAudio, on = !!(a && !a.paused && !a.ended);
+    Array.prototype.forEach.call(document.querySelectorAll(".av-v"), function (v) {
+      var me = on && v.getAttribute("data-anime-id") === state.animeAudioId;
+      if (!me) v.style.removeProperty("--p");
+      if (v.classList.contains("is-on") === me) return;
+      v.classList.toggle("is-on", me); v.setAttribute("aria-label", me ? "声を止める" : "声つきでもう一度見る");
+      v.innerHTML = (me ? STOP_ICON : VOICE_ICON) + "<span>" + (me ? "声を止める" : "声つきで見る") + "</span>";
+    });
+  }
+  // 押したらすぐ声が出るよう、アニメが画面に出た時に音を読み込んでおく（鳴らすのは押したときだけ）
+  var readyVoice = null;
+  function readyVoiceFor(id) { if (readyVoice && readyVoice.id === id) return; try { var a = new Audio(); a.preload = "auto"; a.src = "audio/anime/" + id + ".m4a"; readyVoice = { id: id, a: a }; } catch (e) { readyVoice = null; } }
+  function takeVoice(id) { var r = readyVoice; readyVoice = null; return r && r.id === id ? r.a : new Audio("audio/anime/" + id + ".m4a"); }
+  function playAnimeVoice(id) {
+    var now = state.animeAudio;
+    if (now && !now.paused && !now.ended && state.animeAudioId === id) { if (Date.now() - (state.voiceAt || 0) >= 600) stopAnimeVoice(); return false; }   // 続けて2度押しても、鳴り始めた声を止めない
+    stopAnimeVoice(); state.voiceAt = Date.now();
+    try {
+      var a = takeVoice(id); state.animeAudio = a; state.animeAudioId = id;
+      ["playing", "pause", "error"].forEach(function (n) { a.addEventListener(n, voiceLook); });
+      a.addEventListener("ended", function () { voiceLook(); if (appEl.querySelector('.av-v[data-anime-id="' + id + '"]')) readyVoiceFor(id); });
+      a.addEventListener("timeupdate", function () { var v = document.querySelector(".av-v.is-on"); if (v && a === state.animeAudio && a.duration) v.style.setProperty("--p", (a.currentTime / a.duration * 100).toFixed(1) + "%"); });
+      a.play().catch(voiceLook); voiceLook();
+    } catch (e) {}
+    return true;
+  }
   document.addEventListener("visibilitychange", function () { if (document.hidden) stopAnimeVoice(); });   // アプリを離れたときも止める
   window.addEventListener("michito:leave", stopAnimeVoice);   // Android 本体からの合図
   function mountAnimes() {
+    var voiced = false;
     animeRuns.forEach(function (r) { r.stop = true; }); animeRuns = [];
     if (state.animeAudio && !appEl.querySelector('[data-anime="' + state.animeAudioId + '"]')) stopAnimeVoice();   // 12/31 画面を離れたら（次の問題へ進んでも）声を止める
     [].slice.call(appEl.querySelectorAll("[data-anime]")).forEach(function (fig) {
       var sc = animeScene(fig.getAttribute("data-anime")), host = fig.querySelector(".anime-host"); if (!sc || !host) return;
+      if (!voiced && fig.querySelector(".av-v")) { voiced = true; if (!(state.animeAudio && state.animeAudioId === sc.id)) readyVoiceFor(sc.id); }
       if (lastAnimeView !== sc.id) { lastAnimeView = sc.id; track("anime_view", { id: sc.id }); }  // 1.2.5 どのアニメ動画が見られているか（同じ問題の描き直しは数えない）
       var base = typeof FIGURES !== "undefined" && FIGURES[sc.fig] ? FIGURES[sc.fig].svg : "";
       var A; try { A = AnimeCore.mount(host, base, sc, fig.getAttribute("data-mode") || "a"); } catch (e) { host.innerHTML = base; return; }
@@ -2106,6 +2137,7 @@
         requestAnimationFrame(step); } };
       animeRuns.push(run); run.start();
     });
+    voiceLook();
   }
   function devReviewInExplainHtml(q) {
     if (!isDevMode() || typeof DEV_REVIEW === "undefined") return "";
@@ -3435,7 +3467,7 @@
     };
     var rvBy = function (n) { hmSets().forEach(function (s) { if (s.n === n) rvSet(s); }); };
     rvBy(2);
-    DEV_REVIEW.items.push(["carside@16", "【横から見た車の絵】右が前と分かる形（前照灯・尾灯つき）にそろえた。例：高速でトンネルに入る問題", "HD67-26", "etc"], ["home@16", "【本免のホーム】上の切り替えで本免にすると、今日の5問・あなたの現在地・本免模試・危険予測・ひっかけ問題の5つが並ぶ。「あなたの現在地」は本免の7つの範囲を出す。右上の札は「試験日」で、押すと本免の学科の日を入れられる", null, "etc"], ["hmrec@16", "【本免模試の記録】模試を採点した後、ホームの「間違い問題」に間違えた問題が入る", null, "etc"], ["hist@16", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.16、その下が 1.9.15、1.9.14", null, "etc"]);
+    DEV_REVIEW.items.push(["voice@16", "【声つきで見る】正解・不正解・危険予測の画面で、ボタンが新しい見た目になっている。押すとすぐ声が出て「声を止める」に変わり、もう一度押すと止まる", "D-C034", "etc"], ["carside@16", "【横から見た車の絵】右が前と分かる形（前照灯・尾灯つき）にそろえた。例：高速でトンネルに入る問題", "HD67-26", "etc"], ["home@16", "【本免のホーム】上の切り替えで本免にすると、今日の5問・あなたの現在地・本免模試・危険予測・ひっかけ問題の5つが並ぶ。「あなたの現在地」は本免の7つの範囲を出す。右上の札は「試験日」で、押すと本免の学科の日を入れられる", null, "etc"], ["hmrec@16", "【本免模試の記録】模試を採点した後、ホームの「間違い問題」に間違えた問題が入る", null, "etc"], ["hist@16", "【履歴の並び】設定の「アップデートの履歴」の一番上が 1.9.16、その下が 1.9.15、1.9.14", null, "etc"]);
     // 12/31 あなたの指摘：図だけだった仮免の12問を、声に合わせて1つずつ出すアニメに
     var ka12 = { "D-N017": "4つの標識が1つずつ出て、最後に道路標示の2種類が出る", "D-N020": "黄色の縁と白い斜線の部分を、車がよけて通る", "D-M007": "荷物が落ちる場面のあと、シートとロープで固定する", "D-M214": "停止が、駐車と停車の2つに分かれていく", "D-M211": "荷物を降ろす間に時間が進み、5分以内と6分で札が変わる", "D-M079": "踏切の前後10mに色が付き、禁止と例外が順に出る", "D-C196": "抱いた幼児に×が付き、チャイルドシートと例外が順に出る", "D-M314": "原則と例外が順に出て「必ず免除ではない」と出る", "D-C003": "右向きの青矢印で右折し、直進には×が付く", "D-C108": "直進専用からの右折に×が付き、別の例の車が右折専用を通る", "D-C016": "30km/h の道路の後に、中央線などがある 60km/h の道路が出る", "D-C159": "赤のときと黄色のとき、それぞれ左折する" };
     Object.keys(ka12).forEach(function (id, i, a) { DEV_REVIEW.items.push(["ka-" + id + "@16", "【図からアニメへ】" + (i + 1) + "／" + a.length + "　" + id + "：" + ka12[id] + "。声と動きが合っている", id, "ka"]); });
@@ -3655,14 +3687,12 @@
 
     // 11/23 もう一度見る・🔊 は開発用の処理の中にあり届いていなかった（描き直しで動いて見えていた）→ ここで受ける
     if (action.indexOf('exam-') === 0 && examAction(action, target)) return;
-    if (action === 'anime-replay') { mountAnimes(); track("anime_replay", { id: target.getAttribute("data-anime-id") || "" }); return; }
+    if (action === 'anime-replay') { stopAnimeVoice(); mountAnimes(); track("anime_replay", { id: target.getAttribute("data-anime-id") || "" }); return; }
     // 1.2.5：🔊 を押したときだけ声（解説の最初の1文、VOICEVOX:春日部つむぎ）。勝手には鳴らさない（11/22 あなたの決定 A）
     if (action === 'anime-voice') {
       var vid = target.getAttribute("data-anime-id") || "";
-      // 12/24 あなたの指摘（1.9.4）：押したら、声が出ている間はボタンの色と文が変わり、オンだと目で分かるように。終わったら元に戻す
-      var voiceBtns = function (id, on) { Array.prototype.forEach.call(document.querySelectorAll(".anime-voice[data-anime-id=" + JSON.stringify(id) + "]"), function (b) { b.classList.toggle("is-playing", on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "🔊 声を再生中" : "🔊 声つきで見る"; }); };
-      try { if (state.animeAudio) { state.animeAudio.pause(); if (state.animeAudioId) voiceBtns(state.animeAudioId, false); } state.animeAudio = new Audio("audio/anime/" + vid + ".m4a"); state.animeAudioId = vid; var au = state.animeAudio; au.addEventListener("ended", function () { if (state.animeAudio === au) voiceBtns(vid, false); }); au.addEventListener("error", function () { voiceBtns(vid, false); }); voiceBtns(vid, true); au.play().catch(function () { voiceBtns(vid, false); }); } catch (e) {}
-      mountAnimes(); track("anime_voice", { id: vid }); return;
+      if (playAnimeVoice(vid)) { mountAnimes(); track("anime_voice", { id: vid }); }
+      return;
     }
     if (action.indexOf("hm-") === 0) { hmAction(action, target); return; }
     if(action.indexOf("mock-")===0){mockAction(action,target);return;}

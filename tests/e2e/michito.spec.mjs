@@ -256,6 +256,32 @@ test('アニメの声は、次の問題へ進むと止まる・アプリを離�
   await toAnime(); await page.locator('[data-action="anime-voice"]:visible').first().click(); expect(await playing()).toBe(1);
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }); expect(await playing()).toBe(0);
 });
+test('「声つきで見る」：帯に隠れず押せて、押すとすぐ「声を止める」に変わり、続けて2度押しても止まらない（初めて開いた人の1問目で、12/31）', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.addInitScript(() => { window.__au = []; window.Audio = class extends EventTarget { constructor(u) { super(); this.src = u || ''; this.paused = true; this.duration = 10; this.currentTime = 0; window.__au.push(this); } play() { this.paused = false; return Promise.resolve(); } pause() { this.paused = true; } }; });
+  const playing = () => page.evaluate(() => window.__au.filter(a => !a.paused).length);
+  for (const [w, h, fontSize, theme] of [[390, 844, 'standard', 'sora'], [360, 640, 'xlarge', 'yoru'], [320, 568, 'xlarge', 'yawaraka']]) for (const right of [true, false]) {
+    const tag = [w, fontSize, theme, right ? '正解' : '不正解'].join(' ');
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/style.css');   // アプリの外で記録を消す（アプリの中で消すと、閉じるときに途中の記録が書き戻る）
+    await page.evaluate(s => { localStorage.clear(); localStorage.setItem('michito_settings', JSON.stringify(s)); }, { fontSize, theme, furigana: 'on' }); await page.goto('/');
+    const plain = () => page.evaluate(() => { const e = document.querySelector('.question-text'); if (!e) return ''; const c = e.cloneNode(true); c.querySelectorAll('rt,rp').forEach(r => r.remove()); return c.textContent.trim(); });
+    await expect(page.locator('.choice-btn:visible').first()).toBeVisible();
+    const text = await plain(), q = data.find(x => x.question === text); expect(q, tag + text).toBeTruthy();
+    await page.locator('.choice-btn:visible').nth(right ? q.correct : 1 - q.correct).click();
+    for (let i = 0; i < 5 && !(await page.locator('.av-v:visible').count()); i++) for (const a of ['skip-reflection', 'select-mood', 'next-after-reflection', 'show-explanation']) { const el = page.locator(`[data-action="${a}"]:visible`).first(); if (await el.count()) { await el.click(); break; } }
+    const btn = page.locator('.av-v:visible').first(); await expect(btn, tag).toContainText('声つきで見る');
+    expect(await page.evaluate(() => window.__au.length), tag + '：先に読み込む').toBeGreaterThan(0); expect(await playing(), tag + '：勝手に鳴らさない').toBe(0);
+    await btn.evaluate(e => e.scrollIntoView({ block: 'center' }));
+    const box = () => page.evaluate(() => [...document.querySelectorAll('.av-v,.av-r')].filter(e => e.offsetParent).slice(0, 2).map(e => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), s = e.querySelector('span').getBoundingClientRect(); return { on: !!t && e.contains(t), h: r.height, cut: Math.max(r.left - s.left, s.right - r.right, r.right - innerWidth, -r.left) }; }));
+    for (const b of await box()) { expect(b.on, tag + '：帯に隠れない').toBe(true); expect(b.h, tag).toBeGreaterThanOrEqual(44); expect(b.cut, tag + '：文字が切れない').toBeLessThanOrEqual(0); }
+    await btn.click(); await expect(btn, tag).toContainText('声を止める'); expect(await playing(), tag).toBe(1);
+    await page.waitForTimeout(700); await btn.click(); expect(await playing(), tag).toBe(0); await btn.evaluate(e => { e.click(); e.click(); }); await expect(btn, tag).toContainText('声を止める'); expect(await playing(), tag + '：続けて2度押しても止まらない').toBe(1);
+    for (const b of await box()) expect(b.cut, tag + '：文字が切れない').toBeLessThanOrEqual(0);
+    await page.waitForTimeout(700); await btn.click(); await expect(btn, tag).toContainText('声つきで見る'); expect(await playing(), tag + '：もう一度押すと止まる').toBe(0);
+    await btn.click(); expect(await playing(), tag).toBe(1); await page.locator('.av-r:visible').first().click(); expect(await playing(), tag + '：「もう一度見る」で前の声を止める').toBe(0); await expect(btn, tag).toContainText('声つきで見る');
+  }
+});
 test('16 通知の時刻は3つまで選べる：2つ選ぶと1日2件ずつ、4つ目は選べず案内が出る（12/2 1.2.11）', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-11T10:00:00') }); await page.reload();
   await settings(page); await page.locator('[data-action="reminder-time"][data-time="20:00"]').click(); await act(page, 'toggle-reminder');
@@ -514,7 +540,7 @@ test('21 本免の開発版：1問ずつ確認（本番の流れで解くと本�
   // 解説にアニメ動画が出て、絵が描かれている
   await expect(page.locator('.explain-anime:visible svg').first()).toBeVisible({ timeout: 8000 });
   // 12/24 1.9.5 あなたの指摘：🔊 を押したら、声が出ている間はボタンの色と文が変わる（本物のタップで。声の再生が止められても一度はオンになるかを見る）
-  await page.evaluate(() => { window.__voiceOn = false; new MutationObserver(() => { if (document.querySelector('.anime-voice.is-playing')) window.__voiceOn = true; }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); });
+  await page.evaluate(() => { window.__voiceOn = false; new MutationObserver(() => { if (document.querySelector('.anime-voice.is-on')) window.__voiceOn = true; }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); });
   await page.locator('.explain-anime:visible .anime-voice').first().tap().catch(() => page.locator('.explain-anime:visible .anime-voice').first().click());
   await expect.poll(() => page.evaluate(() => window.__voiceOn)).toBe(true);
 });
@@ -567,7 +593,7 @@ test('23 本免の危険予測：答え合わせまで本物のタップで進�
         const host = page.locator(`[data-anime="${id}"] .anime-host`); await expect(host.locator('svg')).toBeVisible();
         const f0 = await host.innerHTML(); await expect.poll(async () => (await host.innerHTML()) !== f0).toBe(true);
         expect(fs.existsSync(`audio/anime/${id}.m4a`)).toBe(true);
-        await page.evaluate(() => { const A = window.Audio; window.__au = []; window.Audio = function (s) { const a = new A(s); window.__au.push(a); a.__p = 0; const p = a.pause.bind(a); a.pause = () => { a.__p++; p(); }; return a; }; });
+        await page.evaluate(() => { window.__au = []; const P = HTMLMediaElement.prototype, p0 = P.play, p1 = P.pause; P.play = function () { this.__p = 0; window.__au.push(this); return p0.call(this); }; P.pause = function () { this.__p = (this.__p || 0) + 1; return p1.call(this); }; });
         await page.locator('.anime-voice').tap(); expect(await page.evaluate(() => window.__au.at(-1).src)).toContain(`audio/anime/${id}.m4a`);
         await page.locator('[data-action="hz-retry"]').tap(); expect(await page.evaluate(() => window.__au.at(-1).__p)).toBeGreaterThan(0); continue;
       }
