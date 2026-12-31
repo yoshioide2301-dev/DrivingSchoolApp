@@ -1972,7 +1972,13 @@
 
   var animeRuns = [];
   var lastAnimeView = "";
-  function stopAnimeVoice() { var a = state.animeAudio; state.animeAudio = null; if (a) { try { a.pause(); a.dispatchEvent(new Event("ended")); } catch (e) {} } }
+  function stopAnimeVoice() { var a = state.animeAudio; state.animeAudio = null; if (a) { try { a.pause(); a.dispatchEvent(new Event("ended")); } catch (e) {} dropVoice(a); } }
+  // 12/31 使い終わった音を手放す。残すと1問ごとにメモリが増え、100問ほど続けると声が鳴らなくなる（WebKit で実測）。読み込みの途中で手放すと落ちるので、終わってから
+  function dropVoice(a) {
+    if (!a || a.michitoDropped) return; a.michitoDropped = true;
+    var free = function () { try { a.removeAttribute("src"); a.load(); } catch (e) {} };
+    if (a.readyState >= 4 || a.error) free(); else { a.addEventListener("canplaythrough", free, { once: true }); a.addEventListener("error", free, { once: true }); }
+  }
   // 12/31 あなたの OK：声が出ている間は「声を止める」に変わり、進んだ分だけ色が満ちる
   var VOICE_ICON='<svg class="av-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6v4.8h3.3L12 18.2V5.800L7.300 9.600z" fill="currentColor" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round"/><path d="M15.300 9.200a4 4 0 0 1 0 5.600M17.900 6.700a7.500 7.500 0 0 1 0 10.600" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/></svg>',STOP_ICON='<svg class="av-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>';
   function voiceLook() {
@@ -1987,8 +1993,8 @@
   }
   // 押したらすぐ声が出るよう、アニメが画面に出た時に音を読み込んでおく（鳴らすのは押したときだけ）
   var readyVoice = null;
-  function readyVoiceFor(id) { if (readyVoice && readyVoice.id === id) return; try { var a = new Audio(); a.preload = "auto"; a.src = "audio/anime/" + id + ".m4a"; readyVoice = { id: id, a: a }; } catch (e) { readyVoice = null; } }
-  function takeVoice(id) { var r = readyVoice; readyVoice = null; return r && r.id === id ? r.a : new Audio("audio/anime/" + id + ".m4a"); }
+  function readyVoiceFor(id) { if (readyVoice && readyVoice.id === id) return; if (readyVoice) dropVoice(readyVoice.a); try { var a = new Audio(); a.preload = "auto"; a.src = "audio/anime/" + id + ".m4a"; readyVoice = { id: id, a: a }; } catch (e) { readyVoice = null; } }
+  function takeVoice(id) { var r = readyVoice; readyVoice = null; if (r && r.id !== id) dropVoice(r.a); return r && r.id === id ? r.a : new Audio("audio/anime/" + id + ".m4a"); }
   function playAnimeVoice(id) {
     var now = state.animeAudio;
     if (now && !now.paused && !now.ended && state.animeAudioId === id) { if (Date.now() - (state.voiceAt || 0) >= 600) stopAnimeVoice(); return false; }   // 続けて2度押しても、鳴り始めた声を止めない
@@ -2022,6 +2028,7 @@
         requestAnimationFrame(step); } };
       animeRuns.push(run); run.start();
     });
+    if (!voiced && readyVoice) { dropVoice(readyVoice.a); readyVoice = null; }   // 声のある画面を離れたら、読み込んだ音も手放す
     voiceLook();
   }
   function devReviewInExplainHtml(q) {

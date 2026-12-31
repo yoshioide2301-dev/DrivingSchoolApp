@@ -282,6 +282,14 @@ test('「声つきで見る」：帯に隠れず押せて、押すとすぐ「�
     await btn.click(); expect(await playing(), tag).toBe(1); await page.locator('.av-r:visible').first().click(); expect(await playing(), tag + '：「もう一度見る」で前の声を止める').toBe(0); await expect(btn, tag).toContainText('声つきで見る');
   }
 });
+test('先に読み込んだ声を手放す：10問解いても、残る音は1つまで（残すとメモリが増え、やがて鳴らなくなる。12/31）', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.addInitScript(() => { window.__au = []; const A = window.Audio; window.Audio = function (u) { const a = new A(u); window.__au.push(a); return a; }; });
+  await page.reload();
+  const live = () => page.evaluate(() => window.__au.filter(a => a.getAttribute('src')).length);
+  for (let n = 0; n < 6 && (n < 2 || await page.evaluate(() => window.__au.length) < 3); n++) { await five(page); await expect.poll(live).toBeLessThanOrEqual(1); }
+  expect(await page.evaluate(() => window.__au.length)).toBeGreaterThanOrEqual(3);
+});
 test('16 通知の時刻は3つまで選べる：2つ選ぶと1日2件ずつ、4つ目は選べず案内が出る（12/2 1.2.11）', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-11T10:00:00') }); await page.reload();
   await settings(page); await page.locator('[data-action="reminder-time"][data-time="20:00"]').click(); await act(page, 'toggle-reminder');
