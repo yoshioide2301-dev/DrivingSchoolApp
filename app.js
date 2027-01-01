@@ -83,8 +83,8 @@
     { v: "1.9.1", date: "2026年12月", point: "本免の開発版です。本免の文章問題180問（模試2回分）を入れました。", items: [
       ["その他", ["開発版の確認用です。新しい125問と、確認が済んでいる試しの26問を、設定の確認の一覧から解けます。残りの枠は、確認済みの仮免の問題を使います。"]]
     ] },
-    { v: "1.2.20", date: "2027年1月", point: "解説のアニメを増やし、声つきで見るボタンを新しくしました。", items: [
-      ["改善", ["図だけだった12問の解説を、声に合わせて動くアニメにしました。", "「声つきで見る」のボタンを見つけやすくし、押すとすぐ声が出るようにしました。もう一度押すと止まります。", "ホームの絵を新しくしました。", "画面の色を「よる」にしたときの文字を読みやすくしました。"]]
+    { v: "1.3.0", date: "2027年1月", point: "解説のアニメを増やし、声つきで見るボタンを新しくしました。", items: [
+      ["改善", [{ t: "図だけだった12問の解説を、声に合わせて動くアニメにしました。", os: "android" }, { t: "「声つきで見る」のボタンを見つけやすくし、押すとすぐ声が出るようにしました。もう一度押すと止まります。", os: "android" }, { t: "模試の結果に、答えていない問題の数を出すようにしました。答えていない問題は「間違い問題」に入りません。", os: "android" }, { t: "ホームの絵を新しくしました。", os: "android" }, { t: "画面の色を「よる」にしたときの文字を読みやすくしました。", os: "android" }]]
     ], thanks: "ご意見やご報告をくださった皆さま、ありがとうございます！" },
     { v: "1.2.19", date: "2026年12月", point: "App Store の紹介ページを見直しました。", items: [
       ["改善", [{ t: "App Store の紹介ページの画面写真を見直しました。アプリの使い方は 1.2.18 と同じです。", store: true }]]
@@ -3506,6 +3506,8 @@
     if (hq.length) lines.push("本免：OK " + hq.filter(function (it) { return (g[it[0]] || {}).ok; }).length + "／" + hq.length + "問・指摘 " + hq.filter(function (it) { return (g[it[0]] || {}).note; }).length + "問（まだの問題は書きません）");
     DEV_REVIEW.items.forEach(function (it, i) { var r = g[it[0]] || {}; if (it[0].indexOf("hq-") === 0 && !r.ok && !r.note) return; if (DEV_REVIEW.groups && r.ok && !r.note) return; lines.push((i + 1) + ". " + (r.ok ? "OK" : (r.note ? "指摘" : "未")) + "｜" + it[1] + (r.note ? "\n   → " + r.note : "")); });
     if (DEV_REVIEW.groups) { var okIds = DEV_REVIEW.items.filter(function (it) { var r = g[it[0]] || {}; return r.ok && !r.note; }).map(function (it) { return it[0].replace(/^h[qz]-|@\d+$/g, ''); }); if (okIds.length) lines.push("OK（" + okIds.length + "）：" + okIds.join(" ")); }
+    var ul = IS_ANDROID ? getLocal("michito_dev_update_log", null) : null; // 1/1 帯の記録（native-android/android-extra.js）
+    if (Array.isArray(ul) && ul.length) lines.push("", "（自動の記録：更新の帯）", ul.join("\n"));
     return lines.join("\n");
   }
   function devReviewHtml() {

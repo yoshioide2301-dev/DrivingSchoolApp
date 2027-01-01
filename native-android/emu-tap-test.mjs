@@ -18,7 +18,8 @@ let device, page, shotNo = 0, API = 0, REL = '';
 
 async function connect() {
   let webview;
-  try { webview = await device.webView({ pkg: PKG }, { timeout: 90000 }); }
+  // 1/1 Android 13：OS がアプリを入れ替えた直後、アプリは正常に表示されているのに道具だけがつながらなかった→道具の側を1回つなぎ直す（アプリは触らない）
+  try { webview = await device.webView({ pkg: PKG }, { timeout: 45000 }).catch(async () => { fs.appendFileSync(`${OUT}/reconnect.txt`, new Date().toISOString() + ' つなぎ直した\n'); const s = device.serial(); await device.close().catch(() => {}); device = (await _android.devices()).find(d => d.serial() === s); if (!device) throw new Error('端末が見つからない'); return device.webView({ pkg: PKG }, { timeout: 60000 }); }); }
   catch (e) { // つながらない時の証拠を残す（写真・動いている番号・端末の記録）
     const n = 'connect-fail-' + Date.now(); await device.screenshot({ path: `${OUT}/${n}.png` });
     fs.writeFileSync(`${OUT}/${n}.txt`, (await device.shell(`pidof ${PKG}; cat /proc/net/unix | grep webview_devtools; dumpsys window | grep mCurrentFocus; logcat -d -b main,system,events | tail -1500`)).toString()); throw e;
@@ -301,6 +302,8 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     await page.waitForFunction(() => window.michitoUpdateInfo && window.michitoBuild, null, { timeout: 15000 });
     const info = await page.evaluate(() => JSON.stringify([window.michitoUpdateInfo, window.michitoBuild]));
     fs.writeFileSync(`${OUT}/update-info.txt`, info);
+    const log = await page.evaluate(() => localStorage.getItem('michito_dev_update_log') || ''); fs.writeFileSync(`${OUT}/update-log.txt`, log);
+    if (!/版\d+ (有無|誤り)/.test(log)) return '帯の記録が残っていない：' + log.slice(0, 120);
     const r = await page.evaluate(() => { const o = document.getElementById('dev-update-bar'); if (o) o.remove(); window.michitoUpdateBar('99'); const b = document.getElementById('dev-update-bar'), q = b.getBoundingClientRect(); return { t: b.textContent, l: q.left, r: q.right, y: q.top, h: q.height, w: innerWidth }; });
     await page.waitForTimeout(1200); await shot('update-bar'); await page.evaluate(() => document.getElementById('dev-update-bar').remove());
     return r.l >= 0 && r.r <= r.w && r.y >= 0 && r.h >= 48 && /版99/.test(r.t) ? true : JSON.stringify(r);
