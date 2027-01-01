@@ -140,15 +140,31 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
   if (!await visible('[data-action="open-settings"]')) await tap('[data-action="go-home"]');
   await waitVisible('[data-action="open-settings"]', 60000); await sleep(4000);
   const log = [], ua = await page.evaluate(() => { const c = document.createElement('canvas').getContext('webgl'); const x = c && c.getExtension('WEBGL_debug_renderer_info'); return navigator.userAgent + ' | ' + (x ? c.getParameter(x.UNMASKED_RENDERER_WEBGL) : '-'); }); log.push(ua);
-  const V = { a_asis: '', b_nomask: '*{-webkit-mask-image:none!important;mask-image:none!important}', c_nobackdrop: '*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}', d_noscene: '.today-card-scene,.home-hero svg{display:none!important}', e_noshadow: '*{box-shadow:none!important;filter:none!important}', f_noanim: '*,*::before,*::after{animation:none!important;transition:none!important}', g_all: '*,*::before,*::after{-webkit-mask-image:none!important;mask-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;filter:none!important;animation:none!important;transition:none!important}', h_asis2: '' };
-  for (const [k, css] of Object.entries(V)) {
-    await page.evaluate(c => { let s = document.getElementById('__v'); if (!s) { s = document.createElement('style'); s.id = '__v'; document.head.appendChild(s); } s.textContent = c; }, css); await sleep(800);
-    for (let i = 0; i < 2; i++) { await tap('[data-action="open-settings"]'); await waitVisible('[data-action="go-home"]', 8000); await sleep(1200); await tap('[data-action="go-home"]'); await waitVisible('[data-action="open-settings"]', 8000); await sleep(1500); }
-    await sleep(2500); await shot('v-' + k);
-    log.push(k + ' ' + await page.evaluate(() => [...document.querySelectorAll('.today-card-title')].map(e => e.textContent.trim() + '@' + Math.round(e.getBoundingClientRect().top)).join(' / ')));
+  const V = {
+    a_asis: [null, ''],
+    b_img: ["img", ''],
+    c_layer: [null, '.today-card-scene{will-change:transform}'],
+    d_cardlayer: [null, '.today-card{will-change:transform}'],
+    e_imglayer: ["img", '.today-card-scene{will-change:transform}'],
+    f_png: ["png", ''],
+    g_small: ["small", ''],
+    h_asis2: [null, ''],
+  };
+  await page.evaluate(() => {
+    window.__mode = null;
+    const conv = async (u, k) => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth * k; c.height = i.naturalHeight * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c.toDataURL('image/png'); };
+    window.__png = {}; window.__small = {};
+    window.__prep = (async () => { for (const n of ['card', 'map', 'hero', 'goal', 'flag']) { const u = 'home/' + n + '-day.webp'; window.__png[u] = await conv(u, 1); window.__small[u] = await conv(u, .25); } })();
+    const fix = () => { const m = window.__mode; if (!m) return; document.querySelectorAll('.today-card-scene svg.scene--paint, .home-hero svg.scene--paint').forEach(s => { const im = s.querySelector('image'), u = im.getAttribute('href'); if (m === 'img') { const g = document.createElement('img'); g.src = u; g.alt = ''; g.style.cssText = 'position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:max(100%,310px);height:auto'; s.replaceWith(g); } else { const t = (m === 'png' ? window.__png : window.__small)[u]; if (t) im.setAttribute('href', t); } }); };
+    new MutationObserver(fix).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.evaluate(() => window.__prep);
+  for (const [k, [mode, css]] of Object.entries(V)) {
+    await page.evaluate(([m, c]) => { window.__mode = m; let s = document.getElementById('__v'); if (!s) { s = document.createElement('style'); s.id = '__v'; document.head.appendChild(s); } s.textContent = c; }, [mode, css]); await sleep(500);
+    for (let i = 1; i <= 2; i++) { await tap('[data-action="open-settings"]'); await waitVisible('[data-action="go-home"]', 8000); await sleep(1000); await tap('[data-action="go-home"]'); await waitVisible('[data-action="open-settings"]', 8000); await sleep(3500); await shot('v-' + k + i); }
   }
-  const plain = async (w, n) => { await page.evaluate(w => { document.head.innerHTML = '<meta name="viewport" content="width=device-width,initial-scale=1">'; document.body.removeAttribute('class'); document.body.style.cssText = 'margin:0;background:#fff'; document.body.innerHTML = Array.from({ length: 14 }, (_, i) => `<div style="height:96px;margin:8px;padding:12px;font:bold 40px sans-serif;border:2px solid #333;box-sizing:border-box;background:hsl(${i * 25 + (w === 'あ' ? 180 : 0)},70%,85%)">${w}${i + 1}</div>`).join(''); }, w); await sleep(1500); if (n) { await sleep(2500); await shot(n); } };
-  for (let i = 0; i < 3; i++) { await plain('A'); await plain('あ'); } await plain('A', 'w-plain1'); await plain('あ', 'x-plain2');
+  // ミチトの見た目を使わない画面：札だけ→札に画像を1枚ずつ貼る
+  for (const pic of [0, 1, 1]) { for (const w of ['A', 'あ']) { await page.evaluate(([w, pic]) => { window.__mode = null; document.head.innerHTML = '<meta name="viewport" content="width=device-width,initial-scale=1">'; document.body.removeAttribute('class'); document.body.style.cssText = 'margin:0;background:#fff'; const P = ['card', 'map', 'flag', 'goal']; document.body.innerHTML = Array.from({ length: 10 }, (_, i) => `<div style="height:140px;margin:8px;font:bold 40px sans-serif;border:2px solid #333;box-sizing:border-box;position:relative;overflow:hidden">${w}${i + 1}${pic ? `<img src="home/${P[i % 4]}-day.webp" style="position:absolute;right:0;bottom:0;width:62%">` : ''}</div>`).join(''); }, [w, pic]); await sleep(4000); await shot('w-plain' + pic + (w === 'A' ? 'A' : 'B')); } }
   fs.writeFileSync(`${OUT}/paint.txt`, log.join('\n')); console.log(log.join('\n')); process.exit(0);
 
   let sawAnime = false;
