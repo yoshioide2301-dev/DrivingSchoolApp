@@ -221,7 +221,13 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
   // 12/29 Android 13 から：お知らせは OS の許可の画面を通る。本物のボタンで許可し、予約が端末に入るまで
   await check('15 お知らせ：オンにすると許可の画面が出て（13から）、許可すると予約が入る', async () => {
     if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
-    await tap('[data-action="open-settings"]'); await waitVisible('[data-action="toggle-reminder"]');
+    await tap('[data-action="open-settings"]');
+    // 1/1 Android 15 で1回、設定が開かないまま次へ進んだ→開かなければ、その時の画面と記録を残して不合格にする（押し直して隠さない）
+    if (!await waitVisible('[data-action="toggle-reminder"]')) {
+      await shot('notify-settings-not-open');
+      fs.writeFileSync(`${OUT}/notify-open.txt`, await page.evaluate(() => JSON.stringify({ focus: document.hasFocus(), vis: document.visibilityState, y: window.scrollY, text: document.body.innerText.slice(0, 300) })) + '\n---\n' + (await device.shell('dumpsys window | grep mCurrentFocus')).toString());
+      return '設定を押しても、設定の画面が開かない（写真 notify-settings-not-open、記録 notify-open.txt）';
+    }
     await tap('[data-action="toggle-reminder"]'); await sleep(2500); await shot('notify-permission');
     await device.shell('uiautomator dump /sdcard/perm.xml'); const xml = (await device.shell('cat /sdcard/perm.xml')).toString();
     const m = xml.match(/resource-id="[^"]*permission_allow_button"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
@@ -293,7 +299,7 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     await device.shell('input keyevent 4'); await sleep(1500);
     if (toast) return '帯が出た：' + toast;
     if (!/CHOOSER/.test(lg)) return '共有先を選ぶ画面を開く命令が無い：' + (lg.slice(-200) || '記録なし');
-    if (!/500問すべて無料/.test(xml) || !/get\.html\?from=share/.test(xml)) return '共有の画面に、紹介の文かリンクが見えない';
+    if (!/500問は?すべて無料/.test(xml) || !/get\.html\?from=share/.test(xml)) return '共有の画面に、紹介の文かリンクが見えない';
     return await visible('[data-action="share-app"]') ? true : '戻ったあとホームに戻らない';
   });
   await check('14 新しい版の帯：調べても落ちず、帯が画面の中に読める大きさで出る（更新そのものは Play から入れた端末でだけ試せる）', async () => {
