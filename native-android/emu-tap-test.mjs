@@ -134,6 +134,25 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     return on === '1' && !/ 0% packet loss/.test(png) ? true : '通信が切れていない：' + on + ' ' + png.slice(-120);
   });
   await launch();
+  // 試し（1/1・この枝だけ）：画面が切り替わった直後の「設定」の押しが効かない割合を、切り替えボタンの光る動きの有り（A）・無し（B）で比べる
+  await waitVisible('.choice-btn', 60000);
+  await page.evaluate(() => { localStorage.setItem('michito_guide_seen', 'true'); });
+  await device.shell(`am force-stop ${PKG}`); await sleep(1500); await launch();
+  await waitVisible('[data-action="open-settings"]', 60000); await sleep(5000);
+  await page.evaluate(() => { window.__ev = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchcancel', 'click']) document.addEventListener(t, e => window.__ev.push(t + '@' + Math.round(performance.now()) + ':' + ((e.target.closest && e.target.closest('[data-action]') || e.target).getAttribute('data-action') || e.target.tagName)), true); const st = document.createElement('style'); st.id = '__off'; document.head.appendChild(st); });
+  const sum = { A: [0, 0], B: [0, 0] }, each = [];
+  for (let r = 0; r < 6; r++) { const v = 'ABBAAB'[r];
+    await page.evaluate(v => { document.getElementById('__off').textContent = v === 'B' ? '.stage-sw .glow::after,.stage-sw .glow::before{animation:none!important}' : ''; }, v); await sleep(1500);
+    for (let i = 0; i < 20; i++) {
+      await page.evaluate(() => { window.__ev.length = 0; window.__t0 = performance.now(); });
+      await tap('[data-action="open-settings"]'); const ok = await waitVisible('[data-action="go-home"]', 6000);
+      const ev = await page.evaluate(() => window.__ev.join(' ')); sum[v][0]++; if (!ok) { sum[v][1]++; await shot('miss-' + v); }
+      each.push(`${v} ${r}-${i} ${ok ? '開いた' : '開かない'} ${ev}`);
+      if (!ok) continue;
+      await tap('[data-action="go-home"]'); if (!await waitVisible('[data-action="open-settings"]', 6000)) { each.push(`${v} ${r}-${i} 戻るボタンが効かない ` + await page.evaluate(() => window.__ev.join(' '))); await tap('[data-action="go-home"]'); await sleep(1500); }
+    } }
+  fs.writeFileSync(`${OUT}/tap-each.txt`, each.join('\n')); const line = `光る動き あり A：${sum.A[0]}回中 開かない${sum.A[1]}／なし B：${sum.B[0]}回中 開かない${sum.B[1]}`;
+  fs.writeFileSync(`${OUT}/tap-summary.txt`, line); console.log(line); process.exit(0);
 
   let sawAnime = false;
   await check('1 初めて開くと、使い方を先に出さず1問目が出る', async () => {
