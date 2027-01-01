@@ -98,6 +98,10 @@ jobs:
           s=s.replace("</manifest>","".join("    <uses-permission android:name=\"%s\" tools:node=\"remove\" />\n"%p for p in P)+"</manifest>",1)
           open(f,"w",encoding="utf-8").write(s)
           PYEOF
+          # 1/1 端末の「戻る」の形（スワイプ⇔3ボタン）を変えた時に、画面が作り直されて学習の途中が消える（Android 13 では直後に落ちた例も）のを防ぐ。
+          # 試し run 53087422856：作り直しは Android 12・13・14 で、足す前 100／100回 → 足した後 0／100回
+          sed -i 's/\(android:configChanges="[^"]*\)"/\1|assetsPaths"/' android/app/src/main/AndroidManifest.xml
+          test "$(grep -c 'configChanges="[^"]*|assetsPaths"' android/app/src/main/AndroidManifest.xml)" = 1 || { echo "configChanges に assetsPaths を入れられませんでした"; exit 1; }
           # 正確な時刻の権限（SCHEDULE_EXACT_ALARM）を求めていないことを確かめる
           ! grep -R "USE_EXACT_ALARM" android/app/src/main/AndroidManifest.xml
       - name: 組み立て（debug）

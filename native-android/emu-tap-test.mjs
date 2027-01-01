@@ -329,6 +329,7 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     await device.shell(`am force-stop ${PKG}`); await sleep(1500); await launch(); await waitVisible('[data-action="open-settings"]', 60000);
     if (a !== b) return `切り替えでアプリの番号が変わった（落ちた・止められた）：${a} → ${b}`;
     if (crash.includes(PKG)) return '落ちた記録がある';
+    if (lg.split('\n').some(l => /wm_on_destroy_called/.test(l) && l.includes(PKG))) return '切り替えで画面が作り直された（学習の途中が消える）';
     return e.ng.length ? e.ng.join('・') + ' ' + JSON.stringify(e.o) : true;
   });
   await check('10 ホームで端末の「戻る」を押すとアプリが閉じる（落ちない）', async () => {
