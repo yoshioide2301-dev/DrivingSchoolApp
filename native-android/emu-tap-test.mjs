@@ -297,7 +297,13 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
       for (const f of ['0.85', '1.0', '1.1', '1.3', '2.0']) {
         await device.shell(`settings put system font_scale ${f}`);
         await device.shell(`am force-stop ${PKG}`); await sleep(1500);
-        await launch(); await waitVisible('.today-card', 60000); await sleep(1500);
+        await launch(); const seen = await waitVisible('.today-card', 60000); await sleep(1500);
+        if (!seen || !await visible('.today-card')) { // 1/1：札が見つからない時は、その瞬間の画面・中身・端末の記録を残す（3回起きたが、原因の記録が無かった）
+          await shot('home-font-none-' + f);
+          const st = await page.evaluate(() => JSON.stringify({ url: location.href, ready: document.readyState, vis: document.visibilityState, iw: innerWidth, screen: document.body.innerText.slice(0, 400), html: document.body.innerHTML.length, t: Math.round(performance.now()) })).catch(e => String(e));
+          fs.writeFileSync(`${OUT}/home-font-none-${f}.txt`, `60秒の間に札が見えたか：${seen}\n${st}\npid ${(await device.shell('pidof ' + PKG)).toString()}\n${(await device.shell('dumpsys window | grep mCurrentFocus; cat /proc/net/unix | grep webview_devtools')).toString()}\n${(await device.shell('logcat -d -b main,system,events,crash | tail -500')).toString()}`);
+          bad.push(f + '（札が見つからない。home-font-none を見る）'); continue;
+        }
         const r = await page.evaluate(() => { const c = [...document.querySelectorAll('.today-card')], b = c[c.length - 1].getBoundingClientRect().bottom, t = document.querySelector('.tabbar').getBoundingClientRect().top; return { over: Math.round(b - t), iw: innerWidth, ih: innerHeight, fit: document.documentElement.className, res: !!document.querySelector('[data-action="mock-result"]'), px: getComputedStyle(document.querySelector('.today-card .btn-pill')).fontSize, side: document.documentElement.scrollWidth > innerWidth + 1 }; });
         await shot('home-font-' + f);
         log.push(f + '：' + JSON.stringify(r));
