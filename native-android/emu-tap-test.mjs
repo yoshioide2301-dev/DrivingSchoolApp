@@ -136,8 +136,8 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
   await launch();
   // 試し（1/1・この枝だけ）：画面が切り替わった直後の「設定」の押しが効かない割合を、切り替えボタンの光る動きの有り（A）・無し（B）で比べる
   await waitVisible('.choice-btn', 60000);
-  await page.evaluate(() => { localStorage.setItem('michito_guide_seen', 'true'); });
-  await device.shell(`am force-stop ${PKG}`); await sleep(1500); await launch();
+  await page.evaluate(() => { localStorage.setItem('michito_guide_seen', 'true'); setTimeout(() => location.reload(), 50); }); await sleep(6000);
+  if (!await visible('[data-action="open-settings"]')) await tap('[data-action="go-home"]');
   await waitVisible('[data-action="open-settings"]', 60000); await sleep(5000);
   await page.evaluate(() => { window.__ev = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchcancel', 'click']) document.addEventListener(t, e => window.__ev.push(t + '@' + Math.round(performance.now()) + ':' + ((e.target.closest && e.target.closest('[data-action]') || e.target).getAttribute('data-action') || e.target.tagName)), true); const st = document.createElement('style'); st.id = '__off'; document.head.appendChild(st); });
   const sum = { A: [0, 0], B: [0, 0] }, each = [];
@@ -150,7 +150,8 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
       each.push(`${v} ${r}-${i} ${ok ? '開いた' : '開かない'} ${ev}`);
       if (!ok) continue;
       await tap('[data-action="go-home"]'); if (!await waitVisible('[data-action="open-settings"]', 6000)) { each.push(`${v} ${r}-${i} 戻るボタンが効かない ` + await page.evaluate(() => window.__ev.join(' '))); await tap('[data-action="go-home"]'); await sleep(1500); }
-    } }
+    }
+    await sleep(2500); await shot('block-' + r + v); }
   fs.writeFileSync(`${OUT}/tap-each.txt`, each.join('\n')); const line = `光る動き あり A：${sum.A[0]}回中 開かない${sum.A[1]}／なし B：${sum.B[0]}回中 開かない${sum.B[1]}`;
   fs.writeFileSync(`${OUT}/tap-summary.txt`, line); console.log(line); process.exit(0);
 
