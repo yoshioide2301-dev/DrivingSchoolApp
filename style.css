@@ -603,7 +603,6 @@ h1, h2, h3, p {
   width: 46%;
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
   mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
-  will-change: transform; /* 風景だけ別の層に描く。Android 15・16 の仮想の端末で、上の札の絵が下の札にも描かれる崩れを防ぐ（1/1。12枚中12枚→6枚中0枚。見た目は同じ） */
 }
 
 .today-card-scene .scene {
