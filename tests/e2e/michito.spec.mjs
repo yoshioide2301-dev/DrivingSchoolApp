@@ -688,10 +688,12 @@ test('25 本免の確認：第2回の95問を1問ずつ解き、OK と指摘が�
   const next = () => page.locator('[data-action="next-question"]:visible').first().tap();
   await dev(page);
   await expect(page.locator('.dev-review [data-action="hm-setup"]')).toHaveCount(0);   // 模試の形は確認に使わない
-  const keysAll = await page.locator('.dev-review-list [data-rv-ok]').evaluateAll(x => x.map(e => e.dataset.rvOk)), keys = keysAll.filter(k => !k.startsWith('ka-'));
-  expect(keysAll.slice(54, 66)).toEqual('D-N017 D-N020 D-M007 D-M214 D-M211 D-M079 D-C196 D-M314 D-C003 D-C108 D-C016 D-C159'.split(' ').map(x => 'ka-' + x + '@16')); await expect(page.locator('[data-action="dev-real-flow"][data-set="ka"]')).toContainText('12問');   // 12/31 仮免の図からアニメへの12問
+  const keys0 = await page.locator('.dev-review-list [data-rv-ok]').evaluateAll(x => x.map(e => e.dataset.rvOk)), n17 = 'HD5-32 HD8-11 HD5-27 HD8-09 HD5-01 HD1-10 D-C016'.split(' '), keysAll = keys0.slice(11), keys = keysAll.filter(k => !k.startsWith('ka-'));
+  // 1/1 1.9.17：指摘のあった7問と、新しくなった所4つが一番上。古い項目には残らない
+  expect(keys0.slice(0, 11)).toEqual(n17.map(x => 'hq-' + x + '@17').concat(['guide@17', 'blank@17', 'share@17', 'hist@17'])); expect(keysAll.filter(k => n17.some(x => k.includes(x)))).toEqual([]);
+  expect(keysAll.slice(48, 59)).toEqual('D-N017 D-N020 D-M007 D-M214 D-M211 D-M079 D-C196 D-M314 D-C003 D-C108 D-C159'.split(' ').map(x => 'ka-' + x + '@16')); await expect(page.locator('[data-action="dev-real-flow"][data-set="ka"]')).toContainText('11問');   // 12/31 仮免の図からアニメへの12問
   // 12/29 1.9.13：直した12問は一番上の「今回の直し」へ移り、下の組からは外れる（印は @13 で付け直し）
-  const fix = keys.filter(k => /^hq-.+@1[56]$/.test(k)).map(k => k.slice(3, -3)); expect(fix.length).toBe(54); expect(keys.slice(0, 54)).toEqual(fix.map(x => 'hq-' + x + '@16'));   // 1.9.15 の確認で OK の16問は外し、第2回の指摘14問・前の指摘と声・新しいアニメ（重なりを除き40問）。12/30 第1回の指摘と、曲がる動きを直した14問を足して54問
+  const fix = keys.filter(k => /^hq-.+@1[56]$/.test(k)).map(k => k.slice(3, -3)); expect(fix.length).toBe(48); expect(keys.slice(0, 48)).toEqual(fix.map(x => 'hq-' + x + '@16'));   // 1.9.15 の確認で OK の16問は外し、第2回の指摘14問・前の指摘と声・新しいアニメ（重なりを除き40問）。12/30 第1回の指摘と、曲がる動きを直した14問を足して54問、1.9.17 で6問が一番上へ移り48問
   const done = ['HP-24', 'HD67-22', 'HP-03', 'HP-14', 'HD4-02', 'HD4-05', 'HD4-06', 'HD4-11', 'HD5-13', 'HD5-14', 'HD5-26', 'HD67-16', 'HD67-25', 'HD8-04', 'HD8-12', 'HD8-18', 'HP-19', 'HD67-28', 'HP-26', 'HD67-15', 'HD67-19']; expect(keys.filter(k => done.some(d => k.includes(d)))).toEqual([]);
   // 12/29 1.9.14：あなたの OK で53問を一覧から外す。1.9.16 でアニメを付けた17問は戻し、36問（仮免と同じ31・変わっていない本免5）。指摘を書いた問題は外さない
   const skip = fs.readFileSync('app.js', 'utf8').match(/var rvSkip = "([^"]+)"/)[1].split(' '); expect(new Set(skip).size).toBe(36); expect(skip.filter(x => fix.includes(x))).toEqual([]);
@@ -699,9 +701,9 @@ test('25 本免の確認：第2回の95問を1問ずつ解き、OK と指摘が�
   await page.evaluate(x => { const k = 'michito_dev_review_honmen-1by1a'; localStorage.setItem(k, JSON.stringify({ ['hq-' + x]: { note: '前に書いた指摘' } })); }, skip[0]); await page.reload(); await settings(page);
   await expect(page.locator(`.dev-review-list [data-rv-ok="hq-${skip[0]}"]`)).toHaveCount(1); await expect(page.locator(`.dev-review-list [data-rv-ok="hq-${skip[1]}"]`)).toHaveCount(0);
   await page.evaluate(() => localStorage.removeItem('michito_dev_review_honmen-1by1a')); await page.reload(); await settings(page);
-  m.text = [...m.text].filter(x => !fix.includes(x) && !skip.includes(x) && !done.includes(x)); const nT = m.text.length;
-  expect(keys.slice(54, 54 + nT + 5)).toEqual(m.text.map(x => 'hq-' + x).concat([...m.hazard].map(x => 'hz-' + x)));
-  expect(keys.filter(k => /^h[qz]-/.test(k)).length).toBe(133);
+  m.text = [...m.text].filter(x => !fix.includes(x) && !n17.includes(x) && !skip.includes(x) && !done.includes(x)); const nT = m.text.length;
+  expect(keys.slice(48, 48 + nT + 5)).toEqual(m.text.map(x => 'hq-' + x).concat([...m.hazard].map(x => 'hz-' + x)));
+  expect(keys.filter(k => /^h[qz]-/.test(k)).length).toBe(127);
   await page.locator('[data-action="dev-real-flow"][data-set="2t"]').tap();
   await expect(page.locator('.dev-real-progress:visible')).toContainText(`全${nT}問のうち 1問目`);
   expect(await id()).toBe(m.text[0]); await toExplain(); await page.locator('[data-rv-ok]:visible').tap(); await next();
