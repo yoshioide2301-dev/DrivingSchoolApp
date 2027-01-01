@@ -688,9 +688,9 @@ test('25 本免の確認：第2回の95問を1問ずつ解き、OK と指摘が�
   const next = () => page.locator('[data-action="next-question"]:visible').first().tap();
   await dev(page);
   await expect(page.locator('.dev-review [data-action="hm-setup"]')).toHaveCount(0);   // 模試の形は確認に使わない
-  const keys0 = await page.locator('.dev-review-list [data-rv-ok]').evaluateAll(x => x.map(e => e.dataset.rvOk)), n17 = 'HD5-32 HD8-11 HD5-27 HD8-09 HD5-01 HD1-10 D-C016'.split(' '), keysAll = keys0.slice(11), keys = keysAll.filter(k => !k.startsWith('ka-'));
-  // 1/1 1.9.17：指摘のあった7問と、新しくなった所4つが一番上。古い項目には残らない
-  expect(keys0.slice(0, 11)).toEqual(n17.map(x => 'hq-' + x + '@17').concat(['guide@17', 'blank@17', 'share@17', 'hist@17'])); expect(keysAll.filter(k => n17.some(x => k.includes(x)))).toEqual([]);
+  const keys0 = await page.locator('.dev-review-list [data-rv-ok]').evaluateAll(x => x.map(e => e.dataset.rvOk)), n17 = 'HD5-32 HD8-11 HD5-27 HD8-09 HD5-01 HD1-10 D-C016 HD67-15 HP-03 HP-26'.split(' '), keysAll = keys0.slice(14), keys = keysAll.filter(k => !k.startsWith('ka-'));
+  // 1/1 1.9.17：指摘のあった7問・1/1 に OK の文の3問と、新しくなった所4つが一番上。古い項目には残らない
+  expect(keys0.slice(0, 14)).toEqual(n17.map(x => 'hq-' + x + '@17').concat(['guide@17', 'blank@17', 'share@17', 'hist@17'])); expect(keysAll.filter(k => n17.some(x => k.includes(x)))).toEqual([]);
   expect(keysAll.slice(48, 59)).toEqual('D-N017 D-N020 D-M007 D-M214 D-M211 D-M079 D-C196 D-M314 D-C003 D-C108 D-C159'.split(' ').map(x => 'ka-' + x + '@16')); await expect(page.locator('[data-action="dev-real-flow"][data-set="ka"]')).toContainText('11問');   // 12/31 仮免の図からアニメへの12問
   // 12/29 1.9.13：直した12問は一番上の「今回の直し」へ移り、下の組からは外れる（印は @13 で付け直し）
   const fix = keys.filter(k => /^hq-.+@1[56]$/.test(k)).map(k => k.slice(3, -3)); expect(fix.length).toBe(48); expect(keys.slice(0, 48)).toEqual(fix.map(x => 'hq-' + x + '@16'));   // 1.9.15 の確認で OK の16問は外し、第2回の指摘14問・前の指摘と声・新しいアニメ（重なりを除き40問）。12/30 第1回の指摘と、曲がる動きを直した14問を足して54問、1.9.17 で6問が一番上へ移り48問

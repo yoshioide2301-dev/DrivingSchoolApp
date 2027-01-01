@@ -20,7 +20,7 @@
     "模試の後の履歴": ["模試の歩み", "範囲ごとの理解度"]
   },
   "osWords": [["App Store", "Google Play"], ["この iPhone", "この端末"], ["iPhone の「設定」→「通知」→「ミチト」で許可", "端末の「設定」で、ミチトの通知を許可"]],
-  "osBranches": { "count": 13, "why": "（1/1 に2つ増：更新の帯の記録と、Android の短い確認一覧。どちらも開発版だけ）app.js で IS_ANDROID を使う所の数。増減したら、両方で確かめてから数を直す" },
+  "osBranches": { "count": 14, "why": "（1/1 に3つ増：更新の帯の記録、Android の短い確認一覧、OK 済みの文3問を Android の一覧に出さない分。どれも開発版だけ）app.js で IS_ANDROID を使う所の数。増減したら、両方で確かめてから数を直す" },
   "iosOnlyParts": { "@capacitor/ios": "iPhone の土台" },
   "androidOnlyParts": {
     "@capacitor/android": "Android の土台", "@capacitor/app": "端末の「戻る」操作（iPhone には無い操作）",
