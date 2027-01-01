@@ -259,6 +259,31 @@ async function noOverflow() { return page.evaluate(() => document.documentElemen
     if (!focus.includes(PKG)) return 'アプリが閉じた、または別の画面が前に出た：' + focus.trim().slice(0, 150);
     return (await visible('[data-action="open-settings"]')) && !(await visible('[data-action="toggle-reminder"]')) ? true : '設定のまま（戻らない）';
   });
+  // 1/1：要素の位置が正しくても、描かれた絵が崩れていたことがある（上の札の絵が下の札にも描かれた）。端末の画面の写真そのものを見る
+  await check('9a ホームの札の絵が崩れていない（上の札の題が、下の札に描かれていない）', async () => {
+    if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
+    const log = [];
+    for (let i = 0; i < 3; i++) {
+      await tap('[data-action="open-settings"]'); await waitVisible('[data-action="go-home"]'); await sleep(1000);
+      await tap('[data-action="go-home"]'); await waitVisible('.today-card'); await sleep(3000);
+      const wv = await webviewBounds(), png = (await device.screenshot()).toString('base64'); await shot('home-paint' + i);
+      const r = await page.evaluate(async ([png, wv]) => {
+        const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode();
+        const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d'); g.drawImage(im, 0, 0);
+        const k = wv.w / innerWidth, top = document.querySelector('.tabbar').getBoundingClientRect().top;
+        const t = [...document.querySelectorAll('.today-card-title')].map(e => { const q = document.createRange(); q.selectNodeContents(e.lastChild); const b = q.getBoundingClientRect(); return { n: e.textContent.trim(), x: b.left, y: b.top, w: b.width, h: b.height }; }).filter(b => b.y > 0 && b.y + b.h < top);
+        const px = (x, y, w, h) => { const d = g.getImageData(Math.round(wv.x + x * k), Math.round(wv.y + y * k), Math.round(w * k), Math.round(h * k)).data, o = []; for (let i = 0; i < d.length; i += 4) o.push((d[i] + d[i + 1] + d[i + 2]) / 3); return o; };
+        const diff = (a, b) => { let s = 0; const n = Math.min(a.length, b.length); for (let i = 0; i < n; i++) s += Math.abs(a[i] - b[i]); return s / n; };
+        const out = { n: t.length, ink: [], min: [] };
+        for (const c of t) { const a = px(c.x, c.y, c.w, c.h); out.ink.push(Math.round(Math.max(...a) - Math.min(...a))); }
+        for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) { const a = px(t[i].x, t[i].y, t[i].w, t[i].h); let m = 999; for (let dy = -24; dy <= 24; dy += 1 / k) m = Math.min(m, diff(a, px(t[i].x, t[j].y + dy, t[i].w, t[i].h))); out.min.push(Math.round(m)); }
+        return out;
+      }, [png, wv]);
+      log.push(r);
+    }
+    fs.writeFileSync(`${OUT}/home-paint.txt`, log.map(r => JSON.stringify(r)).join('\n'));
+    return log.every(r => r.n >= 2 && r.ink.every(v => v > 60) && r.min.every(v => v > 20)) ? true : '札の絵が崩れている：' + JSON.stringify(log);
+  });
   await check('9b 端末の文字の大きさ5通りで、ホームの3枚のカードが下のタブに隠れない', async () => {
     if (await visible('[data-action="go-home"]')) await tap('[data-action="go-home"]');
     await tap('[data-action="mock-open"]'); await waitVisible('[data-action="mock-start"]');
