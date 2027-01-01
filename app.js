@@ -3064,9 +3064,8 @@
   ] };
   // 12/25 Galaxy の確認（あなたの指摘）：Android では iPhone 用の項目（App Store・1.2.18 のお知らせ）を出さず、Android で確かめることだけにする
   if (IS_ANDROID) DEV_REVIEW = { v: "1.3.0", items: [
-    ["a5-update", "【帯から更新】「ミチト開発」のアイコンから開き、上の帯を押すと更新でき、更新が終わるとミチト開発が自動で開く（開かなければ、アイコンから開いて指摘に「開かなかった」と書く）", ""],
+    ["a5-update", "【帯から更新】「ミチト開発」のアイコンから開き、上の帯を押すと更新でき、更新が終わるとミチト開発が自動で開く（開かなければ、アイコンから開いて指摘に「開かなかった」と書く。帯が出ずに、もう 1.3.0 になっていたら「帯なしで 1.3.0」と書く）", ""],
     ["a5-hist", "【版数と履歴】設定のいちばん下の版数が 1.3.0 で、「アップデートの履歴」のいちばん上も v1.3.0。文がこの版の変更と合っている", ""],
-    ["a5-voice", "【声つきで見る】ボタンを押すと、待たずに声が出る。もう一度押すと止まる。次の問題へ進んでも、アプリを離れても止まる", "D-C034"],
     ["a5-blank", "【模試の結果】仮免模試を何問か答えずに採点すると、結果に「答えていない○問は、間違い問題には入れていません。」と出る。間違い問題の数は、答えて間違えた分だけ増える", ""],
     ["a5-D-C016", "【アニメの直し】D-C016：2台の車がどちらも前にだけ進み、後ろへ戻る動きが無い", "D-C016"]
   ] };
@@ -3076,6 +3075,8 @@
   function devReviewText() {
     var g = devReviewGet(), lines = ["【ミチト開発の確認】" + DEV_REVIEW.v + DEV_REVIEW_TAG + (window.michitoBuild ? "（版" + window.michitoBuild + "）" : "")];
     DEV_REVIEW.items.forEach(function (it, i) { var r = g[it[0]] || {}; lines.push((i + 1) + ". " + (r.ok ? "OK" : (r.note ? "指摘" : "未")) + "｜" + it[1] + (r.note ? "\n   → " + r.note : "")); });
+    var ul = IS_ANDROID ? getLocal("michito_dev_update_log", null) : null; // 1/1 帯の記録（native-android/android-extra.js）
+    if (Array.isArray(ul) && ul.length) lines.push("", "（自動の記録：更新の帯）", ul.join("\n"));
     return lines.join("\n");
   }
   function devReviewHtml() {
