@@ -25,6 +25,8 @@ jobs:
         run: node tests/node/notify-bootstrap.test.mjs
       - name: アプリに写すファイルの漏れ（index.html が読むものが iPhone・Android 版の一覧に全部あるか。12/27 配布の組み立てで止まった再発防止）
         run: node tests/node/web-files.test.mjs
+      - name: 信号機の向き（運転者から見て左から青・黄・赤。角度の手書きと、部品を通さない信号機を止める。1/2 あなたの依頼）
+        run: node tests/node/signal-dir.test.mjs
       - name: 抜けの点検（仮免にあって本免に無い物・iPhone にあって Android に無い物。12/30 再発防止、台帳 tests/parity/ledger.json）
         run: node tools/parity-check.cjs
       - name: 自動テスト
