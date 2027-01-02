@@ -3517,7 +3517,7 @@
   function devReviewText() {
     var g = devReviewGet(), lines = ["【ミチト開発の確認】" + DEV_REVIEW.v + DEV_REVIEW_TAG + (window.michitoBuild ? "（版" + window.michitoBuild + "）" : "")];
     var hq = DEV_REVIEW.items.filter(function (it) { return it[0].indexOf("hq-") === 0; });
-    if (hq.length) lines.push("本免：OK " + hq.filter(function (it) { return (g[it[0]] || {}).ok; }).length + "／" + hq.length + "問・指摘 " + hq.filter(function (it) { return (g[it[0]] || {}).note; }).length + "問（まだの問題は書きません）");
+    if (hq.length) lines.push("本免：OK " + hq.filter(function (it) { return (g[it[0]] || {}).ok; }).length + "／" + hq.length + "問・指摘 " + hq.filter(function (it) { var v = g[it[0]] || {}; return v.note && !v.ok; }).length + "問（まだの問題は書きません）");
     DEV_REVIEW.items.forEach(function (it, i) { var r = g[it[0]] || {}; if (it[0].indexOf("hq-") === 0 && !r.ok && !r.note) return; if (DEV_REVIEW.groups && r.ok && !r.note) return; lines.push((i + 1) + ". " + (r.ok ? "OK" : (r.note ? "指摘" : "未")) + "｜" + it[1] + (r.note ? "\n   → " + r.note : "")); });
     if (DEV_REVIEW.groups) { var okIds = DEV_REVIEW.items.filter(function (it) { var r = g[it[0]] || {}; return r.ok && !r.note; }).map(function (it) { return it[0].replace(/^h[qz]-|@\d+$/g, ''); }); if (okIds.length) lines.push("OK（" + okIds.length + "）：" + okIds.join(" ")); }
     var ul = IS_ANDROID ? getLocal("michito_dev_update_log", null) : null; // 1/1 帯の記録（native-android/android-extra.js）
