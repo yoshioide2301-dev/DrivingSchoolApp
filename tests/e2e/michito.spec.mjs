@@ -640,7 +640,7 @@ test('24 本免の模試：途中保存・採点・時間切れ・復習が正�
   }
   const done = await ses(); await tap('hm-finish');
   await expect(page.locator('.hm-score')).toContainText('90点'); await expect(page.locator('h2', { hasText: '合格の目安に到達' })).toBeVisible();
-  await expect(page.locator('.hm-table').first()).toContainText('82 / 90問'); await expect(page.locator('.hm-table').first()).toContainText('4 / 5問');
+  await expect(page.locator('.hm-table').first()).toContainText('90問中 82問正解'); await expect(page.locator('.hm-table').first()).toContainText('5問中 4問正解');
   expect(await page.locator('.hm-row').count()).toBe(9);   // まちがえた9問だけ
   await page.locator('.hm-row-head').first().tap(); await expect(page.locator('.hm-review-body .explain-text')).not.toBeEmpty(); await expect(page.locator('.hm-review-body')).not.toContainText('開発版だけ');
   await page.locator('.hm-row-head').last().tap(); await expect(page.locator('.hm-review-body .hz-you')).toHaveCount(3); await expect(page.locator('.hm-review-body .hz-top svg')).toBeVisible();
